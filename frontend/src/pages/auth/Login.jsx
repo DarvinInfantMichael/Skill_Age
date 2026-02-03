@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   GraduationCap,
@@ -10,8 +10,10 @@ import {
   BookOpen,
   Users,
   Briefcase,
+  AlertCircle,
 } from "lucide-react";
 import Navbar from "../../components/common/Navbar";
+import { AuthContext } from "../../context/AuthContext";
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -19,19 +21,24 @@ export default function Login() {
     email: "",
     password: "",
   });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const { login } = useContext(AuthContext);
+  const navigate = useNavigate();
 
   // Demo credentials for different roles
   const demoCredentials = {
     superadmin: {
-      email: "superadmin@edutrack.com",
-      password: "superadmin123",
+      email: "admin@skillsage.com",
+      password: "admin123",
       role: "Super Admin",
       icon: Shield,
       color: "from-red-500 to-pink-500",
       dashboard: "/dashboard/super-admin",
     },
     admin: {
-      email: "admin@edutrack.com",
+      email: "john.admin@abcu.edu",
       password: "admin123",
       role: "Institution Admin",
       icon: Briefcase,
@@ -39,7 +46,7 @@ export default function Login() {
       dashboard: "/dashboard/institution-admin",
     },
     faculty: {
-      email: "faculty@edutrack.com",
+      email: "sarah.johnson@abcu.edu",
       password: "faculty123",
       role: "Faculty",
       icon: BookOpen,
@@ -47,45 +54,62 @@ export default function Login() {
       dashboard: "/dashboard/faculty",
     },
     student: {
-      email: "student@edutrack.com",
+      email: "alice.smith@abcu.edu",
       password: "student123",
       role: "Student",
       icon: GraduationCap,
       color: "from-blue-500 to-cyan-500",
       dashboard: "/dashboard/student",
     },
-    placement: {
-      email: "placement@edutrack.com",
-      password: "placement123",
-      role: "Placement Officer",
-      icon: Users,
-      color: "from-green-500 to-emerald-500",
-      dashboard: "/dashboard/placement-officer",
-    },
   };
 
-  const navigate = useNavigate();
-
-  const handleDemoLogin = (role) => {
+  const handleDemoLogin = async (role) => {
     const credentials = demoCredentials[role];
-    navigate(credentials.dashboard);
+    setFormData({
+      email: credentials.email,
+      password: credentials.password,
+    });
+    setError("");
+    setLoading(true);
+
+    try {
+      const user = await login(credentials.email, credentials.password);
+      
+      // Route based on user role from backend
+      const roleRoutes = {
+        superadmin: "/dashboard/super-admin",
+        institutionadmin: "/dashboard/institution-admin",
+        faculty: "/dashboard/faculty",
+        student: "/dashboard/student",
+      };
+
+      navigate(roleRoutes[user.role] || "/dashboard/student");
+    } catch (err) {
+      setError(err.response?.data?.message || "Login failed. Please try again.");
+      setLoading(false);
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Mock login - redirect to appropriate dashboard based on email
-    console.log("Login:", formData);
+    setError("");
+    setLoading(true);
 
-    // Determine dashboard based on email
-    const roleEntry = Object.entries(demoCredentials).find(
-      ([, cred]) => cred.email === formData.email,
-    );
+    try {
+      const user = await login(formData.email, formData.password);
+      
+      // Route based on user role from backend
+      const roleRoutes = {
+        superadmin: "/dashboard/super-admin",
+        institutionadmin: "/dashboard/institution-admin",
+        faculty: "/dashboard/faculty",
+        student: "/dashboard/student",
+      };
 
-    if (roleEntry) {
-      navigate(roleEntry[1].dashboard);
-    } else {
-      // Default to student dashboard
-      navigate("/dashboard/student");
+      navigate(roleRoutes[user.role] || "/dashboard/student");
+    } catch (err) {
+      setError(err.response?.data?.message || "Invalid email or password");
+      setLoading(false);
     }
   };
 
@@ -158,6 +182,14 @@ export default function Login() {
               </p>
 
               <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Error Message */}
+                {error && (
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-red-800">{error}</p>
+                  </div>
+                )}
+
                 {/* Email */}
                 <div>
                   <label className="form-label text-sm">Email Address</label>
@@ -172,6 +204,7 @@ export default function Login() {
                         setFormData({ ...formData, email: e.target.value })
                       }
                       required
+                      disabled={loading}
                     />
                   </div>
                 </div>
@@ -190,11 +223,13 @@ export default function Login() {
                         setFormData({ ...formData, password: e.target.value })
                       }
                       required
+                      disabled={loading}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      disabled={loading}
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -211,6 +246,7 @@ export default function Login() {
                     <input
                       type="checkbox"
                       className="w-3.5 h-3.5 rounded border-gray-300"
+                      disabled={loading}
                     />
                     <span className="text-xs text-gray-600">Remember me</span>
                   </label>
@@ -226,8 +262,9 @@ export default function Login() {
                 <button
                   type="submit"
                   className="btn btn-primary w-full justify-center py-2 text-sm"
+                  disabled={loading}
                 >
-                  Sign In
+                  {loading ? "Signing in..." : "Sign In"}
                 </button>
               </form>
 

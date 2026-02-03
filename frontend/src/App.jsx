@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
 
 // Public Pages
 import LandingPage from './pages/public/LandingPage';
@@ -28,35 +29,18 @@ import FacultyAssignments from './pages/dashboards/faculty/Assignments';
 import FacultyPerformance from './pages/dashboards/faculty/Performance';
 import FacultySettings from './pages/dashboards/faculty/FacultySettings';
 
+// Super Admin Sub-pages
+import SuperAdminInstitutions from './pages/dashboards/superadmin/Institutions';
+import SuperAdminUsers from './pages/dashboards/superadmin/Users';
+
+// Institution Admin Sub-pages
+import InstitutionAdminStudents from './pages/dashboards/institutionadmin/Students';
+
 // Coming Soon Component for other pages
 import ComingSoon from './components/dashboard/ComingSoon';
 import { LayoutDashboard, Building2, Users, CreditCard, BarChart, Settings, UserCheck, BookOpen, Briefcase, FileText } from 'lucide-react';
 
 // Helper components for other dashboards
-function SuperAdminInstitutions() {
-  const menuItems = [
-    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/super-admin' },
-    { icon: Building2, label: 'Institutions', path: '/dashboard/super-admin/institutions' },
-    { icon: Users, label: 'Users', path: '/dashboard/super-admin/users' },
-    { icon: CreditCard, label: 'Subscriptions', path: '/dashboard/super-admin/subscriptions' },
-    { icon: BarChart, label: 'Analytics', path: '/dashboard/super-admin/analytics' },
-    { icon: Settings, label: 'Settings', path: '/dashboard/super-admin/settings' }
-  ];
-  return <ComingSoon role="super-admin" menuItems={menuItems} title="Institutions" description="Manage all institutions" />;
-}
-
-function SuperAdminUsers() {
-  const menuItems = [
-    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/super-admin' },
-    { icon: Building2, label: 'Institutions', path: '/dashboard/super-admin/institutions' },
-    { icon: Users, label: 'Users', path: '/dashboard/super-admin/users' },
-    { icon: CreditCard, label: 'Subscriptions', path: '/dashboard/super-admin/subscriptions' },
-    { icon: BarChart, label: 'Analytics', path: '/dashboard/super-admin/analytics' },
-    { icon: Settings, label: 'Settings', path: '/dashboard/super-admin/settings' }
-  ];
-  return <ComingSoon role="super-admin" menuItems={menuItems} title="Users" description="Manage all users" />;
-}
-
 function SuperAdminSubscriptions() {
   const menuItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/super-admin' },
@@ -94,19 +78,6 @@ function SuperAdminSettings() {
 }
 
 // Institution Admin pages
-function InstitutionAdminStudents() {
-  const menuItems = [
-    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/institution-admin' },
-    { icon: Users, label: 'Students', path: '/dashboard/institution-admin/students' },
-    { icon: UserCheck, label: 'Faculty', path: '/dashboard/institution-admin/faculty' },
-    { icon: Building2, label: 'Departments', path: '/dashboard/institution-admin/departments' },
-    { icon: BookOpen, label: 'Courses', path: '/dashboard/institution-admin/courses' },
-    { icon: BarChart, label: 'Analytics', path: '/dashboard/institution-admin/analytics' },
-    { icon: Settings, label: 'Settings', path: '/dashboard/institution-admin/settings' }
-  ];
-  return <ComingSoon role="institution-admin" menuItems={menuItems} title="Students" description="Manage students" />;
-}
-
 function InstitutionAdminFaculty() {
   const menuItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/institution-admin' },
@@ -235,57 +206,59 @@ function PlacementOfficerSettings() {
 
 function App() {
   return (
-    <Router>
-      <Routes>
-        {/* Public Routes */}
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/onboarding/institution" element={<InstitutionOnboarding />} />
-        
-        {/* Super Admin Routes */}
-        <Route path="/dashboard/super-admin" element={<SuperAdminDashboard />} />
-        <Route path="/dashboard/super-admin/institutions" element={<SuperAdminInstitutions />} />
-        <Route path="/dashboard/super-admin/users" element={<SuperAdminUsers />} />
-        <Route path="/dashboard/super-admin/subscriptions" element={<SuperAdminSubscriptions />} />
-        <Route path="/dashboard/super-admin/analytics" element={<SuperAdminAnalytics />} />
-        <Route path="/dashboard/super-admin/settings" element={<SuperAdminSettings />} />
+    <AuthProvider>
+      <Router>
+        <Routes>
+          {/* Public Routes */}
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/onboarding/institution" element={<InstitutionOnboarding />} />
+          
+          {/* Super Admin Routes */}
+          <Route path="/dashboard/super-admin" element={<SuperAdminDashboard />} />
+          <Route path="/dashboard/super-admin/institutions" element={<SuperAdminInstitutions />} />
+          <Route path="/dashboard/super-admin/users" element={<SuperAdminUsers />} />
+          <Route path="/dashboard/super-admin/subscriptions" element={<SuperAdminSubscriptions />} />
+          <Route path="/dashboard/super-admin/analytics" element={<SuperAdminAnalytics />} />
+          <Route path="/dashboard/super-admin/settings" element={<SuperAdminSettings />} />
 
-        {/* Institution Admin Routes */}
-        <Route path="/dashboard/institution-admin" element={<InstitutionAdminDashboard />} />
-        <Route path="/dashboard/institution-admin/students" element={<InstitutionAdminStudents />} />
-        <Route path="/dashboard/institution-admin/faculty" element={<InstitutionAdminFaculty />} />
-        <Route path="/dashboard/institution-admin/departments" element={<InstitutionAdminDepartments />} />
-        <Route path="/dashboard/institution-admin/courses" element={<InstitutionAdminCourses />} />
-        <Route path="/dashboard/institution-admin/analytics" element={<InstitutionAdminAnalytics />} />
-        <Route path="/dashboard/institution-admin/settings" element={<InstitutionAdminSettings />} />
+          {/* Institution Admin Routes */}
+          <Route path="/dashboard/institution-admin" element={<InstitutionAdminDashboard />} />
+          <Route path="/dashboard/institution-admin/students" element={<InstitutionAdminStudents />} />
+          <Route path="/dashboard/institution-admin/faculty" element={<InstitutionAdminFaculty />} />
+          <Route path="/dashboard/institution-admin/departments" element={<InstitutionAdminDepartments />} />
+          <Route path="/dashboard/institution-admin/courses" element={<InstitutionAdminCourses />} />
+          <Route path="/dashboard/institution-admin/analytics" element={<InstitutionAdminAnalytics />} />
+          <Route path="/dashboard/institution-admin/settings" element={<InstitutionAdminSettings />} />
 
-        {/* Faculty Routes */}
-        <Route path="/dashboard/faculty" element={<FacultyDashboard />} />
-        <Route path="/dashboard/faculty/courses" element={<FacultyCourses />} />
-        <Route path="/dashboard/faculty/students" element={<FacultyStudents />} />
-        <Route path="/dashboard/faculty/assignments" element={<FacultyAssignments />} />
-        <Route path="/dashboard/faculty/performance" element={<FacultyPerformance />} />
-        <Route path="/dashboard/faculty/settings" element={<FacultySettings />} />
+          {/* Faculty Routes */}
+          <Route path="/dashboard/faculty" element={<FacultyDashboard />} />
+          <Route path="/dashboard/faculty/courses" element={<FacultyCourses />} />
+          <Route path="/dashboard/faculty/students" element={<FacultyStudents />} />
+          <Route path="/dashboard/faculty/assignments" element={<FacultyAssignments />} />
+          <Route path="/dashboard/faculty/performance" element={<FacultyPerformance />} />
+          <Route path="/dashboard/faculty/settings" element={<FacultySettings />} />
 
-        {/* Student Routes */}
-        <Route path="/dashboard/student" element={<StudentDashboard />} />
-        <Route path="/dashboard/student/academics" element={<StudentAcademics />} />
-        <Route path="/dashboard/student/skills" element={<StudentSkills />} />
-        <Route path="/dashboard/student/resume" element={<StudentResume />} />
-        <Route path="/dashboard/student/placements" element={<StudentPlacements />} />
-        <Route path="/dashboard/student/assistant" element={<StudentAIAssistant />} />
-        <Route path="/dashboard/student/settings" element={<StudentSettings />} />
+          {/* Student Routes */}
+          <Route path="/dashboard/student" element={<StudentDashboard />} />
+          <Route path="/dashboard/student/academics" element={<StudentAcademics />} />
+          <Route path="/dashboard/student/skills" element={<StudentSkills />} />
+          <Route path="/dashboard/student/resume" element={<StudentResume />} />
+          <Route path="/dashboard/student/placements" element={<StudentPlacements />} />
+          <Route path="/dashboard/student/assistant" element={<StudentAIAssistant />} />
+          <Route path="/dashboard/student/settings" element={<StudentSettings />} />
 
-        {/* Placement Officer Routes */}
-        <Route path="/dashboard/placement-officer" element={<PlacementOfficerDashboard />} />
-        <Route path="/dashboard/placement-officer/students" element={<PlacementOfficerStudents />} />
-        <Route path="/dashboard/placement-officer/drives" element={<PlacementOfficerDrives />} />
-        <Route path="/dashboard/placement-officer/companies" element={<PlacementOfficerCompanies />} />
-        <Route path="/dashboard/placement-officer/resumes" element={<PlacementOfficerResumes />} />
-        <Route path="/dashboard/placement-officer/settings" element={<PlacementOfficerSettings />} />
-      </Routes>
-    </Router>
+          {/* Placement Officer Routes */}
+          <Route path="/dashboard/placement-officer" element={<PlacementOfficerDashboard />} />
+          <Route path="/dashboard/placement-officer/students" element={<PlacementOfficerStudents />} />
+          <Route path="/dashboard/placement-officer/drives" element={<PlacementOfficerDrives />} />
+          <Route path="/dashboard/placement-officer/companies" element={<PlacementOfficerCompanies />} />
+          <Route path="/dashboard/placement-officer/resumes" element={<PlacementOfficerResumes />} />
+          <Route path="/dashboard/placement-officer/settings" element={<PlacementOfficerSettings />} />
+        </Routes>
+      </Router>
+    </AuthProvider>
   );
 }
 
