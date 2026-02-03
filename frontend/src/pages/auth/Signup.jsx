@@ -1,26 +1,67 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { GraduationCap, Mail, Lock, Eye, EyeOff, User, Building2 } from 'lucide-react';
+import { useState, useContext } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { GraduationCap, Mail, Lock, Eye, EyeOff, User, Building2, AlertCircle } from 'lucide-react';
 import Navbar from '../../components/common/Navbar';
+import { AuthContext } from '../../context/AuthContext';
 
 export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [userType, setUserType] = useState('student'); // 'student' or 'institution'
   const [formData, setFormData] = useState({
-    name: '',
+    firstName: '',
+    lastName: '',
     email: '',
     password: '',
     confirmPassword: ''
   });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const { signup } = useContext(AuthContext);
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('Signup:', { ...formData, userType });
-    
-    if (userType === 'institution') {
-      window.location.href = '/onboarding/institution';
-    } else {
-      window.location.href = '/dashboard/student';
+    setError('');
+
+    // Validate passwords match
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+
+    // Validate password length
+    if (formData.password.length < 6) {
+      setError('Password must be at least 6 characters long');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // Split name into firstName and lastName
+      const nameParts = formData.firstName.split(' ');
+      const firstName = nameParts[0] || formData.firstName;
+      const lastName = nameParts.slice(1).join(' ') || formData.lastName || 'User';
+
+      const userData = {
+        firstName,
+        lastName,
+        email: formData.email,
+        password: formData.password,
+        role: userType === 'institution' ? 'institutionadmin' : 'student'
+      };
+
+      await signup(userData);
+      
+      if (userType === 'institution') {
+        navigate('/onboarding/institution');
+      } else {
+        navigate('/dashboard/student');
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Registration failed. Please try again.');
+      setLoading(false);
     }
   };
 
@@ -115,6 +156,14 @@ export default function Signup() {
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Error Message */}
+              {error && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-red-800">{error}</p>
+                </div>
+              )}
+
               {/* Name */}
               <div>
                 <label className="form-label text-sm">
@@ -126,9 +175,10 @@ export default function Signup() {
                     type="text"
                     className="form-input pl-10 py-2 text-sm"
                     placeholder={userType === 'institution' ? 'MIT College' : 'John Doe'}
-                    value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
+                    value={formData.firstName}
+                    onChange={(e) => setFormData({...formData, firstName: e.target.value})}
                     required
+                    disabled={loading}
                   />
                 </div>
               </div>
@@ -145,6 +195,7 @@ export default function Signup() {
                     value={formData.email}
                     onChange={(e) => setFormData({...formData, email: e.target.value})}
                     required
+                    disabled={loading}
                   />
                 </div>
               </div>
@@ -161,11 +212,13 @@ export default function Signup() {
                     value={formData.password}
                     onChange={(e) => setFormData({...formData, password: e.target.value})}
                     required
+                    disabled={loading}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    disabled={loading}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -184,13 +237,14 @@ export default function Signup() {
                     value={formData.confirmPassword}
                     onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})}
                     required
+                    disabled={loading}
                   />
                 </div>
               </div>
 
               {/* Terms */}
               <label className="flex items-start gap-2 cursor-pointer">
-                <input type="checkbox" className="w-3.5 h-3.5 mt-0.5 rounded border-gray-300" required />
+                <input type="checkbox" className="w-3.5 h-3.5 mt-0.5 rounded border-gray-300" required disabled={loading} />
                 <span className="text-xs text-gray-600">
                   I agree to the{' '}
                   <a href="#" className="text-blue-600 hover:text-blue-700">Terms</a>
@@ -200,8 +254,8 @@ export default function Signup() {
               </label>
 
               {/* Submit */}
-              <button type="submit" className="btn btn-primary w-full justify-center py-2 text-sm">
-                Create Account
+              <button type="submit" className="btn btn-primary w-full justify-center py-2 text-sm" disabled={loading}>
+                {loading ? 'Creating Account...' : 'Create Account'}
               </button>
             </form>
 

@@ -32,7 +32,8 @@ export const AuthProvider = ({ children }) => {
     setLoading(true);
     try {
       const response = await authService.login(email, password);
-      const { token, user: userData } = response.data;
+      // Backend returns user data and token at root level
+      const { token, ...userData } = response.data;
 
       localStorage.setItem("authToken", token);
       localStorage.setItem("userData", JSON.stringify(userData));
@@ -66,7 +67,8 @@ export const AuthProvider = ({ children }) => {
     setLoading(true);
     try {
       const response = await authService.signup(userData);
-      const { token, user: newUser } = response.data;
+      // Backend returns user data and token at root level
+      const { token, ...newUser } = response.data;
 
       localStorage.setItem("authToken", token);
       localStorage.setItem("userData", JSON.stringify(newUser));
