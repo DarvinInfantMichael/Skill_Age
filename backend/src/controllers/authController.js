@@ -22,8 +22,8 @@ exports.register = async (req, res) => {
       return res.status(400).json({ message: 'User already exists' });
     }
 
-    // Validate institution for non-superadmin roles
-    if (role !== 'superadmin') {
+    // Validate institution for non-superadmin and non-recruiter roles
+    if (!['superadmin', 'recruiter'].includes(role)) {
       if (!institution) {
         return res.status(400).json({ message: 'Institution is required' });
       }

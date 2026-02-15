@@ -7,6 +7,15 @@ const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const institutionRoutes = require('./routes/institutionRoutes');
 const userRoutes = require('./routes/userRoutes');
+const courseRoutes = require('./routes/courseRoutes');
+const assignmentRoutes = require('./routes/assignmentRoutes');
+const academicRoutes = require('./routes/academicRoutes');
+const skillProjectRoutes = require('./routes/skillProjectRoutes');
+const placementRoutes = require('./routes/placementRoutes');
+const departmentRoutes = require('./routes/departmentRoutes');
+const aiRoutes = require('./routes/aiRoutes');
+const studentProfileRoutes = require('./routes/studentProfileRoutes');
+const placementDriveRoutes = require('./routes/placementDriveRoutes');
 
 // Initialize app
 const app = express();
@@ -23,6 +32,16 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api/auth', authRoutes);
 app.use('/api/institutions', institutionRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/courses', courseRoutes);
+app.use('/api/assignments', assignmentRoutes);
+app.use('/api/academics', academicRoutes);
+app.use('/api/student-profile', skillProjectRoutes);
+app.use('/api/placements', placementRoutes);
+app.use('/api/departments', departmentRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/profile', studentProfileRoutes);
+app.use('/api/placement-drives', placementDriveRoutes);
+app.use('/api/recruiter', require('./routes/recruiterRoutes'));
 
 // Health check route
 app.get('/api/health', (req, res) => {

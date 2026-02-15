@@ -26,14 +26,14 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['superadmin', 'institutionadmin', 'faculty', 'student'],
+    enum: ['superadmin', 'institutionadmin', 'faculty', 'student', 'recruiter', 'placement_officer'],
     required: true
   },
   institution: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Institution',
     required: function() {
-      return this.role !== 'superadmin';
+      return !['superadmin', 'recruiter'].includes(this.role);
     }
   },
   phone: {
