@@ -30,7 +30,7 @@ export default function DashboardSidebar({ role, menuItems }) {
     <div className="sidebar">
       {/* Logo & Role */}
       <div className="p-6 border-b border-gray-200">
-        <h2 className="text-xl font-bold mb-2">EduTrack AI</h2>
+        <h2 className="text-xl font-bold mb-2">SkillSage AI</h2>
         <div className={`inline-block px-3 py-1 rounded-full text-white text-sm font-semibold bg-gradient-to-r ${getRoleColor()}`}>
           {getRoleName()}
         </div>

@@ -1,7 +1,18 @@
+import { useState, useEffect } from 'react';
 import DashboardSidebar from '../../../components/dashboard/DashboardSidebar';
-import { LayoutDashboard, BookOpen, Users, FileText, BarChart, Settings, Plus, Calendar, Clock, Users as UsersIcon, TrendingUp } from 'lucide-react';
+import { LayoutDashboard, BookOpen, Users, FileText, BarChart, Settings, Plus, Calendar, Clock, TrendingUp, X, AlertCircle } from 'lucide-react';
+import { courseService } from '../../../services';
 
 export default function FacultyCourses() {
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [formData, setFormData] = useState({
+    code: '', name: '', description: '', semester: '', credits: 3, totalLectures: 40
+  });
+
   const menuItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/faculty' },
     { icon: BookOpen, label: 'My Courses', path: '/dashboard/faculty/courses' },
@@ -11,44 +22,38 @@ export default function FacultyCourses() {
     { icon: Settings, label: 'Settings', path: '/dashboard/faculty/settings' }
   ];
 
-  const courses = [
-    {
-      code: 'CS401',
-      name: 'Machine Learning',
-      semester: '7th Semester',
-      students: 65,
-      lectures: 42,
-      completed: 28,
-      attendance: 88,
-      color: 'blue'
-    },
-    {
-      code: 'CS402',
-      name: 'Cloud Computing',
-      semester: '7th Semester',
-      students: 58,
-      lectures: 38,
-      completed: 25,
-      attendance: 92,
-      color: 'purple'
-    },
-    {
-      code: 'CS301',
-      name: 'Database Management',
-      semester: '5th Semester',
-      students: 72,
-      lectures: 45,
-      completed: 30,
-      attendance: 85,
-      color: 'green'
-    }
-  ];
+  useEffect(() => { fetchCourses(); }, []);
 
-  const upcomingClasses = [
-    { course: 'Machine Learning', topic: 'Neural Networks', time: 'Today, 10:00 AM', room: 'Lab 3' },
-    { course: 'Cloud Computing', topic: 'AWS Services', time: 'Tomorrow, 2:00 PM', room: 'Hall A' },
-    { course: 'Database Management', topic: 'Query Optimization', time: 'Jan 20, 11:00 AM', room: 'Lab 2' }
-  ];
+  const fetchCourses = async () => {
+    try {
+      setLoading(true);
+      const res = await courseService.getAll();
+      setCourses(res.data.data || []);
+    } catch (err) {
+      setError('Failed to load courses');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await courseService.create(formData);
+      setSuccess('Course created!');
+      setShowModal(false);
+      fetchCourses();
+      setFormData({ code: '', name: '', description: '', semester: '', credits: 3, totalLectures: 40 });
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to create course');
+    }
+  };
+
+  const colorMap = ['blue', 'purple', 'green', 'orange', 'pink'];
+
+  const totalStudents = courses.reduce((t, c) => t + (c.students?.length || 0), 0);
+  const activeCourses = courses.filter(c => c.status === 'active');
 
   return (
     <div className="flex min-h-screen bg-gray-50">
@@ -60,11 +65,24 @@ export default function FacultyCourses() {
             <h1 className="text-3xl font-bold mb-2">My Courses 📚</h1>
             <p className="text-gray-600">Manage your courses and curriculum</p>
           </div>
-          <button className="btn btn-primary">
+          <button onClick={() => setShowModal(true)} className="btn btn-primary">
             <Plus className="w-5 h-5" />
             Add New Course
           </button>
         </div>
+
+        {success && (
+          <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
+            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+            <p className="text-green-800">{success}</p>
+          </div>
+        )}
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+            <AlertCircle className="w-5 h-5 text-red-600" />
+            <p className="text-red-800">{error}</p>
+          </div>
+        )}
 
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
@@ -73,97 +91,151 @@ export default function FacultyCourses() {
               <span className="text-gray-600 text-sm">Total Courses</span>
               <BookOpen className="w-5 h-5 text-blue-600" />
             </div>
-            <div className="text-3xl font-bold text-blue-600">3</div>
+            <div className="text-3xl font-bold text-blue-600">{courses.length}</div>
           </div>
           <div className="card">
             <div className="flex items-center justify-between mb-2">
               <span className="text-gray-600 text-sm">Total Students</span>
-              <UsersIcon className="w-5 h-5 text-purple-600" />
+              <Users className="w-5 h-5 text-purple-600" />
             </div>
-            <div className="text-3xl font-bold text-purple-600">195</div>
+            <div className="text-3xl font-bold text-purple-600">{totalStudents}</div>
           </div>
           <div className="card">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-gray-600 text-sm">Avg. Attendance</span>
+              <span className="text-gray-600 text-sm">Active Courses</span>
               <TrendingUp className="w-5 h-5 text-green-600" />
             </div>
-            <div className="text-3xl font-bold text-green-600">88%</div>
+            <div className="text-3xl font-bold text-green-600">{activeCourses.length}</div>
           </div>
           <div className="card">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-gray-600 text-sm">Lectures This Week</span>
+              <span className="text-gray-600 text-sm">Total Credits</span>
               <Calendar className="w-5 h-5 text-orange-600" />
             </div>
-            <div className="text-3xl font-bold text-orange-600">8</div>
+            <div className="text-3xl font-bold text-orange-600">{courses.reduce((t, c) => t + (c.credits || 0), 0)}</div>
           </div>
         </div>
 
-        {/* Courses Grid */}
-        <div className="grid lg:grid-cols-2 gap-6 mb-8">
-          {courses.map((course, index) => (
-            <div key={index} className={`card bg-gradient-to-br from-${course.color}-50 to-${course.color}-100 border-2 border-${course.color}-200 hover:shadow-xl transition-all duration-300`}>
-              <div className="flex items-start justify-between mb-4">
-                <div>
-                  <div className="text-sm font-mono text-gray-600 mb-1">{course.code}</div>
-                  <h3 className="text-xl font-bold mb-1">{course.name}</h3>
-                  <p className="text-sm text-gray-600">{course.semester}</p>
-                </div>
-                <button className="btn btn-secondary text-sm">Manage</button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div className="p-3 bg-white rounded-lg">
-                  <div className="text-2xl font-bold text-gray-800">{course.students}</div>
-                  <div className="text-xs text-gray-600">Students</div>
-                </div>
-                <div className="p-3 bg-white rounded-lg">
-                  <div className="text-2xl font-bold text-gray-800">{course.attendance}%</div>
-                  <div className="text-xs text-gray-600">Attendance</div>
-                </div>
-              </div>
-
-              <div className="mb-2">
-                <div className="flex items-center justify-between text-sm mb-1">
-                  <span className="text-gray-600">Course Progress</span>
-                  <span className="font-semibold">{Math.round((course.completed / course.lectures) * 100)}%</span>
-                </div>
-                <div className="bg-gray-200 rounded-full h-2">
-                  <div 
-                    className={`bg-gradient-to-r from-${course.color}-500 to-${course.color}-600 h-2 rounded-full`}
-                    style={{ width: `${(course.completed / course.lectures) * 100}%` }}
-                  ></div>
-                </div>
-                <p className="text-xs text-gray-600 mt-1">{course.completed} of {course.lectures} lectures completed</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Upcoming Classes */}
-        <div className="card">
-          <h3 className="text-xl font-bold mb-6">Upcoming Classes</h3>
-          <div className="space-y-3">
-            {upcomingClasses.map((cls, index) => (
-              <div key={index} className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border border-blue-200 flex items-center justify-between">
-                <div>
-                  <h4 className="font-semibold mb-1">{cls.course}</h4>
-                  <p className="text-sm text-gray-600 mb-2">Topic: {cls.topic}</p>
-                  <div className="flex items-center gap-4 text-xs text-gray-600">
-                    <div className="flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      <span>{cls.time}</span>
+        {loading ? (
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <p className="mt-4 text-gray-600">Loading courses...</p>
+          </div>
+        ) : (
+          <>
+            {/* Courses Grid */}
+            <div className="grid lg:grid-cols-2 gap-6 mb-8">
+              {courses.map((course, index) => {
+                const color = colorMap[index % colorMap.length];
+                const progress = course.totalLectures > 0 ? Math.round((course.completedLectures / course.totalLectures) * 100) : 0;
+                return (
+                  <div key={course._id} className="card hover:shadow-xl transition-all duration-300">
+                    <div className="flex items-start justify-between mb-4">
+                      <div>
+                        <div className="text-sm font-mono text-gray-600 mb-1">{course.code}</div>
+                        <h3 className="text-xl font-bold mb-1">{course.name}</h3>
+                        <p className="text-sm text-gray-600">{course.semester || 'N/A'}</p>
+                      </div>
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                        course.status === 'active' ? 'bg-green-100 text-green-700' :
+                        course.status === 'completed' ? 'bg-blue-100 text-blue-700' :
+                        'bg-gray-100 text-gray-700'
+                      }`}>{course.status}</span>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <Calendar className="w-3 h-3" />
-                      <span>{cls.room}</span>
+
+                    <div className="grid grid-cols-2 gap-4 mb-4">
+                      <div className="p-3 bg-blue-50 rounded-lg">
+                        <div className="text-2xl font-bold text-gray-800">{course.students?.length || 0}</div>
+                        <div className="text-xs text-gray-600">Students</div>
+                      </div>
+                      <div className="p-3 bg-purple-50 rounded-lg">
+                        <div className="text-2xl font-bold text-gray-800">{course.credits || 0}</div>
+                        <div className="text-xs text-gray-600">Credits</div>
+                      </div>
+                    </div>
+
+                    <div className="mb-2">
+                      <div className="flex items-center justify-between text-sm mb-1">
+                        <span className="text-gray-600">Course Progress</span>
+                        <span className="font-semibold">{progress}%</span>
+                      </div>
+                      <div className="bg-gray-200 rounded-full h-2">
+                        <div
+                          className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all"
+                          style={{ width: `${progress}%` }}
+                        ></div>
+                      </div>
+                      <p className="text-xs text-gray-600 mt-1">
+                        {course.completedLectures || 0} of {course.totalLectures || 0} lectures completed
+                      </p>
                     </div>
                   </div>
-                </div>
-                <button className="btn btn-primary text-sm">Start Class</button>
+                );
+              })}
+            </div>
+
+            {courses.length === 0 && (
+              <div className="card text-center py-12">
+                <BookOpen className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <p className="text-gray-600">No courses yet. Create your first course!</p>
               </div>
-            ))}
+            )}
+          </>
+        )}
+
+        {/* Create Modal */}
+        {showModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full">
+              <div className="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+                <h2 className="text-2xl font-bold">Create Course</h2>
+                <button onClick={() => setShowModal(false)} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="form-label">Course Code *</label>
+                    <input type="text" className="form-input" value={formData.code}
+                      onChange={e => setFormData({...formData, code: e.target.value})} required />
+                  </div>
+                  <div>
+                    <label className="form-label">Course Name *</label>
+                    <input type="text" className="form-input" value={formData.name}
+                      onChange={e => setFormData({...formData, name: e.target.value})} required />
+                  </div>
+                </div>
+                <div>
+                  <label className="form-label">Description</label>
+                  <textarea className="form-input" rows="2" value={formData.description}
+                    onChange={e => setFormData({...formData, description: e.target.value})} />
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="form-label">Semester</label>
+                    <input type="text" className="form-input" value={formData.semester}
+                      onChange={e => setFormData({...formData, semester: e.target.value})} />
+                  </div>
+                  <div>
+                    <label className="form-label">Credits</label>
+                    <input type="number" className="form-input" value={formData.credits}
+                      onChange={e => setFormData({...formData, credits: parseInt(e.target.value)})} />
+                  </div>
+                  <div>
+                    <label className="form-label">Total Lectures</label>
+                    <input type="number" className="form-input" value={formData.totalLectures}
+                      onChange={e => setFormData({...formData, totalLectures: parseInt(e.target.value)})} />
+                  </div>
+                </div>
+                <div className="flex gap-3 justify-end pt-4 border-t border-gray-200">
+                  <button type="button" onClick={() => setShowModal(false)} className="btn btn-secondary">Cancel</button>
+                  <button type="submit" className="btn btn-primary">Create Course</button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import DashboardSidebar from '../../../components/dashboard/DashboardSidebar';
 import { 
   LayoutDashboard, BookOpen, Award, Briefcase, MessageSquare, Settings, FileText,
-  User, Mail, Phone, MapPin, Calendar, Lock, Bell, Eye, LogOut, Save
+  User, Mail, Phone, MapPin, Calendar, Lock, Bell, Eye, LogOut, Save, Map
 } from 'lucide-react';
 
 export default function StudentSettings() {
@@ -11,6 +11,7 @@ export default function StudentSettings() {
     { icon: Award, label: 'Skills & Projects', path: '/dashboard/student/skills' },
     { icon: FileText, label: 'Resume', path: '/dashboard/student/resume' },
     { icon: Briefcase, label: 'Placements', path: '/dashboard/student/placements' },
+    { icon: Map, label: 'Roadmaps', path: '/dashboard/student/roadmaps' },
     { icon: MessageSquare, label: 'AI Assistant', path: '/dashboard/student/assistant' },
     { icon: Settings, label: 'Settings', path: '/dashboard/student/settings' }
   ];
