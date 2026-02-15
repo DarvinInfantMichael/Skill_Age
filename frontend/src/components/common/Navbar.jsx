@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Menu, X, GraduationCap } from 'lucide-react';
 import { useState } from 'react';
 
-export default function Navbar() {
+export default function Navbar({ minimal = false }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -21,15 +21,19 @@ export default function Navbar() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-8">
-            <a href="#features" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
-              Features
-            </a>
-            <a href="#pricing" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
-              Pricing
-            </a>
-            <a href="#resources" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
-              Resources
-            </a>
+            {!minimal && (
+              <>
+                <a href="/#features" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
+                  Features
+                </a>
+                <a href="/#pricing" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
+                  Pricing
+                </a>
+                <a href="/#resources" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
+                  Resources
+                </a>
+              </>
+            )}
             <Link to="/login" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
               Login
             </Link>
@@ -51,15 +55,19 @@ export default function Navbar() {
         {isOpen && (
           <div className="md:hidden py-4 animate-slideDown">
             <div className="flex flex-col gap-4">
-              <a href="#features" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
-                Features
-              </a>
-              <a href="#pricing" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
-                Pricing
-              </a>
-              <a href="#resources" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
-                Resources
-              </a>
+              {!minimal && (
+                <>
+                  <a href="/#features" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
+                    Features
+                  </a>
+                  <a href="/#pricing" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
+                    Pricing
+                  </a>
+                  <a href="/#resources" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
+                    Resources
+                  </a>
+                </>
+              )}
               <Link to="/login" className="text-gray-700 hover:text-blue-600 transition-colors font-medium">
                 Login
               </Link>
@@ -73,3 +81,4 @@ export default function Navbar() {
     </nav>
   );
 }
+

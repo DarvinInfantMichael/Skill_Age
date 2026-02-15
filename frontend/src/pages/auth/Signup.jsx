@@ -67,7 +67,7 @@ export default function Signup() {
 
   return (
     <>
-      <Navbar />
+      <Navbar minimal />
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center p-4 pt-24">
         <div className="w-full max-w-5xl flex gap-6">
           {/* User Type Selection - Left Side */}
@@ -259,8 +259,8 @@ export default function Signup() {
               </button>
             </form>
 
-            {/* Divider */}
-            <div className="relative my-4">
+            {/* Google & Microsoft signup - commented out for now */}
+            {/* <div className="relative my-4">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-gray-300"></div>
               </div>
@@ -269,7 +269,6 @@ export default function Signup() {
               </div>
             </div>
 
-            {/* Social Signup */}
             <div className="grid grid-cols-2 gap-3">
               <button className="btn btn-secondary justify-center py-2 text-sm">
                 <svg className="w-4 h-4" viewBox="0 0 24 24">
@@ -286,7 +285,7 @@ export default function Signup() {
                 </svg>
                 Microsoft
               </button>
-            </div>
+            </div> */}
 
             {/* Login Link */}
             <p className="text-center mt-4 text-gray-600 text-sm">

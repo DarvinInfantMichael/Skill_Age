@@ -38,15 +38,23 @@ export default function Login() {
       dashboard: "/dashboard/super-admin",
     },
     admin: {
-      email: "john.admin@abcu.edu",
+      email: "admin@abcu.edu",
       password: "admin123",
       role: "Institution Admin",
       icon: Briefcase,
       color: "from-orange-500 to-red-500",
       dashboard: "/dashboard/institution-admin",
     },
+    placement_officer: {
+      email: "placement@abcu.edu",
+      password: "admin123",
+      role: "Placement Officer",
+      icon: Briefcase,
+      color: "from-blue-600 to-indigo-600",
+      dashboard: "/dashboard/placement-officer",
+    },
     faculty: {
-      email: "sarah.johnson@abcu.edu",
+      email: "sarah.connor@abcu.edu",
       password: "faculty123",
       role: "Faculty",
       icon: BookOpen,
@@ -54,12 +62,20 @@ export default function Login() {
       dashboard: "/dashboard/faculty",
     },
     student: {
-      email: "alice.smith@abcu.edu",
+      email: "student1@abcu.edu",
       password: "student123",
       role: "Student",
       icon: GraduationCap,
       color: "from-blue-500 to-cyan-500",
       dashboard: "/dashboard/student",
+    },
+    recruiter: {
+      email: "david.chen@google.com",
+      password: "recruiter123",
+      role: "Recruiter",
+      icon: Users,
+      color: "from-green-500 to-emerald-500",
+      dashboard: "/dashboard/recruiter",
     },
   };
 
@@ -81,6 +97,8 @@ export default function Login() {
         institutionadmin: "/dashboard/institution-admin",
         faculty: "/dashboard/faculty",
         student: "/dashboard/student",
+        recruiter: "/dashboard/recruiter",
+        placement_officer: "/dashboard/placement-officer",
       };
 
       navigate(roleRoutes[user.role] || "/dashboard/student");
@@ -104,6 +122,8 @@ export default function Login() {
         institutionadmin: "/dashboard/institution-admin",
         faculty: "/dashboard/faculty",
         student: "/dashboard/student",
+        recruiter: "/dashboard/recruiter",
+        placement_officer: "/dashboard/placement-officer",
       };
 
       navigate(roleRoutes[user.role] || "/dashboard/student");
@@ -115,7 +135,7 @@ export default function Login() {
 
   return (
     <>
-      <Navbar />
+      <Navbar minimal />
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center p-4 pt-24">
         <div className="w-full max-w-5xl flex gap-6">
           {/* Demo Credentials - Left Side */}
@@ -268,8 +288,8 @@ export default function Login() {
                 </button>
               </form>
 
-              {/* Divider */}
-              <div className="relative my-4">
+              {/* Google & Microsoft login - commented out for now */}
+              {/* <div className="relative my-4">
                 <div className="absolute inset-0 flex items-center">
                   <div className="w-full border-t border-gray-300"></div>
                 </div>
@@ -280,40 +300,23 @@ export default function Login() {
                 </div>
               </div>
 
-              {/* Social Login */}
               <div className="grid grid-cols-2 gap-3">
                 <button className="btn btn-secondary justify-center py-2 text-sm">
                   <svg className="w-4 h-4" viewBox="0 0 24 24">
-                    <path
-                      fill="currentColor"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                    />
+                    <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                   </svg>
                   Google
                 </button>
                 <button className="btn btn-secondary justify-center py-2 text-sm">
-                  <svg
-                    className="w-4 h-4"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                  >
-                    <path d="M11.4 24H0V8h11.4v16zM24 8v16h-11.4V8H24zm-11.4-8v6.8H0V0h12.6zm11.4 0v6.8H12.6V0H24z" />
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M11.4 24H0V8h11.4v16zM24 8v16h-11.4V8H24zm-11.4-8v6.8H0V0h12.6zm11.4 0v6.8H12.6V0H24z"/>
                   </svg>
                   Microsoft
                 </button>
-              </div>
+              </div> */}
 
               {/* Sign Up Link */}
               <p className="text-center mt-4 text-gray-600 text-sm">
