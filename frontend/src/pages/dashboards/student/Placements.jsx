@@ -1,256 +1,215 @@
+import { useState, useEffect } from 'react';
 import DashboardSidebar from '../../../components/dashboard/DashboardSidebar';
 import { 
   LayoutDashboard, BookOpen, Award, Briefcase, MessageSquare, Settings, FileText,
-  Building2, MapPin, DollarSign, Calendar, Clock, Users, TrendingUp, CheckCircle, XCircle
+  Building2, MapPin, DollarSign, Calendar, Clock, Users, TrendingUp, CheckCircle, XCircle, Search, Map
 } from 'lucide-react';
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { placementService } from '../../../services';
 
 export default function Placements() {
+  const [placements, setPlacements] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [success, setSuccess] = useState('');
+
   const menuItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/student' },
     { icon: BookOpen, label: 'Academics', path: '/dashboard/student/academics' },
     { icon: Award, label: 'Skills & Projects', path: '/dashboard/student/skills' },
     { icon: FileText, label: 'Resume', path: '/dashboard/student/resume' },
     { icon: Briefcase, label: 'Placements', path: '/dashboard/student/placements' },
+    { icon: Map, label: 'Roadmaps', path: '/dashboard/student/roadmaps' },
     { icon: MessageSquare, label: 'AI Assistant', path: '/dashboard/student/assistant' },
     { icon: Settings, label: 'Settings', path: '/dashboard/student/settings' }
   ];
 
-  const stats = [
-    { label: 'Applications Sent', value: '12', icon: Briefcase, color: 'blue', trend: '+3 this week' },
-    { label: 'Interviews Scheduled', value: '5', icon: Calendar, color: 'purple', trend: '2 upcoming' },
-    { label: 'Offers Received', value: '2', icon: CheckCircle, color: 'green', trend: '1 pending' },
-    { label: 'Avg. Package', value: '₹12L', icon: DollarSign, color: 'orange', trend: 'Expected' }
-  ];
+  useEffect(() => { fetchPlacements(); }, []);
 
-  const activeJobs = [
-    {
-      company: 'Google',
-      logo: '🔵',
-      position: 'Software Engineer Intern',
-      location: 'Bangalore, India',
-      package: '₹15 LPA',
-      type: 'Full-time',
-      deadline: 'Jan 25, 2026',
-      status: 'Applied',
-      matchScore: 92
-    },
-    {
-      company: 'Microsoft',
-      logo: '🟦',
-      position: 'Cloud Developer',
-      location: 'Hyderabad, India',
-      package: '₹18 LPA',
-      type: 'Full-time',
-      deadline: 'Jan 28, 2026',
-      status: 'Interview Scheduled',
-      matchScore: 88
-    },
-    {
-      company: 'Amazon',
-      logo: '🟠',
-      position: 'SDE-1',
-      location: 'Bangalore, India',
-      package: '₹16 LPA',
-      type: 'Full-time',
-      deadline: 'Feb 1, 2026',
-      status: 'Applied',
-      matchScore: 85
-    },
-    {
-      company: 'Flipkart',
-      logo: '🔷',
-      position: 'Frontend Developer',
-      location: 'Bangalore, India',
-      package: '₹12 LPA',
-      type: 'Full-time',
-      deadline: 'Feb 5, 2026',
-      status: 'Shortlisted',
-      matchScore: 90
+  const fetchPlacements = async () => {
+    try {
+      setLoading(true);
+      const res = await placementService.getAll();
+      setPlacements(res.data.data || []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
 
-  const upcomingInterviews = [
-    {
-      company: 'Microsoft',
-      position: 'Cloud Developer',
-      date: 'Jan 22, 2026',
-      time: '10:00 AM',
-      type: 'Technical Round',
-      mode: 'Virtual'
-    },
-    {
-      company: 'Flipkart',
-      position: 'Frontend Developer',
-      date: 'Jan 24, 2026',
-      time: '2:00 PM',
-      type: 'HR Round',
-      mode: 'In-person'
+  const handleApply = async (id) => {
+    try {
+      await placementService.apply(id);
+      setSuccess('Applied successfully!');
+      fetchPlacements();
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+      console.error(err);
     }
-  ];
+  };
 
-  const applicationTrend = [
-    { month: 'Aug', applications: 2 },
-    { month: 'Sep', applications: 4 },
-    { month: 'Oct', applications: 6 },
-    { month: 'Nov', applications: 8 },
-    { month: 'Dec', applications: 10 },
-    { month: 'Jan', applications: 12 }
-  ];
+  const filteredPlacements = placements.filter(p => {
+    const matchSearch = p.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                       p.role.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchStatus = filterStatus === 'all' || p.status === filterStatus;
+    return matchSearch && matchStatus;
+  });
 
-  const recommendedJobs = [
-    { company: 'Adobe', position: 'UI/UX Developer', package: '₹14 LPA', match: 87 },
-    { company: 'Salesforce', position: 'Full Stack Developer', package: '₹16 LPA', match: 85 },
-    { company: 'Oracle', position: 'Cloud Engineer', package: '₹13 LPA', match: 82 }
-  ];
+  const openCount = placements.filter(p => p.status === 'open').length;
+  const appliedCount = placements.filter(p => ['applied', 'shortlisted'].includes(p.status)).length;
+  const selectedCount = placements.filter(p => p.status === 'selected').length;
+
+  const statusColors = {
+    open: 'bg-green-100 text-green-700',
+    upcoming: 'bg-blue-100 text-blue-700',
+    applied: 'bg-yellow-100 text-yellow-700',
+    shortlisted: 'bg-purple-100 text-purple-700',
+    interview: 'bg-orange-100 text-orange-700',
+    selected: 'bg-emerald-100 text-emerald-700',
+    rejected: 'bg-red-100 text-red-700'
+  };
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="student" menuItems={menuItems} />
       
       <div className="dashboard-content">
-        {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Placement Portal 💼</h1>
-          <p className="text-gray-600">Track applications and discover opportunities</p>
+          <h1 className="text-3xl font-bold mb-2">Placement Opportunities 💼</h1>
+          <p className="text-gray-600">Browse and apply for placement drives</p>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {stats.map((stat, index) => {
-            const Icon = stat.icon;
-            return (
-              <div key={index} className="card">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-gray-600 text-sm">{stat.label}</span>
-                  <Icon className={`w-5 h-5 text-${stat.color}-600`} />
-                </div>
-                <div className={`text-3xl font-bold text-${stat.color}-600`}>{stat.value}</div>
-                <p className="text-xs text-gray-600 mt-1">{stat.trend}</p>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Application Trend & Upcoming Interviews */}
-        <div className="grid lg:grid-cols-3 gap-6 mb-8">
-          {/* Application Trend */}
-          <div className="lg:col-span-2 card">
-            <h3 className="text-xl font-bold mb-6">Application Trend</h3>
-            <ResponsiveContainer width="100%" height={250}>
-              <LineChart data={applicationTrend}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="month" stroke="#888" />
-                <YAxis stroke="#888" />
-                <Tooltip />
-                <Line type="monotone" dataKey="applications" stroke="#3b82f6" strokeWidth={3} dot={{ fill: '#3b82f6', r: 6 }} />
-              </LineChart>
-            </ResponsiveContainer>
+        {success && (
+          <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+            <p className="text-green-800">{success}</p>
           </div>
+        )}
 
-          {/* Upcoming Interviews */}
-          <div className="card">
-            <h3 className="text-xl font-bold mb-4">Upcoming Interviews</h3>
-            <div className="space-y-3">
-              {upcomingInterviews.map((interview, index) => (
-                <div key={index} className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border border-blue-200">
-                  <h4 className="font-semibold mb-1">{interview.company}</h4>
-                  <p className="text-sm text-gray-600 mb-2">{interview.position}</p>
-                  <div className="flex items-center gap-2 text-xs text-gray-600">
-                    <Calendar className="w-3 h-3" />
-                    <span>{interview.date}</span>
+        {loading ? (
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <p className="mt-4 text-gray-600">Loading placements...</p>
+          </div>
+        ) : (
+          <>
+            {/* Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+              <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-green-100 text-sm">Open Drives</span>
+                  <Briefcase className="w-5 h-5 text-green-200" />
+                </div>
+                <div className="text-4xl font-bold">{openCount}</div>
+              </div>
+              <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-blue-100 text-sm">Applied</span>
+                  <Clock className="w-5 h-5 text-blue-200" />
+                </div>
+                <div className="text-4xl font-bold">{appliedCount}</div>
+              </div>
+              <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-purple-100 text-sm">Selected</span>
+                  <CheckCircle className="w-5 h-5 text-purple-200" />
+                </div>
+                <div className="text-4xl font-bold">{selectedCount}</div>
+              </div>
+              <div className="card bg-gradient-to-br from-orange-500 to-orange-600 text-white">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-orange-100 text-sm">Total Drives</span>
+                  <Building2 className="w-5 h-5 text-orange-200" />
+                </div>
+                <div className="text-4xl font-bold">{placements.length}</div>
+              </div>
+            </div>
+
+            {/* Filters */}
+            <div className="card mb-6">
+              <div className="flex flex-col md:flex-row gap-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                  <input type="text" placeholder="Search companies or roles..." className="form-input pl-10 w-full"
+                    value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+                </div>
+                <select className="form-input w-auto" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+                  <option value="all">All Status</option>
+                  <option value="open">Open</option>
+                  <option value="upcoming">Upcoming</option>
+                  <option value="applied">Applied</option>
+                  <option value="shortlisted">Shortlisted</option>
+                  <option value="selected">Selected</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Placement Cards */}
+            <div className="space-y-4">
+              {filteredPlacements.map(placement => (
+                <div key={placement._id} className="card hover:shadow-lg transition-all">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg flex items-center justify-center text-white font-bold text-lg">
+                          {placement.company[0]}
+                        </div>
+                        <div>
+                          <h3 className="text-xl font-bold">{placement.company}</h3>
+                          <p className="text-gray-600">{placement.role}</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${statusColors[placement.status] || 'bg-gray-100 text-gray-700'}`}>
+                        {placement.status}
+                      </span>
+                      {placement.status === 'open' && (
+                        <button onClick={() => handleApply(placement._id)} className="btn btn-primary text-sm">Apply Now</button>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-gray-600 mt-1">
-                    <Clock className="w-3 h-3" />
-                    <span>{interview.time} • {interview.mode}</span>
+
+                  <p className="text-gray-600 text-sm mb-4">{placement.description}</p>
+
+                  <div className="grid md:grid-cols-4 gap-4 mb-4">
+                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                      <MapPin className="w-4 h-4" />
+                      <span>{placement.location || 'Remote'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                      <DollarSign className="w-4 h-4" />
+                      <span>{placement.salary || 'Not disclosed'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                      <Calendar className="w-4 h-4" />
+                      <span>{placement.driveDate ? new Date(placement.driveDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'TBD'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                      <Briefcase className="w-4 h-4" />
+                      <span className="capitalize">{placement.type || 'full-time'}</span>
+                    </div>
                   </div>
-                  <div className="mt-2">
-                    <span className="px-2 py-1 bg-orange-100 text-orange-700 rounded-full text-xs font-semibold">
-                      {interview.type}
-                    </span>
-                  </div>
+
+                  {placement.requirements && placement.requirements.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {placement.requirements.map((req, i) => (
+                        <span key={i} className="px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs">{req}</span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
-          </div>
-        </div>
 
-        {/* Active Applications */}
-        <div className="card mb-8">
-          <h3 className="text-xl font-bold mb-6">Active Applications</h3>
-          <div className="grid lg:grid-cols-2 gap-4">
-            {activeJobs.map((job, index) => (
-              <div key={index} className="p-6 bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl border-2 border-gray-200 hover:border-blue-500 hover:shadow-lg transition-all duration-300">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="text-4xl">{job.logo}</div>
-                    <div>
-                      <h4 className="font-bold text-lg">{job.company}</h4>
-                      <p className="text-gray-600">{job.position}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-sm font-semibold text-green-600">{job.package}</div>
-                    <div className="text-xs text-gray-500">{job.type}</div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 text-sm text-gray-600 mb-4">
-                  <div className="flex items-center gap-1">
-                    <MapPin className="w-4 h-4" />
-                    <span>{job.location}</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Calendar className="w-4 h-4" />
-                    <span>Deadline: {job.deadline}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-gray-600">Match Score:</span>
-                    <div className="flex items-center gap-1">
-                      <div className="w-24 bg-gray-200 rounded-full h-2">
-                        <div 
-                          className="bg-gradient-to-r from-green-500 to-blue-500 h-2 rounded-full"
-                          style={{ width: `${job.matchScore}%` }}
-                        ></div>
-                      </div>
-                      <span className="text-sm font-semibold text-blue-600">{job.matchScore}%</span>
-                    </div>
-                  </div>
-                  <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                    job.status === 'Interview Scheduled' ? 'bg-purple-100 text-purple-700' :
-                    job.status === 'Shortlisted' ? 'bg-green-100 text-green-700' :
-                    'bg-blue-100 text-blue-700'
-                  }`}>
-                    {job.status}
-                  </span>
-                </div>
+            {filteredPlacements.length === 0 && (
+              <div className="card text-center py-12">
+                <Briefcase className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <p className="text-gray-600">No placements match your filters</p>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Recommended Jobs */}
-        <div className="card">
-          <h3 className="text-xl font-bold mb-6">Recommended for You</h3>
-          <div className="grid md:grid-cols-3 gap-4">
-            {recommendedJobs.map((job, index) => (
-              <div key={index} className="p-4 bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg border border-blue-200 hover:shadow-md transition-all duration-300">
-                <h4 className="font-semibold mb-1">{job.company}</h4>
-                <p className="text-sm text-gray-600 mb-2">{job.position}</p>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-semibold text-green-600">{job.package}</span>
-                  <span className="text-xs text-gray-600">{job.match}% match</span>
-                </div>
-                <button className="btn btn-primary w-full text-sm justify-center">
-                  Apply Now
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );
