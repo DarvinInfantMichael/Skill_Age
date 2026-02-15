@@ -1,0 +1,506 @@
+const StudentProfile = require('../models/StudentProfile');
+
+/**
+ * @desc    Get student profile
+ * @route   GET /api/student-profile/me
+ * @access  Private (Student)
+ */
+exports.getMyProfile = async (req, res) => {
+  try {
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      // Create empty profile if doesn't exist
+      profile = await StudentProfile.create({
+        student: req.user.id,
+        semesters: [],
+        skills: [],
+        projects: [],
+        internships: [],
+        activities: [],
+        hackathons: [],
+        publications: [],
+        certifications: []
+      });
+    }
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Get profile error:', error);
+    res.status(500).json({ message: 'Failed to fetch profile' });
+  }
+};
+
+/**
+ * @desc    Update basic profile info
+ * @route   PUT /api/student-profile/basic
+ * @access  Private (Student)
+ */
+exports.updateBasicInfo = async (req, res) => {
+  try {
+    const {
+      bio, linkedinUrl, githubUrl, portfolioUrl,
+      phoneNumber, alternateEmail, profilePicture, isPublic
+    } = req.body;
+    
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+    
+    // Update fields
+    if (bio !== undefined) profile.bio = bio;
+    if (linkedinUrl !== undefined) profile.linkedinUrl = linkedinUrl;
+    if (githubUrl !== undefined) profile.githubUrl = githubUrl;
+    if (portfolioUrl !== undefined) profile.portfolioUrl = portfolioUrl;
+    if (phoneNumber !== undefined) profile.phoneNumber = phoneNumber;
+    if (alternateEmail !== undefined) profile.alternateEmail = alternateEmail;
+    if (profilePicture !== undefined) profile.profilePicture = profilePicture;
+    if (isPublic !== undefined) profile.isPublic = isPublic;
+    
+    await profile.save();
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Update basic info error:', error);
+    res.status(500).json({ message: 'Failed to update profile' });
+  }
+};
+
+/**
+ * @desc    Add or update semester
+ * @route   POST /api/student-profile/semester
+ * @access  Private (Student)
+ */
+exports.addOrUpdateSemester = async (req, res) => {
+  try {
+    const { semester, subjects, sgpa, attendance, backlogs } = req.body;
+    
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+    
+    const existingSemIndex = profile.semesters.findIndex(s => s.semester === semester);
+    
+    if (existingSemIndex !== -1) {
+      // Update existing semester
+      profile.semesters[existingSemIndex] = {
+        semester,
+        subjects,
+        sgpa,
+        attendance,
+        backlogs: backlogs || 0
+      };
+    } else {
+      // Add new semester
+      profile.semesters.push({
+        semester,
+        subjects,
+        sgpa,
+        attendance,
+        backlogs: backlogs || 0
+      });
+    }
+    
+    // Sort semesters
+    profile.semesters.sort((a, b) => a.semester - b.semester);
+    
+    // Calculate CGPA
+    if (profile.semesters.length > 0) {
+      const totalSGPA = profile.semesters.reduce((sum, sem) => sum + (sem.sgpa || 0), 0);
+      profile.overallCGPA = totalSGPA / profile.semesters.length;
+    }
+    
+    // Calculate total backlogs
+    profile.totalBacklogs = profile.semesters.reduce((sum, sem) => sum + (sem.backlogs || 0), 0);
+    
+    await profile.save();
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Add semester error:', error);
+    res.status(500).json({ message: 'Failed to add semester data' });
+  }
+};
+
+/**
+ * @desc    Add skill
+ * @route   POST /api/student-profile/skill
+ * @access  Private (Student)
+ */
+exports.addSkill = async (req, res) => {
+  try {
+    const { name, category, proficiency } = req.body;
+    
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+    
+    profile.skills.push({ name, category, proficiency });
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Add skill error:', error);
+    res.status(500).json({ message: 'Failed to add skill' });
+  }
+};
+
+/**
+ * @desc    Delete skill
+ * @route   DELETE /api/student-profile/skill/:id
+ * @access  Private (Student)
+ */
+exports.deleteSkill = async (req, res) => {
+  try {
+    const profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+    
+    profile.skills = profile.skills.filter(s => s._id.toString() !== req.params.id);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Delete skill error:', error);
+    res.status(500).json({ message: 'Failed to delete skill' });
+  }
+};
+
+/**
+ * @desc    Add project
+ * @route   POST /api/student-profile/project
+ * @access  Private (Student)
+ */
+exports.addProject = async (req, res) => {
+  try {
+    const projectData = req.body;
+    
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+    
+    profile.projects.push(projectData);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Add project error:', error);
+    res.status(500).json({ message: 'Failed to add project' });
+  }
+};
+
+/**
+ * @desc    Delete project
+ * @route   DELETE /api/student-profile/project/:id
+ * @access  Private (Student)
+ */
+exports.deleteProject = async (req, res) => {
+  try {
+    const profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+    
+    profile.projects = profile.projects.filter(p => p._id.toString() !== req.params.id);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Delete project error:', error);
+    res.status(500).json({ message: 'Failed to delete project' });
+  }
+};
+
+/**
+ * @desc    Add internship
+ * @route   POST /api/student-profile/internship
+ * @access  Private (Student)
+ */
+exports.addInternship = async (req, res) => {
+  try {
+    const internshipData = req.body;
+    
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+    
+    profile.internships.push(internshipData);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Add internship error:', error);
+    res.status(500).json({ message: 'Failed to add internship' });
+  }
+};
+
+/**
+ * @desc    Delete internship
+ * @route   DELETE /api/student-profile/internship/:id
+ * @access  Private (Student)
+ */
+exports.deleteInternship = async (req, res) => {
+  try {
+    const profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+    
+    profile.internships = profile.internships.filter(i => i._id.toString() !== req.params.id);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Delete internship error:', error);
+    res.status(500).json({ message: 'Failed to delete internship' });
+  }
+};
+
+/**
+ * @desc    Add activity
+ * @route   POST /api/student-profile/activity
+ * @access  Private (Student)
+ */
+exports.addActivity = async (req, res) => {
+  try {
+    const activityData = req.body;
+    
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+    
+    profile.activities.push(activityData);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Add activity error:', error);
+    res.status(500).json({ message: 'Failed to add activity' });
+  }
+};
+
+/**
+ * @desc    Delete activity
+ * @route   DELETE /api/student-profile/activity/:id
+ * @access  Private (Student)
+ */
+exports.deleteActivity = async (req, res) => {
+  try {
+    const profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+    
+    profile.activities = profile.activities.filter(a => a._id.toString() !== req.params.id);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Delete activity error:', error);
+    res.status(500).json({ message: 'Failed to delete activity' });
+  }
+};
+
+/**
+ * @desc    Add hackathon
+ * @route   POST /api/student-profile/hackathon
+ * @access  Private (Student)
+ */
+exports.addHackathon = async (req, res) => {
+  try {
+    const hackathonData = req.body;
+    
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+    
+    profile.hackathons.push(hackathonData);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Add hackathon error:', error);
+    res.status(500).json({ message: 'Failed to add hackathon' });
+  }
+};
+
+/**
+ * @desc    Delete hackathon
+ * @route   DELETE /api/student-profile/hackathon/:id
+ * @access  Private (Student)
+ */
+exports.deleteHackathon = async (req, res) => {
+  try {
+    const profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+    
+    profile.hackathons = profile.hackathons.filter(h => h._id.toString() !== req.params.id);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Delete hackathon error:', error);
+    res.status(500).json({ message: 'Failed to delete hackathon' });
+  }
+};
+
+/**
+ * @desc    Add publication
+ * @route   POST /api/student-profile/publication
+ * @access  Private (Student)
+ */
+exports.addPublication = async (req, res) => {
+  try {
+    const publicationData = req.body;
+    
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+    
+    profile.publications.push(publicationData);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Add publication error:', error);
+    res.status(500).json({ message: 'Failed to add publication' });
+  }
+};
+
+/**
+ * @desc    Delete publication
+ * @route   DELETE /api/student-profile/publication/:id
+ * @access  Private (Student)
+ */
+exports.deletePublication = async (req, res) => {
+  try {
+    const profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+    
+    profile.publications = profile.publications.filter(p => p._id.toString() !== req.params.id);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Delete publication error:', error);
+    res.status(500).json({ message: 'Failed to delete publication' });
+  }
+};
+
+/**
+ * @desc    Add certification
+ * @route   POST /api/student-profile/certification
+ * @access  Private (Student)
+ */
+exports.addCertification = async (req, res) => {
+  try {
+    const certificationData = req.body;
+    
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+    
+    profile.certifications.push(certificationData);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Add certification error:', error);
+    res.status(500).json({ message: 'Failed to add certification' });
+  }
+};
+
+/**
+ * @desc    Delete certification
+ * @route   DELETE /api/student-profile/certification/:id
+ * @access  Private (Student)
+ */
+exports.deleteCertification = async (req, res) => {
+  try {
+    const profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+    
+    profile.certifications = profile.certifications.filter(c => c._id.toString() !== req.params.id);
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Delete certification error:', error);
+    res.status(500).json({ message: 'Failed to delete certification' });
+  }
+};
+
+/**
+ * @desc    Update career preferences
+ * @route   PUT /api/student-profile/career-preferences
+ * @access  Private (Student)
+ */
+exports.updateCareerPreferences = async (req, res) => {
+  try {
+    const preferences = req.body;
+    
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+    
+    profile.careerPreferences = preferences;
+    await profile.save();
+    
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error('Update career preferences error:', error);
+    res.status(500).json({ message: 'Failed to update career preferences' });
+  }
+};
+
+/**
+ * @desc    Get placement readiness score
+ * @route   GET /api/student-profile/readiness-score
+ * @access  Private (Student)
+ */
+exports.getReadinessScore = async (req, res) => {
+  try {
+    const profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+    
+    res.json({ success: true, data: profile.placementReadiness });
+  } catch (error) {
+    console.error('Get readiness score error:', error);
+    res.status(500).json({ message: 'Failed to get readiness score' });
+  }
+};
