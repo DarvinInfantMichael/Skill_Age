@@ -1,0 +1,529 @@
+const PlacementDrive = require('../models/PlacementDrive');
+const Application = require('../models/Application');
+const CompanyReview = require('../models/CompanyReview');
+const InterviewExperience = require('../models/InterviewExperience');
+const StudentProfile = require('../models/StudentProfile');
+
+/**
+ * @desc    Get all active placement drives for student
+ * @route   GET /api/placements/drives
+ * @access  Private (Student)
+ */
+exports.getActiveDrives = async (req, res) => {
+  try {
+    const drives = await PlacementDrive.find({
+      status: 'Active',
+      applicationDeadline: { $gte: new Date() }
+    }).sort({ applicationDeadline: 1 });
+    
+    // Get student's applications to mark which drives they've applied to
+    const studentApplications = await Application.find({
+      student: req.user.id
+    }).select('placementDrive status');
+    
+    const applicationMap = {};
+    studentApplications.forEach(app => {
+      applicationMap[app.placementDrive.toString()] = app.status;
+    });
+    
+    const drivesWithStatus = drives.map(drive => ({
+      ...drive.toObject(),
+      hasApplied: !!applicationMap[drive._id.toString()],
+      applicationStatus: applicationMap[drive._id.toString()] || null
+    }));
+    
+    res.json({ success: true, data: drivesWithStatus });
+  } catch (error) {
+    console.error('Get drives error:', error);
+    res.status(500).json({ message: 'Failed to fetch placement drives' });
+  }
+};
+
+/**
+ * @desc    Get single placement drive details
+ * @route   GET /api/placements/drives/:id
+ * @access  Private
+ */
+exports.getDriveDetails = async (req, res) => {
+  try {
+    const drive = await PlacementDrive.findById(req.params.id);
+    
+    if (!drive) {
+      return res.status(404).json({ message: 'Placement drive not found' });
+    }
+    
+    // Get reviews and interview experiences
+    const reviews = await CompanyReview.find({
+      placementDrive: drive._id,
+      visible: true
+    }).populate('student', 'firstName lastName').sort({ createdAt: -1 });
+    
+    const experiences = await InterviewExperience.find({
+      placementDrive: drive._id,
+      visible: true
+    }).populate('student', 'firstName lastName').sort({ createdAt: -1 });
+    
+    // Check if current user has applied
+    let userApplication = null;
+    if (req.user) {
+      userApplication = await Application.findOne({
+        placementDrive: drive._id,
+        student: req.user.id
+      });
+    }
+    
+    res.json({
+      success: true,
+      data: {
+        drive,
+        reviews,
+        experiences,
+        userApplication
+      }
+    });
+  } catch (error) {
+    console.error('Get drive details error:', error);
+    res.status(500).json({ message: 'Failed to fetch drive details' });
+  }
+};
+
+/**
+ * @desc    Apply to placement drive
+ * @route   POST /api/placements/drives/:id/apply
+ * @access  Private (Student)
+ */
+exports.applyToDrive = async (req, res) => {
+  try {
+    const { coverLetter, resumeUrl } = req.body;
+    const driveId = req.params.id;
+    
+    // Check if drive exists and is active
+    const drive = await PlacementDrive.findById(driveId);
+    
+    if (!drive) {
+      return res.status(404).json({ message: 'Placement drive not found' });
+    }
+    
+    if (drive.status !== 'Active') {
+      return res.status(400).json({ message: 'This placement drive is not active' });
+    }
+    
+    if (new Date() > drive.applicationDeadline) {
+      return res.status(400).json({ message: 'Application deadline has passed' });
+    }
+    
+    // Check if already applied
+    const existingApplication = await Application.findOne({
+      placementDrive: driveId,
+      student: req.user.id
+    });
+    
+    if (existingApplication) {
+      return res.status(400).json({ message: 'You have already applied to this drive' });
+    }
+    
+    // Get student profile
+    const profile = await StudentProfile.findOne({ student: req.user.id });
+    
+    if (!profile) {
+      return res.status(400).json({ message: 'Please complete your profile before applying' });
+    }
+    
+    // Check eligibility
+    if (drive.eligibilityCriteria.minCGPA && profile.overallCGPA < drive.eligibilityCriteria.minCGPA) {
+      return res.status(400).json({ message: `Minimum CGPA required: ${drive.eligibilityCriteria.minCGPA}` });
+    }
+    
+    if (drive.eligibilityCriteria.maxBacklogs !== undefined && profile.totalBacklogs > drive.eligibilityCriteria.maxBacklogs) {
+      return res.status(400).json({ message: `Maximum ${drive.eligibilityCriteria.maxBacklogs} backlogs allowed` });
+    }
+    
+    // Create profile snapshot
+    const profileSnapshot = {
+      personalInfo: {
+        firstName: req.user.firstName,
+        lastName: req.user.lastName,
+        email: req.user.email,
+        phone: profile.phoneNumber,
+        linkedinUrl: profile.linkedinUrl,
+        githubUrl: profile.githubUrl,
+        portfolioUrl: profile.portfolioUrl
+      },
+      academic: {
+        cgpa: profile.overallCGPA,
+        attendance: profile.semesters.length > 0 
+          ? profile.semesters.reduce((sum, sem) => sum + (sem.attendance || 0), 0) / profile.semesters.length 
+          : 0,
+        backlogs: profile.totalBacklogs,
+        semesters: profile.semesters
+      },
+      skills: profile.skills,
+      projects: profile.projects,
+      internships: profile.internships,
+      certifications: profile.certifications,
+      placementReadiness: profile.placementReadiness
+    };
+    
+    // Create application
+    const application = await Application.create({
+      placementDrive: driveId,
+      student: req.user.id,
+      profileSnapshot,
+      coverLetter,
+      resumeUrl,
+      status: 'Applied'
+    });
+    
+    // Update drive stats
+    await PlacementDrive.findByIdAndUpdate(driveId, {
+      $inc: { 'stats.totalApplications': 1 }
+    });
+    
+    res.status(201).json({
+      success: true,
+      data: application,
+      message: 'Application submitted successfully'
+    });
+  } catch (error) {
+    console.error('Apply error:', error);
+    res.status(500).json({ message: 'Failed to submit application' });
+  }
+};
+
+/**
+ * @desc    Get student's applications
+ * @route   GET /api/placements/my-applications
+ * @access  Private (Student)
+ */
+exports.getMyApplications = async (req, res) => {
+  try {
+    const applications = await Application.find({ student: req.user.id })
+      .populate('placementDrive')
+      .sort({ appliedAt: -1 });
+    
+    res.json({ success: true, data: applications });
+  } catch (error) {
+    console.error('Get applications error:', error);
+    res.status(500).json({ message: 'Failed to fetch applications' });
+  }
+};
+
+/**
+ * @desc    Withdraw application
+ * @route   PUT /api/placements/applications/:id/withdraw
+ * @access  Private (Student)
+ */
+exports.withdrawApplication = async (req, res) => {
+  try {
+    const application = await Application.findOne({
+      _id: req.params.id,
+      student: req.user.id
+    });
+    
+    if (!application) {
+      return res.status(404).json({ message: 'Application not found' });
+    }
+    
+    if (['Selected', 'Rejected'].includes(application.status)) {
+      return res.status(400).json({ message: 'Cannot withdraw completed application' });
+    }
+    
+    application.status = 'Withdrawn';
+    await application.save();
+    
+    res.json({ success: true, data: application });
+  } catch (error) {
+    console.error('Withdraw error:', error);
+    res.status(500).json({ message: 'Failed to withdraw application' });
+  }
+};
+
+/**
+ * @desc    Submit company review
+ * @route   POST /api/placements/drives/:id/review
+ * @access  Private (Student - must have applied)
+ */
+exports.submitReview = async (req, res) => {
+  try {
+    const driveId = req.params.id;
+    
+    // Check if student applied to this drive
+    const application = await Application.findOne({
+      placementDrive: driveId,
+      student: req.user.id
+    });
+    
+    if (!application) {
+      return res.status(403).json({ message: 'You can only review companies you have applied to' });
+    }
+    
+    // Check if already reviewed
+    const existingReview = await CompanyReview.findOne({
+      placementDrive: driveId,
+      student: req.user.id
+    });
+    
+    if (existingReview) {
+      return res.status(400).json({ message: 'You have already reviewed this company' });
+    }
+    
+    const drive = await PlacementDrive.findById(driveId);
+    
+    const review = await CompanyReview.create({
+      placementDrive: driveId,
+      application: application._id,
+      student: req.user.id,
+      companyName: drive.companyName,
+      ...req.body
+    });
+    
+    // Update drive stats
+    const allReviews = await CompanyReview.find({ placementDrive: driveId, visible: true });
+    const avgRating = allReviews.reduce((sum, r) => sum + r.ratings.overall, 0) / allReviews.length;
+    
+    await PlacementDrive.findByIdAndUpdate(driveId, {
+      'stats.averageRating': avgRating,
+      'stats.totalReviews': allReviews.length
+    });
+    
+    res.status(201).json({ success: true, data: review });
+  } catch (error) {
+    console.error('Submit review error:', error);
+    res.status(500).json({ message: 'Failed to submit review' });
+  }
+};
+
+/**
+ * @desc    Submit interview experience
+ * @route   POST /api/placements/drives/:id/experience
+ * @access  Private (Student - must have applied)
+ */
+exports.submitExperience = async (req, res) => {
+  try {
+    const driveId = req.params.id;
+    
+    // Check if student applied
+    const application = await Application.findOne({
+      placementDrive: driveId,
+      student: req.user.id
+    });
+    
+    if (!application) {
+      return res.status(403).json({ message: 'You can only share experiences for companies you interviewed with' });
+    }
+    
+    const drive = await PlacementDrive.findById(driveId);
+    
+    const experience = await InterviewExperience.create({
+      placementDrive: driveId,
+      application: application._id,
+      student: req.user.id,
+      companyName: drive.companyName,
+      ...req.body
+    });
+    
+    res.status(201).json({ success: true, data: experience });
+  } catch (error) {
+    console.error('Submit experience error:', error);
+    res.status(500).json({ message: 'Failed to submit experience' });
+  }
+};
+
+/**
+ * @desc    Mark review as helpful
+ * @route   PUT /api/placements/reviews/:id/helpful
+ * @access  Private
+ */
+exports.markReviewHelpful = async (req, res) => {
+  try {
+    const { helpful } = req.body; // true or false
+    
+    const review = await CompanyReview.findById(req.params.id);
+    
+    if (!review) {
+      return res.status(404).json({ message: 'Review not found' });
+    }
+    
+    if (helpful) {
+      review.helpfulCount += 1;
+    } else {
+      review.notHelpfulCount += 1;
+    }
+    
+    await review.save();
+    
+    res.json({ success: true, data: review });
+  } catch (error) {
+    console.error('Mark helpful error:', error);
+    res.status(500).json({ message: 'Failed to update review' });
+  }
+};
+
+/**
+ * @desc    Mark experience as helpful
+ * @route   PUT /api/placements/experiences/:id/helpful
+ * @access  Private
+ */
+exports.markExperienceHelpful = async (req, res) => {
+  try {
+    const { helpful } = req.body;
+    
+    const experience = await InterviewExperience.findById(req.params.id);
+    
+    if (!experience) {
+      return res.status(404).json({ message: 'Experience not found' });
+    }
+    
+    if (helpful) {
+      experience.helpfulCount += 1;
+    } else {
+      experience.notHelpfulCount += 1;
+    }
+    
+    await experience.save();
+    
+    res.json({ success: true, data: experience });
+  } catch (error) {
+    console.error('Mark helpful error:', error);
+    res.status(500).json({ message: 'Failed to update experience' });
+  }
+};
+
+// ==================== INSTITUTION/PLACEMENT CELL ENDPOINTS ====================
+
+/**
+ * @desc    Create placement drive
+ * @route   POST /api/placements/drives
+ * @access  Private (Institution Admin / Placement Officer)
+ */
+exports.createDrive = async (req, res) => {
+  try {
+    const drive = await PlacementDrive.create({
+      ...req.body,
+      institution: req.user.institution,
+      createdBy: req.user.id
+    });
+    
+    res.status(201).json({ success: true, data: drive });
+  } catch (error) {
+    console.error('Create drive error:', error);
+    res.status(500).json({ message: 'Failed to create placement drive' });
+  }
+};
+
+/**
+ * @desc    Update placement drive
+ * @route   PUT /api/placements/drives/:id
+ * @access  Private (Institution Admin / Placement Officer)
+ */
+exports.updateDrive = async (req, res) => {
+  try {
+    const drive = await PlacementDrive.findOneAndUpdate(
+      { _id: req.params.id, institution: req.user.institution },
+      req.body,
+      { new: true, runValidators: true }
+    );
+    
+    if (!drive) {
+      return res.status(404).json({ message: 'Drive not found' });
+    }
+    
+    res.json({ success: true, data: drive });
+  } catch (error) {
+    console.error('Update drive error:', error);
+    res.status(500).json({ message: 'Failed to update drive' });
+  }
+};
+
+/**
+ * @desc    Get all applications for a drive (with filtering)
+ * @route   GET /api/placements/drives/:id/applications
+ * @access  Private (Institution Admin / Placement Officer)
+ */
+exports.getDriveApplications = async (req, res) => {
+  try {
+    const { status, minCGPA, maxBacklogs, skills } = req.query;
+    
+    let query = { placementDrive: req.params.id };
+    
+    // Apply filters
+    if (status) query.status = status;
+    if (minCGPA) query['profileSnapshot.academic.cgpa'] = { $gte: parseFloat(minCGPA) };
+    if (maxBacklogs) query['profileSnapshot.academic.backlogs'] = { $lte: parseInt(maxBacklogs) };
+    
+    const applications = await Application.find(query)
+      .populate('student', 'firstName lastName email')
+      .sort({ appliedAt: -1 });
+    
+    // Filter by skills if provided
+    let filteredApps = applications;
+    if (skills) {
+      const skillsArray = skills.split(',');
+      filteredApps = applications.filter(app => 
+        app.profileSnapshot.skills.some(s => 
+          skillsArray.some(skill => s.name.toLowerCase().includes(skill.toLowerCase()))
+        )
+      );
+    }
+    
+    res.json({ success: true, data: filteredApps });
+  } catch (error) {
+    console.error('Get applications error:', error);
+    res.status(500).json({ message: 'Failed to fetch applications' });
+  }
+};
+
+/**
+ * @desc    Update application status
+ * @route   PUT /api/placements/applications/:id/status
+ * @access  Private (Institution Admin / Placement Officer)
+ */
+exports.updateApplicationStatus = async (req, res) => {
+  try {
+    const { status, internalNotes, rating } = req.body;
+    
+    const application = await Application.findById(req.params.id);
+    
+    if (!application) {
+      return res.status(404).json({ message: 'Application not found' });
+    }
+    
+    if (status) application.status = status;
+    if (internalNotes !== undefined) application.internalNotes = internalNotes;
+    if (rating !== undefined) application.rating = rating;
+    
+    await application.save();
+    
+    // Update drive stats
+    if (status === 'Shortlisted' || status === 'Selected') {
+      const field = status === 'Shortlisted' ? 'shortlisted' : 'selected';
+      await PlacementDrive.findByIdAndUpdate(application.placementDrive, {
+        $inc: { [`stats.${field}`]: 1 }
+      });
+    }
+    
+    res.json({ success: true, data: application });
+  } catch (error) {
+    console.error('Update status error:', error);
+    res.status(500).json({ message: 'Failed to update application status' });
+  }
+};
+
+/**
+ * @desc    Get institution's placement drives
+ * @route   GET /api/placements/institution/drives
+ * @access  Private (Institution Admin / Placement Officer)
+ */
+exports.getInstitutionDrives = async (req, res) => {
+  try {
+    const drives = await PlacementDrive.find({ institution: req.user.institution })
+      .sort({ createdAt: -1 });
+    
+    res.json({ success: true, data: drives });
+  } catch (error) {
+    console.error('Get institution drives error:', error);
+    res.status(500).json({ message: 'Failed to fetch drives' });
+  }
+};
+
+module.exports = exports;
