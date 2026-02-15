@@ -1,8 +1,8 @@
-# EduTrack AI - Student Academic & Placement Platform
+# SkillSage AI - Student Academic & Placement Platform
 
 ## 🎓 Overview
 
-**EduTrack AI** is a production-ready, AI-powered SaaS platform for managing student academic performance and placement tracking. Built for colleges, universities, and individual students, it provides comprehensive tools for academic management, skill tracking, resume optimization, and placement analytics.
+**SkillSage AI** is a production-ready, AI-powered SaaS platform for managing student academic performance and placement tracking. Built for colleges, universities, and individual students, it provides comprehensive tools for academic management, skill tracking, resume optimization, and placement analytics.
 
 ## ✨ Features
 

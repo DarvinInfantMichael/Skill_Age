@@ -20,7 +20,12 @@ import StudentSkills from './pages/dashboards/student/SkillsProjects';
 import StudentResume from './pages/dashboards/student/Resume';
 import StudentPlacements from './pages/dashboards/student/Placements';
 import StudentAIAssistant from './pages/dashboards/student/AIAssistant';
+import StudentRoadmaps from './pages/dashboards/student/Roadmaps';
+import StudentProfile from './pages/dashboards/student/Profile';
 import StudentSettings from './pages/dashboards/student/StudentSettings';
+import PlacementDrives from './pages/dashboards/student/PlacementDrives';
+import DriveDetails from './pages/dashboards/student/DriveDetails';
+import MyApplications from './pages/dashboards/student/MyApplications';
 
 // Faculty Sub-pages
 import FacultyCourses from './pages/dashboards/faculty/Courses';
@@ -35,6 +40,15 @@ import SuperAdminUsers from './pages/dashboards/superadmin/Users';
 
 // Institution Admin Sub-pages
 import InstitutionAdminStudents from './pages/dashboards/institutionadmin/Students';
+import InstitutionPlacementDashboard from './pages/dashboards/placement-officer/PlacementDrives';
+import InstitutionDriveDetails from './pages/dashboards/placement-officer/InstitutionDriveDetails';
+
+// Recruiter Pages
+import RecruiterDashboard from './pages/dashboards/recruiter/RecruiterDashboard';
+import RecruiterJobs from './pages/dashboards/recruiter/RecruiterJobs';
+import RecruiterTalentPool from './pages/dashboards/recruiter/RecruiterTalentPool';
+import PublicStudentProfile from './pages/dashboards/recruiter/PublicStudentProfile';
+import RecruiterJobApplicants from './pages/dashboards/recruiter/RecruiterJobApplicants';
 
 // Coming Soon Component for other pages
 import ComingSoon from './components/dashboard/ComingSoon';
@@ -165,7 +179,33 @@ function PlacementOfficerDrives() {
     { icon: FileText, label: 'Resumes', path: '/dashboard/placement-officer/resumes' },
     { icon: Settings, label: 'Settings', path: '/dashboard/placement-officer/settings' }
   ];
-  return <ComingSoon role="placement-officer" menuItems={menuItems} title="Placement Drives" description="Manage placement drives" />;
+  return (
+    <div className="flex min-h-screen bg-gray-50">
+      <DashboardSidebar role="placement-officer" menuItems={menuItems} />
+      <div className="dashboard-content w-full">
+        <InstitutionPlacementDashboard />
+      </div>
+    </div>
+  );
+}
+
+function PlacementOfficerDriveDetailsWrapped() {
+  const menuItems = [
+    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/placement-officer' },
+    { icon: Users, label: 'Students', path: '/dashboard/placement-officer/students' },
+    { icon: Briefcase, label: 'Placement Drives', path: '/dashboard/placement-officer/drives' },
+    { icon: Building2, label: 'Companies', path: '/dashboard/placement-officer/companies' },
+    { icon: FileText, label: 'Resumes', path: '/dashboard/placement-officer/resumes' },
+    { icon: Settings, label: 'Settings', path: '/dashboard/placement-officer/settings' }
+  ];
+  return (
+    <div className="flex min-h-screen bg-gray-50">
+      <DashboardSidebar role="placement-officer" menuItems={menuItems} />
+      <div className="dashboard-content w-full">
+        <InstitutionDriveDetails />
+      </div>
+    </div>
+  );
 }
 
 function PlacementOfficerCompanies() {
@@ -245,17 +285,30 @@ function App() {
           <Route path="/dashboard/student/academics" element={<StudentAcademics />} />
           <Route path="/dashboard/student/skills" element={<StudentSkills />} />
           <Route path="/dashboard/student/resume" element={<StudentResume />} />
-          <Route path="/dashboard/student/placements" element={<StudentPlacements />} />
+          <Route path="/dashboard/student/placements" element={<PlacementDrives />} />
+          <Route path="/dashboard/student/placements/applications" element={<MyApplications />} />
+          <Route path="/dashboard/student/placements/:id" element={<DriveDetails />} />
+          <Route path="/dashboard/student/roadmaps" element={<StudentRoadmaps />} />
           <Route path="/dashboard/student/assistant" element={<StudentAIAssistant />} />
+          <Route path="/dashboard/student/profile" element={<StudentProfile />} />
           <Route path="/dashboard/student/settings" element={<StudentSettings />} />
 
           {/* Placement Officer Routes */}
           <Route path="/dashboard/placement-officer" element={<PlacementOfficerDashboard />} />
           <Route path="/dashboard/placement-officer/students" element={<PlacementOfficerStudents />} />
           <Route path="/dashboard/placement-officer/drives" element={<PlacementOfficerDrives />} />
+          <Route path="/dashboard/placement-officer/drives/:id" element={<PlacementOfficerDriveDetailsWrapped />} />
           <Route path="/dashboard/placement-officer/companies" element={<PlacementOfficerCompanies />} />
           <Route path="/dashboard/placement-officer/resumes" element={<PlacementOfficerResumes />} />
           <Route path="/dashboard/placement-officer/settings" element={<PlacementOfficerSettings />} />
+
+          {/* Recruiter Routes */}
+          <Route path="/dashboard/recruiter" element={<RecruiterDashboard />} />
+          <Route path="/dashboard/recruiter/jobs" element={<RecruiterJobs />} />
+          <Route path="/dashboard/recruiter/jobs/:id/applicants" element={<RecruiterJobApplicants />} />
+          <Route path="/dashboard/recruiter/talent" element={<RecruiterTalentPool />} />
+          <Route path="/dashboard/recruiter/talent/:id" element={<PublicStudentProfile />} />
+          <Route path="/dashboard/recruiter/settings" element={<ComingSoon role="recruiter" title="Settings" description="Manage company profile and settings" />} />
         </Routes>
       </Router>
     </AuthProvider>

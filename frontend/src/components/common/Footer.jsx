@@ -12,7 +12,7 @@ export default function Footer() {
               <div className="w-10 h-10 gradient-primary rounded-lg flex items-center justify-center">
                 <GraduationCap className="w-6 h-6 text-white" />
               </div>
-              <span className="text-white">EduTrack AI</span>
+              <span className="text-white">SkillSage AI</span>
             </Link>
             <p className="text-gray-400 mb-4">
               Empowering institutions and students with AI-driven academic and placement tracking.
@@ -61,7 +61,7 @@ export default function Footer() {
             <ul className="space-y-3">
               <li className="flex items-center gap-2">
                 <Mail className="w-5 h-5 text-blue-500" />
-                <span>support@edutrack.ai</span>
+                <span>support@SkillSage.ai</span>
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="w-5 h-5 text-blue-500" />
@@ -76,7 +76,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-          <p>&copy; 2026 EduTrack AI. All rights reserved.</p>
+          <p>&copy; 2026 SkillSage AI. All rights reserved.</p>
         </div>
       </div>
     </footer>

@@ -105,7 +105,7 @@ export default function LandingPage() {
       name: 'Dr. Sarah Johnson',
       role: 'Dean, MIT College',
       image: '👩‍🏫',
-      content: 'EduTrack AI transformed how we manage student data and placements. The AI insights are game-changing!'
+      content: 'SkillSage AI transformed how we manage student data and placements. The AI insights are game-changing!'
     },
     {
       name: 'Prof. Michael Chen',
@@ -362,7 +362,7 @@ export default function LandingPage() {
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-4xl font-bold mb-4">Ready to Transform Your Institution?</h2>
           <p className="text-xl text-gray-600 mb-8">
-            Join 500+ institutions using EduTrack AI to improve student outcomes
+            Join 500+ institutions using SkillSage AI to improve student outcomes
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/signup" className="btn btn-primary text-lg px-8 py-4">
