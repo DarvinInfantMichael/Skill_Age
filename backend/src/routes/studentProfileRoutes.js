@@ -1,6 +1,6 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const { protect, authorize } = require('../middleware/auth');
+const { protect, authorize } = require("../middleware/auth");
 const {
   getMyProfile,
   updateBasicInfo,
@@ -20,52 +20,58 @@ const {
   addCertification,
   deleteCertification,
   updateCareerPreferences,
-  getReadinessScore
-} = require('../controllers/studentProfileController');
+  getReadinessScore,
+  getRoadmapProgress,
+  updateRoadmapProgress,
+} = require("../controllers/studentProfileController");
 
 // All routes require authentication and student role
 router.use(protect);
-router.use(authorize('student'));
+router.use(authorize("student"));
 
 // Profile management
-router.get('/me', getMyProfile);
-router.put('/basic', updateBasicInfo);
+router.get("/me", getMyProfile);
+router.put("/basic", updateBasicInfo);
 
 // Academic records
-router.post('/semester', addOrUpdateSemester);
+router.post("/semester", addOrUpdateSemester);
 
 // Skills
-router.post('/skill', addSkill);
-router.delete('/skill/:id', deleteSkill);
+router.post("/skill", addSkill);
+router.delete("/skill/:id", deleteSkill);
 
 // Projects
-router.post('/project', addProject);
-router.delete('/project/:id', deleteProject);
+router.post("/project", addProject);
+router.delete("/project/:id", deleteProject);
 
 // Internships
-router.post('/internship', addInternship);
-router.delete('/internship/:id', deleteInternship);
+router.post("/internship", addInternship);
+router.delete("/internship/:id", deleteInternship);
 
 // Activities
-router.post('/activity', addActivity);
-router.delete('/activity/:id', deleteActivity);
+router.post("/activity", addActivity);
+router.delete("/activity/:id", deleteActivity);
 
 // Hackathons
-router.post('/hackathon', addHackathon);
-router.delete('/hackathon/:id', deleteHackathon);
+router.post("/hackathon", addHackathon);
+router.delete("/hackathon/:id", deleteHackathon);
 
 // Publications
-router.post('/publication', addPublication);
-router.delete('/publication/:id', deletePublication);
+router.post("/publication", addPublication);
+router.delete("/publication/:id", deletePublication);
 
 // Certifications
-router.post('/certification', addCertification);
-router.delete('/certification/:id', deleteCertification);
+router.post("/certification", addCertification);
+router.delete("/certification/:id", deleteCertification);
 
 // Career preferences
-router.put('/career-preferences', updateCareerPreferences);
+router.put("/career-preferences", updateCareerPreferences);
 
 // Placement readiness
-router.get('/readiness-score', getReadinessScore);
+router.get("/readiness-score", getReadinessScore);
+
+// Roadmap progress
+router.get("/roadmap-progress", getRoadmapProgress);
+router.put("/roadmap-progress", updateRoadmapProgress);
 
 module.exports = router;

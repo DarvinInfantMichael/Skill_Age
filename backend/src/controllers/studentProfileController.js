@@ -1,4 +1,14 @@
-const StudentProfile = require('../models/StudentProfile');
+const StudentProfile = require("../models/StudentProfile");
+
+const serializeCompletedTopics = (completedTopics) => {
+  if (!completedTopics || typeof completedTopics !== "object") return {};
+  // Strip Mongoose internal fields if present
+  const plain = {};
+  for (const [k, v] of Object.entries(completedTopics)) {
+    if (k !== "$__" && k !== "_doc") plain[k] = v;
+  }
+  return plain;
+};
 
 /**
  * @desc    Get student profile
@@ -8,7 +18,7 @@ const StudentProfile = require('../models/StudentProfile');
 exports.getMyProfile = async (req, res) => {
   try {
     let profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
       // Create empty profile if doesn't exist
       profile = await StudentProfile.create({
@@ -20,14 +30,14 @@ exports.getMyProfile = async (req, res) => {
         activities: [],
         hackathons: [],
         publications: [],
-        certifications: []
+        certifications: [],
       });
     }
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Get profile error:', error);
-    res.status(500).json({ message: 'Failed to fetch profile' });
+    console.error("Get profile error:", error);
+    res.status(500).json({ message: "Failed to fetch profile" });
   }
 };
 
@@ -39,16 +49,22 @@ exports.getMyProfile = async (req, res) => {
 exports.updateBasicInfo = async (req, res) => {
   try {
     const {
-      bio, linkedinUrl, githubUrl, portfolioUrl,
-      phoneNumber, alternateEmail, profilePicture, isPublic
+      bio,
+      linkedinUrl,
+      githubUrl,
+      portfolioUrl,
+      phoneNumber,
+      alternateEmail,
+      profilePicture,
+      isPublic,
     } = req.body;
-    
+
     let profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
       profile = new StudentProfile({ student: req.user.id });
     }
-    
+
     // Update fields
     if (bio !== undefined) profile.bio = bio;
     if (linkedinUrl !== undefined) profile.linkedinUrl = linkedinUrl;
@@ -58,12 +74,12 @@ exports.updateBasicInfo = async (req, res) => {
     if (alternateEmail !== undefined) profile.alternateEmail = alternateEmail;
     if (profilePicture !== undefined) profile.profilePicture = profilePicture;
     if (isPublic !== undefined) profile.isPublic = isPublic;
-    
+
     await profile.save();
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Update basic info error:', error);
-    res.status(500).json({ message: 'Failed to update profile' });
+    console.error("Update basic info error:", error);
+    res.status(500).json({ message: "Failed to update profile" });
   }
 };
 
@@ -75,15 +91,17 @@ exports.updateBasicInfo = async (req, res) => {
 exports.addOrUpdateSemester = async (req, res) => {
   try {
     const { semester, subjects, sgpa, attendance, backlogs } = req.body;
-    
+
     let profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
       profile = new StudentProfile({ student: req.user.id });
     }
-    
-    const existingSemIndex = profile.semesters.findIndex(s => s.semester === semester);
-    
+
+    const existingSemIndex = profile.semesters.findIndex(
+      (s) => s.semester === semester,
+    );
+
     if (existingSemIndex !== -1) {
       // Update existing semester
       profile.semesters[existingSemIndex] = {
@@ -91,7 +109,7 @@ exports.addOrUpdateSemester = async (req, res) => {
         subjects,
         sgpa,
         attendance,
-        backlogs: backlogs || 0
+        backlogs: backlogs || 0,
       };
     } else {
       // Add new semester
@@ -100,27 +118,33 @@ exports.addOrUpdateSemester = async (req, res) => {
         subjects,
         sgpa,
         attendance,
-        backlogs: backlogs || 0
+        backlogs: backlogs || 0,
       });
     }
-    
+
     // Sort semesters
     profile.semesters.sort((a, b) => a.semester - b.semester);
-    
+
     // Calculate CGPA
     if (profile.semesters.length > 0) {
-      const totalSGPA = profile.semesters.reduce((sum, sem) => sum + (sem.sgpa || 0), 0);
+      const totalSGPA = profile.semesters.reduce(
+        (sum, sem) => sum + (sem.sgpa || 0),
+        0,
+      );
       profile.overallCGPA = totalSGPA / profile.semesters.length;
     }
-    
+
     // Calculate total backlogs
-    profile.totalBacklogs = profile.semesters.reduce((sum, sem) => sum + (sem.backlogs || 0), 0);
-    
+    profile.totalBacklogs = profile.semesters.reduce(
+      (sum, sem) => sum + (sem.backlogs || 0),
+      0,
+    );
+
     await profile.save();
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Add semester error:', error);
-    res.status(500).json({ message: 'Failed to add semester data' });
+    console.error("Add semester error:", error);
+    res.status(500).json({ message: "Failed to add semester data" });
   }
 };
 
@@ -132,20 +156,20 @@ exports.addOrUpdateSemester = async (req, res) => {
 exports.addSkill = async (req, res) => {
   try {
     const { name, category, proficiency } = req.body;
-    
+
     let profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
       profile = new StudentProfile({ student: req.user.id });
     }
-    
+
     profile.skills.push({ name, category, proficiency });
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Add skill error:', error);
-    res.status(500).json({ message: 'Failed to add skill' });
+    console.error("Add skill error:", error);
+    res.status(500).json({ message: "Failed to add skill" });
   }
 };
 
@@ -157,18 +181,20 @@ exports.addSkill = async (req, res) => {
 exports.deleteSkill = async (req, res) => {
   try {
     const profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
-      return res.status(404).json({ message: 'Profile not found' });
+      return res.status(404).json({ message: "Profile not found" });
     }
-    
-    profile.skills = profile.skills.filter(s => s._id.toString() !== req.params.id);
+
+    profile.skills = profile.skills.filter(
+      (s) => s._id.toString() !== req.params.id,
+    );
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Delete skill error:', error);
-    res.status(500).json({ message: 'Failed to delete skill' });
+    console.error("Delete skill error:", error);
+    res.status(500).json({ message: "Failed to delete skill" });
   }
 };
 
@@ -180,20 +206,20 @@ exports.deleteSkill = async (req, res) => {
 exports.addProject = async (req, res) => {
   try {
     const projectData = req.body;
-    
+
     let profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
       profile = new StudentProfile({ student: req.user.id });
     }
-    
+
     profile.projects.push(projectData);
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Add project error:', error);
-    res.status(500).json({ message: 'Failed to add project' });
+    console.error("Add project error:", error);
+    res.status(500).json({ message: "Failed to add project" });
   }
 };
 
@@ -205,18 +231,20 @@ exports.addProject = async (req, res) => {
 exports.deleteProject = async (req, res) => {
   try {
     const profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
-      return res.status(404).json({ message: 'Profile not found' });
+      return res.status(404).json({ message: "Profile not found" });
     }
-    
-    profile.projects = profile.projects.filter(p => p._id.toString() !== req.params.id);
+
+    profile.projects = profile.projects.filter(
+      (p) => p._id.toString() !== req.params.id,
+    );
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Delete project error:', error);
-    res.status(500).json({ message: 'Failed to delete project' });
+    console.error("Delete project error:", error);
+    res.status(500).json({ message: "Failed to delete project" });
   }
 };
 
@@ -228,20 +256,20 @@ exports.deleteProject = async (req, res) => {
 exports.addInternship = async (req, res) => {
   try {
     const internshipData = req.body;
-    
+
     let profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
       profile = new StudentProfile({ student: req.user.id });
     }
-    
+
     profile.internships.push(internshipData);
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Add internship error:', error);
-    res.status(500).json({ message: 'Failed to add internship' });
+    console.error("Add internship error:", error);
+    res.status(500).json({ message: "Failed to add internship" });
   }
 };
 
@@ -253,18 +281,20 @@ exports.addInternship = async (req, res) => {
 exports.deleteInternship = async (req, res) => {
   try {
     const profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
-      return res.status(404).json({ message: 'Profile not found' });
+      return res.status(404).json({ message: "Profile not found" });
     }
-    
-    profile.internships = profile.internships.filter(i => i._id.toString() !== req.params.id);
+
+    profile.internships = profile.internships.filter(
+      (i) => i._id.toString() !== req.params.id,
+    );
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Delete internship error:', error);
-    res.status(500).json({ message: 'Failed to delete internship' });
+    console.error("Delete internship error:", error);
+    res.status(500).json({ message: "Failed to delete internship" });
   }
 };
 
@@ -276,20 +306,20 @@ exports.deleteInternship = async (req, res) => {
 exports.addActivity = async (req, res) => {
   try {
     const activityData = req.body;
-    
+
     let profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
       profile = new StudentProfile({ student: req.user.id });
     }
-    
+
     profile.activities.push(activityData);
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Add activity error:', error);
-    res.status(500).json({ message: 'Failed to add activity' });
+    console.error("Add activity error:", error);
+    res.status(500).json({ message: "Failed to add activity" });
   }
 };
 
@@ -301,18 +331,20 @@ exports.addActivity = async (req, res) => {
 exports.deleteActivity = async (req, res) => {
   try {
     const profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
-      return res.status(404).json({ message: 'Profile not found' });
+      return res.status(404).json({ message: "Profile not found" });
     }
-    
-    profile.activities = profile.activities.filter(a => a._id.toString() !== req.params.id);
+
+    profile.activities = profile.activities.filter(
+      (a) => a._id.toString() !== req.params.id,
+    );
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Delete activity error:', error);
-    res.status(500).json({ message: 'Failed to delete activity' });
+    console.error("Delete activity error:", error);
+    res.status(500).json({ message: "Failed to delete activity" });
   }
 };
 
@@ -324,20 +356,20 @@ exports.deleteActivity = async (req, res) => {
 exports.addHackathon = async (req, res) => {
   try {
     const hackathonData = req.body;
-    
+
     let profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
       profile = new StudentProfile({ student: req.user.id });
     }
-    
+
     profile.hackathons.push(hackathonData);
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Add hackathon error:', error);
-    res.status(500).json({ message: 'Failed to add hackathon' });
+    console.error("Add hackathon error:", error);
+    res.status(500).json({ message: "Failed to add hackathon" });
   }
 };
 
@@ -349,18 +381,20 @@ exports.addHackathon = async (req, res) => {
 exports.deleteHackathon = async (req, res) => {
   try {
     const profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
-      return res.status(404).json({ message: 'Profile not found' });
+      return res.status(404).json({ message: "Profile not found" });
     }
-    
-    profile.hackathons = profile.hackathons.filter(h => h._id.toString() !== req.params.id);
+
+    profile.hackathons = profile.hackathons.filter(
+      (h) => h._id.toString() !== req.params.id,
+    );
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Delete hackathon error:', error);
-    res.status(500).json({ message: 'Failed to delete hackathon' });
+    console.error("Delete hackathon error:", error);
+    res.status(500).json({ message: "Failed to delete hackathon" });
   }
 };
 
@@ -372,20 +406,20 @@ exports.deleteHackathon = async (req, res) => {
 exports.addPublication = async (req, res) => {
   try {
     const publicationData = req.body;
-    
+
     let profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
       profile = new StudentProfile({ student: req.user.id });
     }
-    
+
     profile.publications.push(publicationData);
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Add publication error:', error);
-    res.status(500).json({ message: 'Failed to add publication' });
+    console.error("Add publication error:", error);
+    res.status(500).json({ message: "Failed to add publication" });
   }
 };
 
@@ -397,18 +431,20 @@ exports.addPublication = async (req, res) => {
 exports.deletePublication = async (req, res) => {
   try {
     const profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
-      return res.status(404).json({ message: 'Profile not found' });
+      return res.status(404).json({ message: "Profile not found" });
     }
-    
-    profile.publications = profile.publications.filter(p => p._id.toString() !== req.params.id);
+
+    profile.publications = profile.publications.filter(
+      (p) => p._id.toString() !== req.params.id,
+    );
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Delete publication error:', error);
-    res.status(500).json({ message: 'Failed to delete publication' });
+    console.error("Delete publication error:", error);
+    res.status(500).json({ message: "Failed to delete publication" });
   }
 };
 
@@ -420,20 +456,20 @@ exports.deletePublication = async (req, res) => {
 exports.addCertification = async (req, res) => {
   try {
     const certificationData = req.body;
-    
+
     let profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
       profile = new StudentProfile({ student: req.user.id });
     }
-    
+
     profile.certifications.push(certificationData);
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Add certification error:', error);
-    res.status(500).json({ message: 'Failed to add certification' });
+    console.error("Add certification error:", error);
+    res.status(500).json({ message: "Failed to add certification" });
   }
 };
 
@@ -445,18 +481,20 @@ exports.addCertification = async (req, res) => {
 exports.deleteCertification = async (req, res) => {
   try {
     const profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
-      return res.status(404).json({ message: 'Profile not found' });
+      return res.status(404).json({ message: "Profile not found" });
     }
-    
-    profile.certifications = profile.certifications.filter(c => c._id.toString() !== req.params.id);
+
+    profile.certifications = profile.certifications.filter(
+      (c) => c._id.toString() !== req.params.id,
+    );
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Delete certification error:', error);
-    res.status(500).json({ message: 'Failed to delete certification' });
+    console.error("Delete certification error:", error);
+    res.status(500).json({ message: "Failed to delete certification" });
   }
 };
 
@@ -468,20 +506,20 @@ exports.deleteCertification = async (req, res) => {
 exports.updateCareerPreferences = async (req, res) => {
   try {
     const preferences = req.body;
-    
+
     let profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
       profile = new StudentProfile({ student: req.user.id });
     }
-    
+
     profile.careerPreferences = preferences;
     await profile.save();
-    
+
     res.json({ success: true, data: profile });
   } catch (error) {
-    console.error('Update career preferences error:', error);
-    res.status(500).json({ message: 'Failed to update career preferences' });
+    console.error("Update career preferences error:", error);
+    res.status(500).json({ message: "Failed to update career preferences" });
   }
 };
 
@@ -493,14 +531,121 @@ exports.updateCareerPreferences = async (req, res) => {
 exports.getReadinessScore = async (req, res) => {
   try {
     const profile = await StudentProfile.findOne({ student: req.user.id });
-    
+
     if (!profile) {
-      return res.status(404).json({ message: 'Profile not found' });
+      return res.status(404).json({ message: "Profile not found" });
     }
-    
+
     res.json({ success: true, data: profile.placementReadiness });
   } catch (error) {
-    console.error('Get readiness score error:', error);
-    res.status(500).json({ message: 'Failed to get readiness score' });
+    console.error("Get readiness score error:", error);
+    res.status(500).json({ message: "Failed to get readiness score" });
+  }
+};
+
+exports.getRoadmapProgress = async (req, res) => {
+  try {
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+
+    if (!profile) {
+      profile = await StudentProfile.create({
+        student: req.user.id,
+        semesters: [],
+        skills: [],
+        projects: [],
+        internships: [],
+        activities: [],
+        hackathons: [],
+        publications: [],
+        certifications: [],
+      });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        selectedTrack: profile.roadmapProgress?.selectedTrack || null,
+        completedTopics: serializeCompletedTopics(
+          profile.roadmapProgress?.completedTopics,
+        ),
+        lastUpdatedAt: profile.roadmapProgress?.lastUpdatedAt || null,
+      },
+    });
+  } catch (error) {
+    console.error("Get roadmap progress error:", error);
+    res.status(500).json({ message: "Failed to fetch roadmap progress" });
+  }
+};
+
+exports.updateRoadmapProgress = async (req, res) => {
+  try {
+    const { selectedTrack, completedTopics } = req.body;
+
+    if (selectedTrack !== undefined) {
+      const allowedTracks = ["fullstack", "datascientist", "aiengineer", null];
+      if (!allowedTracks.includes(selectedTrack)) {
+        return res
+          .status(400)
+          .json({ message: "Invalid roadmap track selected" });
+      }
+    }
+
+    if (
+      completedTopics !== undefined &&
+      (typeof completedTopics !== "object" ||
+        Array.isArray(completedTopics) ||
+        completedTopics === null)
+    ) {
+      return res
+        .status(400)
+        .json({ message: "completedTopics must be an object map" });
+    }
+
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+
+    if (!profile.roadmapProgress) {
+      profile.roadmapProgress = {
+        selectedTrack: null,
+        completedTopics: {},
+        lastUpdatedAt: null,
+      };
+    }
+
+    if (selectedTrack !== undefined) {
+      profile.roadmapProgress.selectedTrack = selectedTrack;
+    }
+
+    if (completedTopics !== undefined) {
+      // For Mixed type, assign plain object directly and mark modified
+      const normalized = {};
+      Object.entries(completedTopics).forEach(([key, value]) => {
+        normalized[key] = Boolean(value);
+      });
+      profile.roadmapProgress.completedTopics = normalized;
+      profile.markModified("roadmapProgress.completedTopics");
+    }
+
+    profile.roadmapProgress.lastUpdatedAt = new Date();
+    profile.markModified("roadmapProgress");
+
+    await profile.save();
+
+    res.json({
+      success: true,
+      data: {
+        selectedTrack: profile.roadmapProgress.selectedTrack || null,
+        completedTopics: serializeCompletedTopics(
+          profile.roadmapProgress.completedTopics,
+        ),
+        lastUpdatedAt: profile.roadmapProgress.lastUpdatedAt,
+      },
+    });
+  } catch (error) {
+    console.error("Update roadmap progress error:", error);
+    res.status(500).json({ message: "Failed to update roadmap progress" });
   }
 };

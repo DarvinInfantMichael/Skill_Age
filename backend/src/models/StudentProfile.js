@@ -1,18 +1,20 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 // Semester-wise academic records
 const semesterSchema = new mongoose.Schema({
   semester: { type: Number, required: true, min: 1, max: 8 },
-  subjects: [{
-    name: { type: String, required: true },
-    code: String,
-    credits: Number,
-    grade: { type: String, required: true }, // O, A+, A, B+, B, C, F etc
-    marks: Number
-  }],
+  subjects: [
+    {
+      name: { type: String, required: true },
+      code: String,
+      credits: Number,
+      grade: { type: String, required: true }, // O, A+, A, B+, B, C, F etc
+      marks: Number,
+    },
+  ],
   sgpa: Number,
   attendance: { type: Number, min: 0, max: 100 }, // percentage
-  backlogs: { type: Number, default: 0 }
+  backlogs: { type: Number, default: 0 },
 });
 
 // Project schema
@@ -27,7 +29,7 @@ const projectSchema = new mongoose.Schema({
   achievements: String,
   startDate: Date,
   endDate: Date,
-  isOngoing: { type: Boolean, default: false }
+  isOngoing: { type: Boolean, default: false },
 });
 
 // Internship schema
@@ -39,26 +41,33 @@ const internshipSchema = new mongoose.Schema({
   duration: String,
   stipend: Number,
   location: String,
-  mode: { type: String, enum: ['On-site', 'Remote', 'Hybrid'] },
+  mode: { type: String, enum: ["On-site", "Remote", "Hybrid"] },
   certificateLink: String,
   startDate: Date,
   endDate: Date,
-  achievements: String
+  achievements: String,
 });
 
 // Extra-curricular activities
 const activitySchema = new mongoose.Schema({
   name: { type: String, required: true },
-  category: { 
-    type: String, 
-    enum: ['Sports', 'Cultural', 'Technical', 'Social Service', 'Leadership', 'Other'] 
+  category: {
+    type: String,
+    enum: [
+      "Sports",
+      "Cultural",
+      "Technical",
+      "Social Service",
+      "Leadership",
+      "Other",
+    ],
   },
   role: String,
   description: String,
   achievement: String,
   date: Date,
   duration: String,
-  certificateLink: String
+  certificateLink: String,
 });
 
 // Hackathon participation
@@ -72,7 +81,7 @@ const hackathonSchema = new mongoose.Schema({
   prize: String,
   projectLink: String,
   certificateLink: String,
-  date: Date
+  date: Date,
 });
 
 // Paper publications
@@ -81,12 +90,15 @@ const publicationSchema = new mongoose.Schema({
   authors: [String],
   journal: String,
   conference: String,
-  publicationType: { type: String, enum: ['Journal', 'Conference', 'Workshop', 'Other'] },
+  publicationType: {
+    type: String,
+    enum: ["Journal", "Conference", "Workshop", "Other"],
+  },
   doi: String,
   publicationLink: String,
   abstract: String,
   publishedDate: Date,
-  status: { type: String, enum: ['Published', 'Under Review', 'Accepted'] }
+  status: { type: String, enum: ["Published", "Under Review", "Accepted"] },
 });
 
 // Certifications
@@ -97,102 +109,126 @@ const certificationSchema = new mongoose.Schema({
   expiryDate: Date,
   credentialId: String,
   credentialUrl: String,
-  skills: [String]
+  skills: [String],
 });
 
 // Main Student Profile Schema
-const studentProfileSchema = new mongoose.Schema({
-  student: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true,
-    unique: true
+const studentProfileSchema = new mongoose.Schema(
+  {
+    student: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      unique: true,
+    },
+
+    isPublic: {
+      type: Boolean,
+      default: false,
+    },
+
+    // Basic Details
+    profilePicture: String,
+    bio: String,
+    linkedinUrl: String,
+    githubUrl: String,
+    portfolioUrl: String,
+    phoneNumber: String,
+    alternateEmail: String,
+
+    // Academic Performance
+    semesters: [semesterSchema],
+    overallCGPA: Number,
+    totalBacklogs: { type: Number, default: 0 },
+
+    // Technical Skills
+    skills: [
+      {
+        name: { type: String, required: true },
+        category: {
+          type: String,
+          enum: ["Programming", "Framework", "Database", "Tool", "Other"],
+        },
+        proficiency: { type: Number, min: 1, max: 5 }, // 1-5 scale
+      },
+    ],
+
+    // Experience
+    projects: [projectSchema],
+    internships: [internshipSchema],
+
+    // Extra-curricular & Achievements
+    activities: [activitySchema],
+    hackathons: [hackathonSchema],
+    publications: [publicationSchema],
+    certifications: [certificationSchema],
+
+    // Placement Readiness Metrics (auto-calculated)
+    placementReadiness: {
+      overallScore: { type: Number, min: 0, max: 100, default: 0 },
+      academicScore: { type: Number, min: 0, max: 100, default: 0 },
+      technicalScore: { type: Number, min: 0, max: 100, default: 0 },
+      experienceScore: { type: Number, min: 0, max: 100, default: 0 },
+      extracurricularScore: { type: Number, min: 0, max: 100, default: 0 },
+      lastUpdated: Date,
+      breakdown: {
+        cgpa: Number,
+        attendance: Number,
+        projects: Number,
+        internships: Number,
+        hackathons: Number,
+        certifications: Number,
+        publications: Number,
+        skills: Number,
+        activities: Number,
+      },
+    },
+
+    // Career Preferences
+    careerPreferences: {
+      targetRoles: [String],
+      preferredLocations: [String],
+      expectedSalary: String,
+      willingToRelocate: Boolean,
+      noticePeriod: String,
+    },
+
+    roadmapProgress: {
+      selectedTrack: {
+        type: String,
+        enum: ["fullstack", "datascientist", "aiengineer", null],
+        default: null,
+      },
+      completedTopics: {
+        type: mongoose.Schema.Types.Mixed,
+        default: {},
+      },
+      lastUpdatedAt: {
+        type: Date,
+        default: null,
+      },
+    },
   },
-  
-  isPublic: {
-    type: Boolean,
-    default: false
+  {
+    timestamps: true,
   },
-  
-  // Basic Details
-  profilePicture: String,
-  bio: String,
-  linkedinUrl: String,
-  githubUrl: String,
-  portfolioUrl: String,
-  phoneNumber: String,
-  alternateEmail: String,
-  
-  // Academic Performance
-  semesters: [semesterSchema],
-  overallCGPA: Number,
-  totalBacklogs: { type: Number, default: 0 },
-  
-  // Technical Skills
-  skills: [{
-    name: { type: String, required: true },
-    category: { type: String, enum: ['Programming', 'Framework', 'Database', 'Tool', 'Other'] },
-    proficiency: { type: Number, min: 1, max: 5 } // 1-5 scale
-  }],
-  
-  // Experience
-  projects: [projectSchema],
-  internships: [internshipSchema],
-  
-  // Extra-curricular & Achievements
-  activities: [activitySchema],
-  hackathons: [hackathonSchema],
-  publications: [publicationSchema],
-  certifications: [certificationSchema],
-  
-  // Placement Readiness Metrics (auto-calculated)
-  placementReadiness: {
-    overallScore: { type: Number, min: 0, max: 100, default: 0 },
-    academicScore: { type: Number, min: 0, max: 100, default: 0 },
-    technicalScore: { type: Number, min: 0, max: 100, default: 0 },
-    experienceScore: { type: Number, min: 0, max: 100, default: 0 },
-    extracurricularScore: { type: Number, min: 0, max: 100, default: 0 },
-    lastUpdated: Date,
-    breakdown: {
-      cgpa: Number,
-      attendance: Number,
-      projects: Number,
-      internships: Number,
-      hackathons: Number,
-      certifications: Number,
-      publications: Number,
-      skills: Number,
-      activities: Number
-    }
-  },
-  
-  // Career Preferences
-  careerPreferences: {
-    targetRoles: [String],
-    preferredLocations: [String],
-    expectedSalary: String,
-    willingToRelocate: Boolean,
-    noticePeriod: String
-  }
-}, {
-  timestamps: true
-});
+);
 
 // Calculate placement readiness score before saving
-studentProfileSchema.pre('save', function(next) {
+studentProfileSchema.pre("save", function (next) {
   this.calculatePlacementReadiness();
   next();
 });
 
 // Method to calculate placement readiness
-studentProfileSchema.methods.calculatePlacementReadiness = function() {
+studentProfileSchema.methods.calculatePlacementReadiness = function () {
   const scores = {
     academic: 0,
     technical: 0,
     experience: 0,
-    extracurricular: 0
+    extracurricular: 0,
   };
-  
+
   // 1. Academic Score (30% weight)
   let academicPoints = 0;
   if (this.overallCGPA >= 9.0) academicPoints += 30;
@@ -201,93 +237,103 @@ studentProfileSchema.methods.calculatePlacementReadiness = function() {
   else if (this.overallCGPA >= 7.5) academicPoints += 15;
   else if (this.overallCGPA >= 7.0) academicPoints += 10;
   else academicPoints += 5;
-  
+
   // Average attendance
-  const avgAttendance = this.semesters.length > 0 
-    ? this.semesters.reduce((sum, sem) => sum + (sem.attendance || 0), 0) / this.semesters.length 
-    : 0;
+  const avgAttendance =
+    this.semesters.length > 0
+      ? this.semesters.reduce((sum, sem) => sum + (sem.attendance || 0), 0) /
+        this.semesters.length
+      : 0;
   if (avgAttendance >= 90) academicPoints += 10;
   else if (avgAttendance >= 85) academicPoints += 8;
   else if (avgAttendance >= 75) academicPoints += 5;
-  
+
   // Backlogs penalty
   if (this.totalBacklogs === 0) academicPoints += 10;
   else if (this.totalBacklogs <= 2) academicPoints += 5;
   else academicPoints += 0;
-  
+
   scores.academic = Math.min(academicPoints, 30);
-  
+
   // 2. Technical Score (35% weight)
   let technicalPoints = 0;
-  
+
   // Skills count and proficiency
   const skillCount = (this.skills || []).length;
-  const avgSkillProficiency = skillCount > 0 
-    ? this.skills.reduce((sum, s) => sum + s.proficiency, 0) / skillCount 
-    : 0;
-  
+  const avgSkillProficiency =
+    skillCount > 0
+      ? this.skills.reduce((sum, s) => sum + s.proficiency, 0) / skillCount
+      : 0;
+
   if (skillCount >= 15) technicalPoints += 10;
   else if (skillCount >= 10) technicalPoints += 7;
   else if (skillCount >= 5) technicalPoints += 4;
-  
+
   if (avgSkillProficiency >= 4) technicalPoints += 5;
   else if (avgSkillProficiency >= 3) technicalPoints += 3;
-  
+
   // Projects
   const projectCount = (this.projects || []).length;
   if (projectCount >= 5) technicalPoints += 10;
   else if (projectCount >= 3) technicalPoints += 7;
   else if (projectCount >= 1) technicalPoints += 4;
-  
+
   // Certifications
   const certCount = (this.certifications || []).length;
   if (certCount >= 5) technicalPoints += 10;
   else if (certCount >= 3) technicalPoints += 6;
   else if (certCount >= 1) technicalPoints += 3;
-  
+
   scores.technical = Math.min(technicalPoints, 35);
-  
+
   // 3. Experience Score (25% weight)
   let experiencePoints = 0;
-  
+
   // Internships
   const internshipCount = (this.internships || []).length;
   if (internshipCount >= 3) experiencePoints += 15;
   else if (internshipCount >= 2) experiencePoints += 12;
   else if (internshipCount >= 1) experiencePoints += 8;
-  
+
   // Hackathons
   const hackathonCount = (this.hackathons || []).length;
-  const hackathonWins = this.hackathons.filter(h => 
-    h.achievement && (h.achievement.toLowerCase().includes('winner') || h.achievement.toLowerCase().includes('prize'))
+  const hackathonWins = this.hackathons.filter(
+    (h) =>
+      h.achievement &&
+      (h.achievement.toLowerCase().includes("winner") ||
+        h.achievement.toLowerCase().includes("prize")),
   ).length;
-  
+
   if (hackathonWins >= 2) experiencePoints += 10;
   else if (hackathonWins >= 1) experiencePoints += 7;
   else if (hackathonCount >= 3) experiencePoints += 5;
   else if (hackathonCount >= 1) experiencePoints += 3;
-  
+
   scores.experience = Math.min(experiencePoints, 25);
-  
+
   // 4. Extra-curricular Score (10% weight)
   let extraPoints = 0;
-  
+
   // Publications
   const pubCount = (this.publications || []).length;
   if (pubCount >= 3) extraPoints += 5;
   else if (pubCount >= 1) extraPoints += 3;
-  
+
   // Activities
   const activityCount = (this.activities || []).length;
   if (activityCount >= 5) extraPoints += 5;
   else if (activityCount >= 3) extraPoints += 3;
   else if (activityCount >= 1) extraPoints += 2;
-  
+
   scores.extracurricular = Math.min(extraPoints, 10);
-  
+
   // Overall score
-  const overallScore = scores.academic + scores.technical + scores.experience + scores.extracurricular;
-  
+  const overallScore =
+    scores.academic +
+    scores.technical +
+    scores.experience +
+    scores.extracurricular;
+
   // Update placement readiness
   this.placementReadiness = {
     overallScore: Math.round(overallScore),
@@ -305,9 +351,9 @@ studentProfileSchema.methods.calculatePlacementReadiness = function() {
       certifications: certCount,
       publications: pubCount,
       skills: skillCount,
-      activities: activityCount
-    }
+      activities: activityCount,
+    },
   };
 };
 
-module.exports = mongoose.model('StudentProfile', studentProfileSchema);
+module.exports = mongoose.model("StudentProfile", studentProfileSchema);
