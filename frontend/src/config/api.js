@@ -124,6 +124,8 @@ export const API_ENDPOINTS = {
     DELETE_CERTIFICATION: (id) => `/profile/certification/${id}`,
     UPDATE_CAREER_PREFERENCES: "/profile/career-preferences",
     GET_READINESS_SCORE: "/profile/readiness-score",
+    GET_ROADMAP_PROGRESS: "/profile/roadmap-progress",
+    UPDATE_ROADMAP_PROGRESS: "/profile/roadmap-progress",
   },
 
   // Placement Drives
@@ -133,17 +135,21 @@ export const API_ENDPOINTS = {
     GET_DRIVE_DETAILS: (id) => `/placement-drives/drives/${id}`,
     APPLY_TO_DRIVE: (id) => `/placement-drives/drives/${id}/apply`,
     GET_MY_APPLICATIONS: "/placement-drives/my-applications",
-    WITHDRAW_APPLICATION: (id) => `/placement-drives/applications/${id}/withdraw`,
+    WITHDRAW_APPLICATION: (id) =>
+      `/placement-drives/applications/${id}/withdraw`,
     SUBMIT_REVIEW: (id) => `/placement-drives/drives/${id}/review`,
     SUBMIT_EXPERIENCE: (id) => `/placement-drives/drives/${id}/experience`,
     MARK_REVIEW_HELPFUL: (id) => `/placement-drives/reviews/${id}/helpful`,
-    MARK_EXPERIENCE_HELPFUL: (id) => `/placement-drives/experiences/${id}/helpful`,
-    
+    MARK_EXPERIENCE_HELPFUL: (id) =>
+      `/placement-drives/experiences/${id}/helpful`,
+
     // Institution endpoints
     CREATE_DRIVE: "/placement-drives/drives",
     UPDATE_DRIVE: (id) => `/placement-drives/drives/${id}`,
-    GET_DRIVE_APPLICATIONS: (id) => `/placement-drives/drives/${id}/applications`,
-    UPDATE_APPLICATION_STATUS: (id) => `/placement-drives/applications/${id}/status`,
+    GET_DRIVE_APPLICATIONS: (id) =>
+      `/placement-drives/drives/${id}/applications`,
+    UPDATE_APPLICATION_STATUS: (id) =>
+      `/placement-drives/applications/${id}/status`,
     GET_INSTITUTION_DRIVES: "/placement-drives/institution/drives",
   },
 
@@ -155,7 +161,7 @@ export const API_ENDPOINTS = {
     UPDATE_APPLICATION_STATUS: (id) => `/recruiter/applications/${id}/status`,
     SEARCH_TALENT: "/recruiter/talent",
     VIEW_TALENT: (id) => `/recruiter/talent/${id}`,
-  }
+  },
 };
 
 export default API_BASE_URL;

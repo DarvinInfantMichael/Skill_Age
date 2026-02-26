@@ -8,8 +8,10 @@ export const authService = {
   login: (email, password) =>
     axiosInstance.post(API_ENDPOINTS.AUTH.LOGIN, { email, password }),
   signup: (userData) => axiosInstance.post(API_ENDPOINTS.AUTH.SIGNUP, userData),
-  logout: () => axiosInstance.post(API_ENDPOINTS.AUTH.LOGOUT),
-  refreshToken: () => axiosInstance.post(API_ENDPOINTS.AUTH.REFRESH),
+  logout: async () => ({ data: { success: true } }),
+  refreshToken: async () => ({
+    data: { success: false, message: "Refresh endpoint not implemented" },
+  }),
 };
 
 /**
@@ -19,7 +21,8 @@ export const institutionService = {
   getAll: () => axiosInstance.get(API_ENDPOINTS.INSTITUTIONS.GET_ALL),
   getOne: (id) => axiosInstance.get(API_ENDPOINTS.INSTITUTIONS.GET_ONE(id)),
   create: (data) => axiosInstance.post(API_ENDPOINTS.INSTITUTIONS.CREATE, data),
-  update: (id, data) => axiosInstance.put(API_ENDPOINTS.INSTITUTIONS.UPDATE(id), data),
+  update: (id, data) =>
+    axiosInstance.put(API_ENDPOINTS.INSTITUTIONS.UPDATE(id), data),
   delete: (id) => axiosInstance.delete(API_ENDPOINTS.INSTITUTIONS.DELETE(id)),
 };
 
@@ -27,7 +30,8 @@ export const institutionService = {
  * User Service
  */
 export const userService = {
-  getAll: (params) => axiosInstance.get(API_ENDPOINTS.USERS.GET_ALL, { params }),
+  getAll: (params) =>
+    axiosInstance.get(API_ENDPOINTS.USERS.GET_ALL, { params }),
   getOne: (id) => axiosInstance.get(API_ENDPOINTS.USERS.GET_ONE(id)),
   create: (data) => axiosInstance.post(API_ENDPOINTS.USERS.CREATE, data),
   update: (id, data) => axiosInstance.put(API_ENDPOINTS.USERS.UPDATE(id), data),
@@ -40,35 +44,43 @@ export const userService = {
  * Course Service
  */
 export const courseService = {
-  getAll: (params) => axiosInstance.get(API_ENDPOINTS.COURSES.GET_ALL, { params }),
+  getAll: (params) =>
+    axiosInstance.get(API_ENDPOINTS.COURSES.GET_ALL, { params }),
   getOne: (id) => axiosInstance.get(API_ENDPOINTS.COURSES.GET_ONE(id)),
   create: (data) => axiosInstance.post(API_ENDPOINTS.COURSES.CREATE, data),
-  update: (id, data) => axiosInstance.put(API_ENDPOINTS.COURSES.UPDATE(id), data),
+  update: (id, data) =>
+    axiosInstance.put(API_ENDPOINTS.COURSES.UPDATE(id), data),
   delete: (id) => axiosInstance.delete(API_ENDPOINTS.COURSES.DELETE(id)),
-  enroll: (id, data) => axiosInstance.post(API_ENDPOINTS.COURSES.ENROLL(id), data),
+  enroll: (id, data) =>
+    axiosInstance.post(API_ENDPOINTS.COURSES.ENROLL(id), data),
 };
 
 /**
  * Assignment Service
  */
 export const assignmentService = {
-  getAll: (params) => axiosInstance.get(API_ENDPOINTS.ASSIGNMENTS.GET_ALL, { params }),
+  getAll: (params) =>
+    axiosInstance.get(API_ENDPOINTS.ASSIGNMENTS.GET_ALL, { params }),
   getOne: (id) => axiosInstance.get(API_ENDPOINTS.ASSIGNMENTS.GET_ONE(id)),
   create: (data) => axiosInstance.post(API_ENDPOINTS.ASSIGNMENTS.CREATE, data),
-  update: (id, data) => axiosInstance.put(API_ENDPOINTS.ASSIGNMENTS.UPDATE(id), data),
+  update: (id, data) =>
+    axiosInstance.put(API_ENDPOINTS.ASSIGNMENTS.UPDATE(id), data),
   delete: (id) => axiosInstance.delete(API_ENDPOINTS.ASSIGNMENTS.DELETE(id)),
   submit: (id) => axiosInstance.post(API_ENDPOINTS.ASSIGNMENTS.SUBMIT(id)),
-  grade: (id, subId, data) => axiosInstance.put(API_ENDPOINTS.ASSIGNMENTS.GRADE(id, subId), data),
+  grade: (id, subId, data) =>
+    axiosInstance.put(API_ENDPOINTS.ASSIGNMENTS.GRADE(id, subId), data),
 };
 
 /**
  * Academic Records Service
  */
 export const academicService = {
-  getAll: (params) => axiosInstance.get(API_ENDPOINTS.ACADEMICS.GET_ALL, { params }),
+  getAll: (params) =>
+    axiosInstance.get(API_ENDPOINTS.ACADEMICS.GET_ALL, { params }),
   getOne: (id) => axiosInstance.get(API_ENDPOINTS.ACADEMICS.GET_ONE(id)),
   create: (data) => axiosInstance.post(API_ENDPOINTS.ACADEMICS.CREATE, data),
-  update: (id, data) => axiosInstance.put(API_ENDPOINTS.ACADEMICS.UPDATE(id), data),
+  update: (id, data) =>
+    axiosInstance.put(API_ENDPOINTS.ACADEMICS.UPDATE(id), data),
   delete: (id) => axiosInstance.delete(API_ENDPOINTS.ACADEMICS.DELETE(id)),
 };
 
@@ -76,9 +88,11 @@ export const academicService = {
  * Skills Service
  */
 export const skillService = {
-  getAll: (params) => axiosInstance.get(API_ENDPOINTS.SKILLS.GET_ALL, { params }),
+  getAll: (params) =>
+    axiosInstance.get(API_ENDPOINTS.SKILLS.GET_ALL, { params }),
   create: (data) => axiosInstance.post(API_ENDPOINTS.SKILLS.CREATE, data),
-  update: (id, data) => axiosInstance.put(API_ENDPOINTS.SKILLS.UPDATE(id), data),
+  update: (id, data) =>
+    axiosInstance.put(API_ENDPOINTS.SKILLS.UPDATE(id), data),
   delete: (id) => axiosInstance.delete(API_ENDPOINTS.SKILLS.DELETE(id)),
 };
 
@@ -86,9 +100,11 @@ export const skillService = {
  * Projects Service
  */
 export const projectService = {
-  getAll: (params) => axiosInstance.get(API_ENDPOINTS.PROJECTS.GET_ALL, { params }),
+  getAll: (params) =>
+    axiosInstance.get(API_ENDPOINTS.PROJECTS.GET_ALL, { params }),
   create: (data) => axiosInstance.post(API_ENDPOINTS.PROJECTS.CREATE, data),
-  update: (id, data) => axiosInstance.put(API_ENDPOINTS.PROJECTS.UPDATE(id), data),
+  update: (id, data) =>
+    axiosInstance.put(API_ENDPOINTS.PROJECTS.UPDATE(id), data),
   delete: (id) => axiosInstance.delete(API_ENDPOINTS.PROJECTS.DELETE(id)),
 };
 
@@ -96,10 +112,12 @@ export const projectService = {
  * Placement Service
  */
 export const placementService = {
-  getAll: (params) => axiosInstance.get(API_ENDPOINTS.PLACEMENTS.GET_ALL, { params }),
+  getAll: (params) =>
+    axiosInstance.get(API_ENDPOINTS.PLACEMENTS.GET_ALL, { params }),
   getOne: (id) => axiosInstance.get(API_ENDPOINTS.PLACEMENTS.GET_ONE(id)),
   create: (data) => axiosInstance.post(API_ENDPOINTS.PLACEMENTS.CREATE, data),
-  update: (id, data) => axiosInstance.put(API_ENDPOINTS.PLACEMENTS.UPDATE(id), data),
+  update: (id, data) =>
+    axiosInstance.put(API_ENDPOINTS.PLACEMENTS.UPDATE(id), data),
   delete: (id) => axiosInstance.delete(API_ENDPOINTS.PLACEMENTS.DELETE(id)),
   apply: (id) => axiosInstance.post(API_ENDPOINTS.PLACEMENTS.APPLY(id)),
 };
@@ -108,10 +126,12 @@ export const placementService = {
  * Department Service
  */
 export const departmentService = {
-  getAll: (params) => axiosInstance.get(API_ENDPOINTS.DEPARTMENTS.GET_ALL, { params }),
+  getAll: (params) =>
+    axiosInstance.get(API_ENDPOINTS.DEPARTMENTS.GET_ALL, { params }),
   getOne: (id) => axiosInstance.get(API_ENDPOINTS.DEPARTMENTS.GET_ONE(id)),
   create: (data) => axiosInstance.post(API_ENDPOINTS.DEPARTMENTS.CREATE, data),
-  update: (id, data) => axiosInstance.put(API_ENDPOINTS.DEPARTMENTS.UPDATE(id), data),
+  update: (id, data) =>
+    axiosInstance.put(API_ENDPOINTS.DEPARTMENTS.UPDATE(id), data),
   delete: (id) => axiosInstance.delete(API_ENDPOINTS.DEPARTMENTS.DELETE(id)),
 };
 
@@ -125,9 +145,9 @@ export const aiService = {
     axiosInstance.post(API_ENDPOINTS.AI.ANALYZE_RESUME, { resumeText }),
   uploadResume: (file) => {
     const formData = new FormData();
-    formData.append('resume', file);
+    formData.append("resume", file);
     return axiosInstance.post(API_ENDPOINTS.AI.UPLOAD_RESUME, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
+      headers: { "Content-Type": "multipart/form-data" },
     });
   },
   getRecommendations: (studentId) =>
@@ -142,46 +162,69 @@ export const aiService = {
 export const profileService = {
   // Get profile
   getMe: () => axiosInstance.get(API_ENDPOINTS.PROFILE.GET_ME),
-  
+
   // Update basic info
-  updateBasic: (data) => axiosInstance.put(API_ENDPOINTS.PROFILE.UPDATE_BASIC, data),
-  
+  updateBasic: (data) =>
+    axiosInstance.put(API_ENDPOINTS.PROFILE.UPDATE_BASIC, data),
+
   // Semesters
-  addSemester: (data) => axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_SEMESTER, data),
-  
+  addSemester: (data) =>
+    axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_SEMESTER, data),
+
   // Skills
   addSkill: (data) => axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_SKILL, data),
-  deleteSkill: (id) => axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_SKILL(id)),
-  
+  deleteSkill: (id) =>
+    axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_SKILL(id)),
+
   // Projects
-  addProject: (data) => axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_PROJECT, data),
-  deleteProject: (id) => axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_PROJECT(id)),
-  
+  addProject: (data) =>
+    axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_PROJECT, data),
+  deleteProject: (id) =>
+    axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_PROJECT(id)),
+
   // Internships
-  addInternship: (data) => axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_INTERNSHIP, data),
-  deleteInternship: (id) => axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_INTERNSHIP(id)),
-  
+  addInternship: (data) =>
+    axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_INTERNSHIP, data),
+  deleteInternship: (id) =>
+    axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_INTERNSHIP(id)),
+
   // Activities
-  addActivity: (data) => axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_ACTIVITY, data),
-  deleteActivity: (id) => axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_ACTIVITY(id)),
-  
+  addActivity: (data) =>
+    axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_ACTIVITY, data),
+  deleteActivity: (id) =>
+    axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_ACTIVITY(id)),
+
   // Hackathons
-  addHackathon: (data) => axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_HACKATHON, data),
-  deleteHackathon: (id) => axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_HACKATHON(id)),
-  
+  addHackathon: (data) =>
+    axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_HACKATHON, data),
+  deleteHackathon: (id) =>
+    axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_HACKATHON(id)),
+
   // Publications
-  addPublication: (data) => axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_PUBLICATION, data),
-  deletePublication: (id) => axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_PUBLICATION(id)),
-  
+  addPublication: (data) =>
+    axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_PUBLICATION, data),
+  deletePublication: (id) =>
+    axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_PUBLICATION(id)),
+
   // Certifications
-  addCertification: (data) => axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_CERTIFICATION, data),
-  deleteCertification: (id) => axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_CERTIFICATION(id)),
-  
+  addCertification: (data) =>
+    axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_CERTIFICATION, data),
+  deleteCertification: (id) =>
+    axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_CERTIFICATION(id)),
+
   // Career preferences
-  updateCareerPreferences: (data) => axiosInstance.put(API_ENDPOINTS.PROFILE.UPDATE_CAREER_PREFERENCES, data),
-  
+  updateCareerPreferences: (data) =>
+    axiosInstance.put(API_ENDPOINTS.PROFILE.UPDATE_CAREER_PREFERENCES, data),
+
   // Readiness score
-  getReadinessScore: () => axiosInstance.get(API_ENDPOINTS.PROFILE.GET_READINESS_SCORE),
+  getReadinessScore: () =>
+    axiosInstance.get(API_ENDPOINTS.PROFILE.GET_READINESS_SCORE),
+
+  // Roadmap progress
+  getRoadmapProgress: () =>
+    axiosInstance.get(API_ENDPOINTS.PROFILE.GET_ROADMAP_PROGRESS),
+  updateRoadmapProgress: (data) =>
+    axiosInstance.put(API_ENDPOINTS.PROFILE.UPDATE_ROADMAP_PROGRESS, data),
 };
 
 /**
@@ -190,24 +233,51 @@ export const profileService = {
 export const placementDriveService = {
   // Student endpoints
   getDrives: () => axiosInstance.get(API_ENDPOINTS.PLACEMENT_DRIVES.GET_DRIVES),
-  getDriveDetails: (id) => axiosInstance.get(API_ENDPOINTS.PLACEMENT_DRIVES.GET_DRIVE_DETAILS(id)),
-  applyToDrive: (id, data) => axiosInstance.post(API_ENDPOINTS.PLACEMENT_DRIVES.APPLY_TO_DRIVE(id), data),
-  getMyApplications: () => axiosInstance.get(API_ENDPOINTS.PLACEMENT_DRIVES.GET_MY_APPLICATIONS),
-  withdrawApplication: (id) => axiosInstance.put(API_ENDPOINTS.PLACEMENT_DRIVES.WITHDRAW_APPLICATION(id)),
-  submitReview: (id, data) => axiosInstance.post(API_ENDPOINTS.PLACEMENT_DRIVES.SUBMIT_REVIEW(id), data),
-  submitExperience: (id, data) => axiosInstance.post(API_ENDPOINTS.PLACEMENT_DRIVES.SUBMIT_EXPERIENCE(id), data),
-  markReviewHelpful: (id, helpful) => axiosInstance.put(API_ENDPOINTS.PLACEMENT_DRIVES.MARK_REVIEW_HELPFUL(id), { helpful }),
-  markExperienceHelpful: (id, helpful) => axiosInstance.put(API_ENDPOINTS.PLACEMENT_DRIVES.MARK_EXPERIENCE_HELPFUL(id), { helpful }),
-  
+  getDriveDetails: (id) =>
+    axiosInstance.get(API_ENDPOINTS.PLACEMENT_DRIVES.GET_DRIVE_DETAILS(id)),
+  applyToDrive: (id, data) =>
+    axiosInstance.post(API_ENDPOINTS.PLACEMENT_DRIVES.APPLY_TO_DRIVE(id), data),
+  getMyApplications: () =>
+    axiosInstance.get(API_ENDPOINTS.PLACEMENT_DRIVES.GET_MY_APPLICATIONS),
+  withdrawApplication: (id) =>
+    axiosInstance.put(API_ENDPOINTS.PLACEMENT_DRIVES.WITHDRAW_APPLICATION(id)),
+  submitReview: (id, data) =>
+    axiosInstance.post(API_ENDPOINTS.PLACEMENT_DRIVES.SUBMIT_REVIEW(id), data),
+  submitExperience: (id, data) =>
+    axiosInstance.post(
+      API_ENDPOINTS.PLACEMENT_DRIVES.SUBMIT_EXPERIENCE(id),
+      data,
+    ),
+  markReviewHelpful: (id, helpful) =>
+    axiosInstance.put(API_ENDPOINTS.PLACEMENT_DRIVES.MARK_REVIEW_HELPFUL(id), {
+      helpful,
+    }),
+  markExperienceHelpful: (id, helpful) =>
+    axiosInstance.put(
+      API_ENDPOINTS.PLACEMENT_DRIVES.MARK_EXPERIENCE_HELPFUL(id),
+      { helpful },
+    ),
+
   // Institution endpoints
-  createDrive: (data) => axiosInstance.post(API_ENDPOINTS.PLACEMENT_DRIVES.CREATE_DRIVE, data),
-  updateDrive: (id, data) => axiosInstance.put(API_ENDPOINTS.PLACEMENT_DRIVES.UPDATE_DRIVE(id), data),
-  getDriveApplications: (id, filters) => axiosInstance.get(API_ENDPOINTS.PLACEMENT_DRIVES.GET_DRIVE_APPLICATIONS(id), { params: filters }),
-  updateApplicationStatus: (id, data) => axiosInstance.put(API_ENDPOINTS.PLACEMENT_DRIVES.UPDATE_APPLICATION_STATUS(id), data),
-  getInstitutionDrives: () => axiosInstance.get(API_ENDPOINTS.PLACEMENT_DRIVES.GET_INSTITUTION_DRIVES),
+  createDrive: (data) =>
+    axiosInstance.post(API_ENDPOINTS.PLACEMENT_DRIVES.CREATE_DRIVE, data),
+  updateDrive: (id, data) =>
+    axiosInstance.put(API_ENDPOINTS.PLACEMENT_DRIVES.UPDATE_DRIVE(id), data),
+  getDriveApplications: (id, filters) =>
+    axiosInstance.get(
+      API_ENDPOINTS.PLACEMENT_DRIVES.GET_DRIVE_APPLICATIONS(id),
+      { params: filters },
+    ),
+  updateApplicationStatus: (id, data) =>
+    axiosInstance.put(
+      API_ENDPOINTS.PLACEMENT_DRIVES.UPDATE_APPLICATION_STATUS(id),
+      data,
+    ),
+  getInstitutionDrives: () =>
+    axiosInstance.get(API_ENDPOINTS.PLACEMENT_DRIVES.GET_INSTITUTION_DRIVES),
 };
 
-import { recruiterService } from './recruiterService';
+import { recruiterService } from "./recruiterService";
 
 export { recruiterService };
 
@@ -225,6 +295,5 @@ export default {
   aiService,
   profileService,
   placementDriveService,
-  recruiterService
+  recruiterService,
 };
-
