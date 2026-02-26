@@ -10,6 +10,9 @@ import {
   TrendingUp,
   TrendingDown,
   Award,
+  X,
+  ChevronRight,
+  User,
 } from "lucide-react";
 import {
   LineChart,
@@ -28,6 +31,7 @@ export default function FacultyPerformance() {
   const [assignments, setAssignments] = useState([]);
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [drillDownCourse, setDrillDownCourse] = useState(null); // for student-level detail
 
   const menuItems = [
     { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard/faculty" },
@@ -233,9 +237,15 @@ export default function FacultyPerformance() {
               {coursePerformance.map((course, index) => (
                 <div
                   key={index}
-                  className="p-6 bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl border border-blue-200"
+                  className="p-6 bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl border border-blue-200 cursor-pointer hover:border-blue-400 hover:shadow-md transition-all"
+                  onClick={() => setDrillDownCourse(course.course)}
                 >
-                  <h4 className="font-bold text-lg mb-4">{course.course}</h4>
+                  <div className="flex items-center justify-between mb-4">
+                    <h4 className="font-bold text-lg">{course.course}</h4>
+                    <span className="text-xs text-blue-600 flex items-center gap-1 font-medium">
+                      <ChevronRight className="w-4 h-4" /> View Students
+                    </span>
+                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <div className="text-sm text-gray-600 mb-2">
@@ -269,6 +279,113 @@ export default function FacultyPerformance() {
                         </span>
                       </div>
                     </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Student Drill-Down Modal */}
+      {drillDownCourse && (
+        <StudentDrillDown
+          courseName={drillDownCourse}
+          assignments={assignments}
+          onClose={() => setDrillDownCourse(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+// --- Student Drill-Down Modal ---
+function StudentDrillDown({ courseName, assignments, onClose }) {
+  // Gather all students who submitted to assignments within this course
+  const studentMap = {};
+  assignments
+    .filter(a => (a.course?.name === courseName || a.courseName === courseName))
+    .forEach(assignment => {
+      (assignment.submissions || []).forEach(sub => {
+        const sid = sub.student?._id || sub.student || 'unknown';
+        const name = sub.student
+          ? `${sub.student.firstName || ''} ${sub.student.lastName || ''}`.trim()
+          : 'Unknown Student';
+        if (!studentMap[sid]) studentMap[sid] = { name, submissions: [] };
+        studentMap[sid].submissions.push({
+          title: assignment.title,
+          score: sub.score,
+          maxScore: assignment.maxScore || 100,
+          status: sub.status,
+        });
+      });
+    });
+
+  const studentList = Object.values(studentMap).map(s => {
+    const scored = s.submissions.filter(sub => sub.score != null);
+    const avg = scored.length > 0
+      ? Math.round(scored.reduce((sum, sub) => sum + (sub.score / sub.maxScore) * 100, 0) / scored.length)
+      : null;
+    return { ...s, avg, passed: avg != null && avg >= 60 };
+  }).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
+
+  return (
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] flex flex-col">
+        <div className="flex items-center justify-between p-6 border-b">
+          <div>
+            <h3 className="text-xl font-bold">Student Breakdown</h3>
+            <p className="text-gray-500 text-sm">{courseName}</p>
+          </div>
+          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5" /></button>
+        </div>
+        <div className="overflow-y-auto flex-1 p-6">
+          {studentList.length === 0 ? (
+            <div className="text-center py-12 text-gray-500">
+              <Users className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+              <p>No submission data for this course yet</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {studentList.map((student, i) => (
+                <div key={i} className="p-4 border rounded-xl hover:bg-gray-50">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white text-xs font-bold">
+                        {student.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
+                      </div>
+                      <span className="font-semibold">{student.name}</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {student.avg !== null ? (
+                        <>
+                          <span className={`text-lg font-bold ${
+                            student.avg >= 90 ? 'text-green-600' :
+                            student.avg >= 60 ? 'text-blue-600' : 'text-red-600'
+                          }`}>{student.avg}%</span>
+                          <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                            student.passed ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                          }`}>{student.passed ? 'Pass' : 'Fail'}</span>
+                        </>
+                      ) : (
+                        <span className="text-gray-400 text-sm">No score</span>
+                      )}
+                    </div>
+                  </div>
+                  {student.avg !== null && (
+                    <div className="bg-gray-200 rounded-full h-2">
+                      <div className={`h-2 rounded-full ${
+                        student.avg >= 90 ? 'bg-green-500' :
+                        student.avg >= 60 ? 'bg-blue-500' : 'bg-red-500'
+                      }`} style={{ width: `${student.avg}%` }} />
+                    </div>
+                  )}
+                  <div className="flex gap-2 mt-2 flex-wrap">
+                    {student.submissions.map((sub, j) => (
+                      <span key={j} className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
+                        {sub.title}: {sub.score != null ? `${sub.score}/${sub.maxScore}` : 'Not graded'}
+                      </span>
+                    ))}
                   </div>
                 </div>
               ))}
