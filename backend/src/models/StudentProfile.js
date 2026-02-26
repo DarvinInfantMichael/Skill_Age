@@ -112,6 +112,75 @@ const certificationSchema = new mongoose.Schema({
   skills: [String],
 });
 
+// Job Application / Placement Details
+const jobApplicationSchema = new mongoose.Schema({
+  companyName: { type: String, required: true },
+  jobTitle: { type: String, required: true },
+  jobType: {
+    type: String,
+    enum: ["Full-time", "Internship", "Part-time", "Contract"],
+    required: true,
+  },
+  appliedDate: { type: Date, default: Date.now },
+  applicationStatus: {
+    type: String,
+    enum: [
+      "Applied",
+      "Under Review",
+      "Shortlisted",
+      "Interview Scheduled",
+      "Technical Round",
+      "HR Round",
+      "Final Round",
+      "Offer Received",
+      "Offer Accepted",
+      "Offer Rejected",
+      "Rejected",
+      "Withdrawn",
+    ],
+    default: "Applied",
+  },
+  salary: String,
+  location: String,
+  interviewRounds: [
+    {
+      roundName: String,
+      roundDate: Date,
+      status: {
+        type: String,
+        enum: ["Scheduled", "Completed", "Passed", "Failed"],
+      },
+      feedback: String,
+    },
+  ],
+  offerDetails: {
+    offered: { type: Boolean, default: false },
+    offerDate: Date,
+    ctc: String,
+    joiningDate: Date,
+    acceptanceStatus: {
+      type: String,
+      enum: ["Pending", "Accepted", "Declined"],
+    },
+  },
+  notes: String,
+});
+
+// Current Employment / Placement Status
+const placementStatusSchema = new mongoose.Schema({
+  isPlaced: { type: Boolean, default: false },
+  companyName: String,
+  designation: String,
+  ctc: String,
+  joiningDate: Date,
+  jobType: {
+    type: String,
+    enum: ["Full-time", "Internship", "Part-time", "Contract"],
+  },
+  location: String,
+  employmentMode: { type: String, enum: ["On-site", "Remote", "Hybrid"] },
+});
+
 // Main Student Profile Schema
 const studentProfileSchema = new mongoose.Schema(
   {
@@ -162,6 +231,10 @@ const studentProfileSchema = new mongoose.Schema(
     hackathons: [hackathonSchema],
     publications: [publicationSchema],
     certifications: [certificationSchema],
+
+    // Placement & Job Applications
+    jobApplications: [jobApplicationSchema],
+    currentPlacement: placementStatusSchema,
 
     // Placement Readiness Metrics (auto-calculated)
     placementReadiness: {
