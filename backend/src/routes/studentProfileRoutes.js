@@ -23,6 +23,10 @@ const {
   getReadinessScore,
   getRoadmapProgress,
   updateRoadmapProgress,
+  addJobApplication,
+  updateJobApplication,
+  deleteJobApplication,
+  updatePlacementStatus,
 } = require("../controllers/studentProfileController");
 
 // All routes require authentication and student role
@@ -73,5 +77,11 @@ router.get("/readiness-score", getReadinessScore);
 // Roadmap progress
 router.get("/roadmap-progress", getRoadmapProgress);
 router.put("/roadmap-progress", updateRoadmapProgress);
+
+// Job applications & placement status
+router.post("/job-application", addJobApplication);
+router.put("/job-application/:id", updateJobApplication);
+router.delete("/job-application/:id", deleteJobApplication);
+router.put("/placement-status", updatePlacementStatus);
 
 module.exports = router;

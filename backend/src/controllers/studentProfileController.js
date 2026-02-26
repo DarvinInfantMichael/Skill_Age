@@ -649,3 +649,111 @@ exports.updateRoadmapProgress = async (req, res) => {
     res.status(500).json({ message: "Failed to update roadmap progress" });
   }
 };
+
+/**
+ * @desc    Add job application
+ * @route   POST /api/profile/job-application
+ * @access  Private (Student)
+ */
+exports.addJobApplication = async (req, res) => {
+  try {
+    const applicationData = req.body;
+
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+
+    profile.jobApplications.push(applicationData);
+    await profile.save();
+
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error("Add job application error:", error);
+    res.status(500).json({ message: "Failed to add job application" });
+  }
+};
+
+/**
+ * @desc    Update job application
+ * @route   PUT /api/profile/job-application/:id
+ * @access  Private (Student)
+ */
+exports.updateJobApplication = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+
+    if (!profile) {
+      return res.status(404).json({ message: "Profile not found" });
+    }
+
+    const application = profile.jobApplications.id(id);
+    if (!application) {
+      return res.status(404).json({ message: "Job application not found" });
+    }
+
+    Object.keys(updates).forEach((key) => {
+      application[key] = updates[key];
+    });
+
+    await profile.save();
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error("Update job application error:", error);
+    res.status(500).json({ message: "Failed to update job application" });
+  }
+};
+
+/**
+ * @desc    Delete job application
+ * @route   DELETE /api/profile/job-application/:id
+ * @access  Private (Student)
+ */
+exports.deleteJobApplication = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+
+    if (!profile) {
+      return res.status(404).json({ message: "Profile not found" });
+    }
+
+    profile.jobApplications.pull(id);
+    await profile.save();
+
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error("Delete job application error:", error);
+    res.status(500).json({ message: "Failed to delete job application" });
+  }
+};
+
+/**
+ * @desc    Update current placement status
+ * @route   PUT /api/profile/placement-status
+ * @access  Private (Student)
+ */
+exports.updatePlacementStatus = async (req, res) => {
+  try {
+    const placementData = req.body;
+
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+
+    profile.currentPlacement = placementData;
+    await profile.save();
+
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error("Update placement status error:", error);
+    res.status(500).json({ message: "Failed to update placement status" });
+  }
+};
