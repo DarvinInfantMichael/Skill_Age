@@ -126,6 +126,10 @@ export const API_ENDPOINTS = {
     GET_READINESS_SCORE: "/profile/readiness-score",
     GET_ROADMAP_PROGRESS: "/profile/roadmap-progress",
     UPDATE_ROADMAP_PROGRESS: "/profile/roadmap-progress",
+    ADD_JOB_APPLICATION: "/profile/job-application",
+    UPDATE_JOB_APPLICATION: (id) => `/profile/job-application/${id}`,
+    DELETE_JOB_APPLICATION: (id) => `/profile/job-application/${id}`,
+    UPDATE_PLACEMENT_STATUS: "/profile/placement-status",
   },
 
   // Placement Drives
