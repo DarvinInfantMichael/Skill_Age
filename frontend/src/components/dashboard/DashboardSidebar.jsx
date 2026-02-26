@@ -1,67 +1,88 @@
 import { Link, useLocation } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
+import { LogOut, GraduationCap } from 'lucide-react';
 
 export default function DashboardSidebar({ role, menuItems }) {
   const location = useLocation();
 
   const getRoleName = () => {
-    switch(role) {
+    switch (role) {
       case 'super-admin': return 'Super Admin';
       case 'institution-admin': return 'Institution Admin';
       case 'faculty': return 'Faculty';
       case 'student': return 'Student';
       case 'placement-officer': return 'Placement Officer';
+      case 'recruiter': return 'Recruiter';
       default: return 'User';
     }
   };
 
-  const getRoleColor = () => {
-    switch(role) {
+  const getRoleGradient = () => {
+    switch (role) {
       case 'super-admin': return 'from-purple-600 to-pink-600';
       case 'institution-admin': return 'from-blue-600 to-cyan-600';
       case 'faculty': return 'from-green-600 to-teal-600';
-      case 'student': return 'from-orange-600 to-yellow-600';
+      case 'student': return 'from-blue-600 to-purple-600';
       case 'placement-officer': return 'from-indigo-600 to-purple-600';
+      case 'recruiter': return 'from-rose-600 to-orange-500';
       default: return 'from-gray-600 to-gray-800';
     }
   };
 
+  const gradient = getRoleGradient();
+
   return (
-    <div className="sidebar">
-      {/* Logo & Role */}
-      <div className="p-6 border-b border-gray-200">
-        <h2 className="text-xl font-bold mb-2">SkillSage AI</h2>
-        <div className={`inline-block px-3 py-1 rounded-full text-white text-sm font-semibold bg-gradient-to-r ${getRoleColor()}`}>
+    <div className="sidebar flex flex-col">
+      {/* Logo */}
+      <div className="p-6 border-b border-gray-100">
+        <Link to="/" className="flex items-center gap-3 mb-4 group">
+          <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center shadow-md group-hover:shadow-lg transition-shadow`}>
+            <GraduationCap className="w-6 h-6 text-white" />
+          </div>
+          <span className={`text-xl font-bold bg-gradient-to-r ${gradient} bg-clip-text text-transparent`}>
+            SkillSage AI
+          </span>
+        </Link>
+        {/* Role Badge */}
+        <div className={`inline-flex items-center px-3 py-1 rounded-full text-white text-xs font-semibold bg-gradient-to-r ${gradient} shadow-sm`}>
           {getRoleName()}
         </div>
       </div>
 
       {/* Navigation */}
-      <nav className="p-4">
+      <nav className="flex-1 p-4 space-y-0.5 overflow-y-auto pb-20">
         {menuItems.map((item, index) => {
           const Icon = item.icon;
-          const isActive = location.pathname === item.path;
-          
+          const isActive = location.pathname === item.path ||
+            (item.path !== '/' && location.pathname.startsWith(item.path) && item.exactMatch !== false && item.path.split('/').length >= location.pathname.split('/').length);
+          const strictActive = location.pathname === item.path;
+
           return (
             <Link
               key={index}
               to={item.path}
-              className={`sidebar-link ${isActive ? 'active' : ''}`}
+              className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 font-medium text-sm group ${
+                strictActive
+                  ? `bg-gradient-to-r ${gradient} text-white shadow-md`
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+              }`}
             >
-              <Icon className="w-5 h-5" />
-              <span>{item.label}</span>
+              <Icon className={`w-5 h-5 flex-shrink-0 ${strictActive ? 'text-white' : 'text-gray-500 group-hover:text-gray-700'}`} />
+              <span className="truncate">{item.label}</span>
+              {strictActive && (
+                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-white opacity-70" />
+              )}
             </Link>
           );
         })}
       </nav>
 
       {/* Logout */}
-      <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200">
-        <button 
+      <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-100 bg-white">
+        <button
           onClick={() => window.location.href = '/login'}
-          className="sidebar-link w-full text-red-600 hover:bg-red-50"
+          className="flex items-center gap-3 w-full px-4 py-2.5 rounded-xl text-red-500 hover:bg-red-50 hover:text-red-600 transition-all duration-200 font-medium text-sm"
         >
-          <LogOut className="w-5 h-5" />
+          <LogOut className="w-5 h-5 flex-shrink-0" />
           <span>Logout</span>
         </button>
       </div>
