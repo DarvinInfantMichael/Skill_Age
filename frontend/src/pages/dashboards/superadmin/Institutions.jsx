@@ -1,45 +1,79 @@
-import { useState, useEffect } from 'react';
-import DashboardSidebar from '../../../components/dashboard/DashboardSidebar';
-import { 
-  LayoutDashboard, Users, Building2, CreditCard, BarChart, Settings,
-  Plus, Search, Edit, Trash2, X, Building, Mail, Phone, MapPin, AlertCircle
-} from 'lucide-react';
-import axios from 'axios';
+import { useState, useEffect } from "react";
+import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
+import {
+  LayoutDashboard,
+  Users,
+  Building2,
+  CreditCard,
+  BarChart,
+  Settings,
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  X,
+  Building,
+  Mail,
+  Phone,
+  MapPin,
+  AlertCircle,
+} from "lucide-react";
+import { institutionService } from "../../../services";
 
 export default function Institutions() {
   const [institutions, setInstitutions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState('all');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
   const [showModal, setShowModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedInstitution, setSelectedInstitution] = useState(null);
   const [formData, setFormData] = useState({
-    name: '',
-    code: '',
-    email: '',
-    phone: '',
+    name: "",
+    code: "",
+    email: "",
+    phone: "",
     address: {
-      street: '',
-      city: '',
-      state: '',
-      country: '',
-      zipCode: ''
+      street: "",
+      city: "",
+      state: "",
+      country: "",
+      zipCode: "",
     },
-    status: 'active',
-    subscriptionPlan: 'basic',
-    maxUsers: 100
+    status: "active",
+    subscriptionPlan: "basic",
+    maxUsers: 100,
   });
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const menuItems = [
-    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/super-admin' },
-    { icon: Building2, label: 'Institutions', path: '/dashboard/super-admin/institutions' },
-    { icon: Users, label: 'Users', path: '/dashboard/super-admin/users' },
-    { icon: CreditCard, label: 'Subscriptions', path: '/dashboard/super-admin/subscriptions' },
-    { icon: BarChart, label: 'Analytics', path: '/dashboard/super-admin/analytics' },
-    { icon: Settings, label: 'Settings', path: '/dashboard/super-admin/settings' }
+    {
+      icon: LayoutDashboard,
+      label: "Dashboard",
+      path: "/dashboard/super-admin",
+    },
+    {
+      icon: Building2,
+      label: "Institutions",
+      path: "/dashboard/super-admin/institutions",
+    },
+    { icon: Users, label: "Users", path: "/dashboard/super-admin/users" },
+    {
+      icon: CreditCard,
+      label: "Subscriptions",
+      path: "/dashboard/super-admin/subscriptions",
+    },
+    {
+      icon: BarChart,
+      label: "Analytics",
+      path: "/dashboard/super-admin/analytics",
+    },
+    {
+      icon: Settings,
+      label: "Settings",
+      path: "/dashboard/super-admin/settings",
+    },
   ];
 
   useEffect(() => {
@@ -49,13 +83,10 @@ export default function Institutions() {
   const fetchInstitutions = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('authToken');
-      const response = await axios.get('http://localhost:3000/api/institutions', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const response = await institutionService.getAll();
       setInstitutions(response.data.data || []);
     } catch (err) {
-      setError('Failed to fetch institutions');
+      setError("Failed to fetch institutions");
       console.error(err);
     } finally {
       setLoading(false);
@@ -65,20 +96,20 @@ export default function Institutions() {
   const handleCreate = () => {
     setSelectedInstitution(null);
     setFormData({
-      name: '',
-      code: '',
-      email: '',
-      phone: '',
+      name: "",
+      code: "",
+      email: "",
+      phone: "",
       address: {
-        street: '',
-        city: '',
-        state: '',
-        country: '',
-        zipCode: ''
+        street: "",
+        city: "",
+        state: "",
+        country: "",
+        zipCode: "",
       },
-      status: 'active',
-      subscriptionPlan: 'basic',
-      maxUsers: 100
+      status: "active",
+      subscriptionPlan: "basic",
+      maxUsers: 100,
     });
     setShowModal(true);
   };
@@ -89,17 +120,17 @@ export default function Institutions() {
       name: institution.name,
       code: institution.code,
       email: institution.email,
-      phone: institution.phone || '',
+      phone: institution.phone || "",
       address: institution.address || {
-        street: '',
-        city: '',
-        state: '',
-        country: '',
-        zipCode: ''
+        street: "",
+        city: "",
+        state: "",
+        country: "",
+        zipCode: "",
       },
       status: institution.status,
-      subscriptionPlan: institution.subscriptionPlan || 'basic',
-      maxUsers: institution.maxUsers || 100
+      subscriptionPlan: institution.subscriptionPlan || "basic",
+      maxUsers: institution.maxUsers || 100,
     });
     setShowModal(true);
   };
@@ -111,70 +142,61 @@ export default function Institutions() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     try {
-      const token = localStorage.getItem('authToken');
       if (selectedInstitution) {
         // Update
-        await axios.put(
-          `http://localhost:3000/api/institutions/${selectedInstitution._id}`,
-          formData,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        setSuccess('Institution updated successfully!');
+        await institutionService.update(selectedInstitution._id, formData);
+        setSuccess("Institution updated successfully!");
       } else {
         // Create
-        await axios.post(
-          'http://localhost:3000/api/institutions',
-          formData,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        setSuccess('Institution created successfully!');
+        await institutionService.create(formData);
+        setSuccess("Institution created successfully!");
       }
-      
+
       setShowModal(false);
       fetchInstitutions();
-      
-      setTimeout(() => setSuccess(''), 3000);
+
+      setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
-      setError(err.response?.data?.message || 'Operation failed');
+      setError(err.response?.data?.message || "Operation failed");
     }
   };
 
   const confirmDelete = async () => {
     try {
-      const token = localStorage.getItem('authToken');
-      await axios.delete(
-        `http://localhost:3000/api/institutions/${selectedInstitution._id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setSuccess('Institution deleted successfully!');
+      await institutionService.delete(selectedInstitution._id);
+      setSuccess("Institution deleted successfully!");
       setShowDeleteModal(false);
       fetchInstitutions();
-      setTimeout(() => setSuccess(''), 3000);
+      setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
-      setError(err.response?.data?.message || 'Delete failed');
+      setError(err.response?.data?.message || "Delete failed");
     }
   };
 
-  const filteredInstitutions = institutions.filter(inst => {
-    const matchesSearch = inst.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         inst.code.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = filterStatus === 'all' || inst.status === filterStatus;
+  const filteredInstitutions = institutions.filter((inst) => {
+    const matchesSearch =
+      inst.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inst.code.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus =
+      filterStatus === "all" || inst.status === filterStatus;
     return matchesSearch && matchesStatus;
   });
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="super-admin" menuItems={menuItems} />
-      
+
       <div className="dashboard-content">
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Institution Management</h1>
-          <p className="text-gray-600">Create, manage, and monitor all institutions</p>
+          <p className="text-gray-600">
+            Create, manage, and monitor all institutions
+          </p>
         </div>
 
         {/* Success/Error Messages */}
@@ -221,10 +243,7 @@ export default function Institutions() {
             </div>
 
             {/* Create Button */}
-            <button
-              onClick={handleCreate}
-              className="btn btn-primary"
-            >
+            <button onClick={handleCreate} className="btn btn-primary">
               <Plus className="w-5 h-5" />
               Add Institution
             </button>
@@ -248,45 +267,76 @@ export default function Institutions() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-gray-200">
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Institution</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Code</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Contact</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Plan</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Max Users</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Status</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Actions</th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Institution
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Code
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Contact
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Plan
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Max Users
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Status
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredInstitutions.map((inst) => (
-                    <tr key={inst._id} className="border-b border-gray-100 hover:bg-gray-50">
+                    <tr
+                      key={inst._id}
+                      className="border-b border-gray-100 hover:bg-gray-50"
+                    >
                       <td className="py-3 px-4">
                         <div className="font-medium">{inst.name}</div>
-                        <div className="text-sm text-gray-500">{inst.address?.city}, {inst.address?.state}</div>
+                        <div className="text-sm text-gray-500">
+                          {inst.address?.city}, {inst.address?.state}
+                        </div>
                       </td>
                       <td className="py-3 px-4">
-                        <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded">{inst.code}</span>
+                        <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded">
+                          {inst.code}
+                        </span>
                       </td>
                       <td className="py-3 px-4">
                         <div className="text-sm">{inst.email}</div>
-                        <div className="text-sm text-gray-500">{inst.phone}</div>
+                        <div className="text-sm text-gray-500">
+                          {inst.phone}
+                        </div>
                       </td>
                       <td className="py-3 px-4">
-                        <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                          inst.subscriptionPlan === 'premium' ? 'bg-purple-100 text-purple-700' :
-                          inst.subscriptionPlan === 'pro' ? 'bg-blue-100 text-blue-700' :
-                          'bg-gray-100 text-gray-700'
-                        }`}>
-                          {inst.subscriptionPlan || 'Basic'}
+                        <span
+                          className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                            inst.subscriptionPlan === "premium"
+                              ? "bg-purple-100 text-purple-700"
+                              : inst.subscriptionPlan === "pro"
+                                ? "bg-blue-100 text-blue-700"
+                                : "bg-gray-100 text-gray-700"
+                          }`}
+                        >
+                          {inst.subscriptionPlan || "Basic"}
                         </span>
                       </td>
                       <td className="py-3 px-4">{inst.maxUsers}</td>
                       <td className="py-3 px-4">
-                        <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                          inst.status === 'active' ? 'bg-green-100 text-green-700' :
-                          inst.status === 'inactive' ? 'bg-gray-100 text-gray-700' :
-                          'bg-red-100 text-red-700'
-                        }`}>
+                        <span
+                          className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                            inst.status === "active"
+                              ? "bg-green-100 text-green-700"
+                              : inst.status === "inactive"
+                                ? "bg-gray-100 text-gray-700"
+                                : "bg-red-100 text-red-700"
+                          }`}
+                        >
                           {inst.status}
                         </span>
                       </td>
@@ -322,7 +372,9 @@ export default function Institutions() {
             <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
               <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
                 <h2 className="text-2xl font-bold">
-                  {selectedInstitution ? 'Edit Institution' : 'Create Institution'}
+                  {selectedInstitution
+                    ? "Edit Institution"
+                    : "Create Institution"}
                 </h2>
                 <button
                   onClick={() => setShowModal(false)}
@@ -346,7 +398,9 @@ export default function Institutions() {
                         type="text"
                         className="form-input"
                         value={formData.name}
-                        onChange={(e) => setFormData({...formData, name: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({ ...formData, name: e.target.value })
+                        }
                         required
                       />
                     </div>
@@ -356,7 +410,12 @@ export default function Institutions() {
                         type="text"
                         className="form-input"
                         value={formData.code}
-                        onChange={(e) => setFormData({...formData, code: e.target.value.toUpperCase()})}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            code: e.target.value.toUpperCase(),
+                          })
+                        }
                         required
                       />
                     </div>
@@ -376,7 +435,9 @@ export default function Institutions() {
                         type="email"
                         className="form-input"
                         value={formData.email}
-                        onChange={(e) => setFormData({...formData, email: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({ ...formData, email: e.target.value })
+                        }
                         required
                       />
                     </div>
@@ -386,7 +447,9 @@ export default function Institutions() {
                         type="tel"
                         className="form-input"
                         value={formData.phone}
-                        onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({ ...formData, phone: e.target.value })
+                        }
                       />
                     </div>
                   </div>
@@ -405,10 +468,15 @@ export default function Institutions() {
                         type="text"
                         className="form-input"
                         value={formData.address.street}
-                        onChange={(e) => setFormData({
-                          ...formData,
-                          address: {...formData.address, street: e.target.value}
-                        })}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            address: {
+                              ...formData.address,
+                              street: e.target.value,
+                            },
+                          })
+                        }
                       />
                     </div>
                     <div className="grid md:grid-cols-2 gap-4">
@@ -418,10 +486,15 @@ export default function Institutions() {
                           type="text"
                           className="form-input"
                           value={formData.address.city}
-                          onChange={(e) => setFormData({
-                            ...formData,
-                            address: {...formData.address, city: e.target.value}
-                          })}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              address: {
+                                ...formData.address,
+                                city: e.target.value,
+                              },
+                            })
+                          }
                         />
                       </div>
                       <div>
@@ -430,10 +503,15 @@ export default function Institutions() {
                           type="text"
                           className="form-input"
                           value={formData.address.state}
-                          onChange={(e) => setFormData({
-                            ...formData,
-                            address: {...formData.address, state: e.target.value}
-                          })}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              address: {
+                                ...formData.address,
+                                state: e.target.value,
+                              },
+                            })
+                          }
                         />
                       </div>
                     </div>
@@ -444,10 +522,15 @@ export default function Institutions() {
                           type="text"
                           className="form-input"
                           value={formData.address.country}
-                          onChange={(e) => setFormData({
-                            ...formData,
-                            address: {...formData.address, country: e.target.value}
-                          })}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              address: {
+                                ...formData.address,
+                                country: e.target.value,
+                              },
+                            })
+                          }
                         />
                       </div>
                       <div>
@@ -456,10 +539,15 @@ export default function Institutions() {
                           type="text"
                           className="form-input"
                           value={formData.address.zipCode}
-                          onChange={(e) => setFormData({
-                            ...formData,
-                            address: {...formData.address, zipCode: e.target.value}
-                          })}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              address: {
+                                ...formData.address,
+                                zipCode: e.target.value,
+                              },
+                            })
+                          }
                         />
                       </div>
                     </div>
@@ -478,7 +566,12 @@ export default function Institutions() {
                       <select
                         className="form-input"
                         value={formData.subscriptionPlan}
-                        onChange={(e) => setFormData({...formData, subscriptionPlan: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            subscriptionPlan: e.target.value,
+                          })
+                        }
                       >
                         <option value="basic">Basic</option>
                         <option value="pro">Pro</option>
@@ -491,7 +584,12 @@ export default function Institutions() {
                         type="number"
                         className="form-input"
                         value={formData.maxUsers}
-                        onChange={(e) => setFormData({...formData, maxUsers: parseInt(e.target.value)})}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            maxUsers: parseInt(e.target.value),
+                          })
+                        }
                         min="1"
                       />
                     </div>
@@ -500,7 +598,9 @@ export default function Institutions() {
                       <select
                         className="form-input"
                         value={formData.status}
-                        onChange={(e) => setFormData({...formData, status: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({ ...formData, status: e.target.value })
+                        }
                       >
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
@@ -520,7 +620,9 @@ export default function Institutions() {
                     Cancel
                   </button>
                   <button type="submit" className="btn btn-primary">
-                    {selectedInstitution ? 'Update Institution' : 'Create Institution'}
+                    {selectedInstitution
+                      ? "Update Institution"
+                      : "Create Institution"}
                   </button>
                 </div>
               </form>
@@ -542,8 +644,9 @@ export default function Institutions() {
                 </div>
               </div>
               <p className="text-gray-700 mb-6">
-                Are you sure you want to delete <strong>{selectedInstitution?.name}</strong>? 
-                All associated users and data will be affected.
+                Are you sure you want to delete{" "}
+                <strong>{selectedInstitution?.name}</strong>? All associated
+                users and data will be affected.
               </p>
               <div className="flex gap-3 justify-end">
                 <button

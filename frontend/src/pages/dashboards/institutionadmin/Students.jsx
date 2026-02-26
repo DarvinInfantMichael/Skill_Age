@@ -1,46 +1,89 @@
-import { useState, useEffect, useContext } from 'react';
-import DashboardSidebar from '../../../components/dashboard/DashboardSidebar';
-import { 
-  LayoutDashboard, Users, UserCheck, Building2, BookOpen, BarChart, Settings,
-  Plus, Search, Edit, Trash2, X, User, Mail, Phone, AlertCircle, GraduationCap
-} from 'lucide-react';
-import axios from 'axios';
-import { AuthContext } from '../../../context/AuthContext';
+import { useState, useEffect, useContext } from "react";
+import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
+import {
+  LayoutDashboard,
+  Users,
+  UserCheck,
+  Building2,
+  BookOpen,
+  BarChart,
+  Settings,
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  X,
+  User,
+  Mail,
+  Phone,
+  AlertCircle,
+  GraduationCap,
+} from "lucide-react";
+import { userService } from "../../../services";
+import { AuthContext } from "../../../context/AuthContext";
 
 export default function InstitutionStudents() {
   const { user } = useContext(AuthContext);
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState('all');
-  const [filterDepartment, setFilterDepartment] = useState('all');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterDepartment, setFilterDepartment] = useState("all");
   const [showModal, setShowModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    password: '',
-    role: 'student',
-    phone: '',
-    status: 'active',
-    studentId: '',
-    department: '',
-    course: '',
-    semester: ''
+    firstName: "",
+    lastName: "",
+    email: "",
+    password: "",
+    role: "student",
+    phone: "",
+    status: "active",
+    studentId: "",
+    department: "",
+    course: "",
+    semester: "",
   });
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const menuItems = [
-    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/institution-admin' },
-    { icon: Users, label: 'Students', path: '/dashboard/institution-admin/students' },
-    { icon: UserCheck, label: 'Faculty', path: '/dashboard/institution-admin/faculty' },
-    { icon: Building2, label: 'Departments', path: '/dashboard/institution-admin/departments' },
-    { icon: BookOpen, label: 'Courses', path: '/dashboard/institution-admin/courses' },
-    { icon: BarChart, label: 'Analytics', path: '/dashboard/institution-admin/analytics' },
-    { icon: Settings, label: 'Settings', path: '/dashboard/institution-admin/settings' }
+    {
+      icon: LayoutDashboard,
+      label: "Dashboard",
+      path: "/dashboard/institution-admin",
+    },
+    {
+      icon: Users,
+      label: "Students",
+      path: "/dashboard/institution-admin/students",
+    },
+    {
+      icon: UserCheck,
+      label: "Faculty",
+      path: "/dashboard/institution-admin/faculty",
+    },
+    {
+      icon: Building2,
+      label: "Departments",
+      path: "/dashboard/institution-admin/departments",
+    },
+    {
+      icon: BookOpen,
+      label: "Courses",
+      path: "/dashboard/institution-admin/courses",
+    },
+    {
+      icon: BarChart,
+      label: "Analytics",
+      path: "/dashboard/institution-admin/analytics",
+    },
+    {
+      icon: Settings,
+      label: "Settings",
+      path: "/dashboard/institution-admin/settings",
+    },
   ];
 
   useEffect(() => {
@@ -50,13 +93,10 @@ export default function InstitutionStudents() {
   const fetchStudents = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('authToken');
-      const response = await axios.get('http://localhost:3000/api/users/students', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const response = await userService.getStudents();
       setStudents(response.data.data || []);
     } catch (err) {
-      setError('Failed to fetch students');
+      setError("Failed to fetch students");
       console.error(err);
     } finally {
       setLoading(false);
@@ -66,17 +106,17 @@ export default function InstitutionStudents() {
   const handleCreate = () => {
     setSelectedStudent(null);
     setFormData({
-      firstName: '',
-      lastName: '',
-      email: '',
-      password: '',
-      role: 'student',
-      phone: '',
-      status: 'active',
-      studentId: '',
-      department: '',
-      course: '',
-      semester: ''
+      firstName: "",
+      lastName: "",
+      email: "",
+      password: "",
+      role: "student",
+      phone: "",
+      status: "active",
+      studentId: "",
+      department: "",
+      course: "",
+      semester: "",
     });
     setShowModal(true);
   };
@@ -87,14 +127,14 @@ export default function InstitutionStudents() {
       firstName: student.firstName,
       lastName: student.lastName,
       email: student.email,
-      password: '',
-      role: 'student',
-      phone: student.phone || '',
+      password: "",
+      role: "student",
+      phone: student.phone || "",
       status: student.status,
-      studentId: student.studentId || '',
-      department: student.department || '',
-      course: student.course || '',
-      semester: student.semester || ''
+      studentId: student.studentId || "",
+      department: student.department || "",
+      course: student.course || "",
+      semester: student.semester || "",
     });
     setShowModal(true);
   };
@@ -106,78 +146,72 @@ export default function InstitutionStudents() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     try {
-      const token = localStorage.getItem('authToken');
       const submitData = { ...formData };
-      
+
       if (selectedStudent && !submitData.password) {
         delete submitData.password;
       }
 
       if (selectedStudent) {
-        await axios.put(
-          `http://localhost:3000/api/users/${selectedStudent._id}`,
-          submitData,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        setSuccess('Student updated successfully!');
+        await userService.update(selectedStudent._id, submitData);
+        setSuccess("Student updated successfully!");
       } else {
-        await axios.post(
-          'http://localhost:3000/api/users',
-          submitData,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        setSuccess('Student created successfully!');
+        await userService.create(submitData);
+        setSuccess("Student created successfully!");
       }
-      
+
       setShowModal(false);
       fetchStudents();
-      setTimeout(() => setSuccess(''), 3000);
+      setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
-      setError(err.response?.data?.message || 'Operation failed');
+      setError(err.response?.data?.message || "Operation failed");
     }
   };
 
   const confirmDelete = async () => {
     try {
-      const token = localStorage.getItem('authToken');
-      await axios.delete(
-        `http://localhost:3000/api/users/${selectedStudent._id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setSuccess('Student deleted successfully!');
+      await userService.delete(selectedStudent._id);
+      setSuccess("Student deleted successfully!");
       setShowDeleteModal(false);
       fetchStudents();
-      setTimeout(() => setSuccess(''), 3000);
+      setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
-      setError(err.response?.data?.message || 'Delete failed');
+      setError(err.response?.data?.message || "Delete failed");
     }
   };
 
-  const departments = [...new Set(students.map(s => s.department).filter(Boolean))];
+  const departments = [
+    ...new Set(students.map((s) => s.department).filter(Boolean)),
+  ];
 
-  const filteredStudents = students.filter(student => {
-    const matchesSearch = 
+  const filteredStudents = students.filter((student) => {
+    const matchesSearch =
       student.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (student.studentId && student.studentId.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesStatus = filterStatus === 'all' || student.status === filterStatus;
-    const matchesDepartment = filterDepartment === 'all' || student.department === filterDepartment;
+      (student.studentId &&
+        student.studentId.toLowerCase().includes(searchTerm.toLowerCase()));
+    const matchesStatus =
+      filterStatus === "all" || student.status === filterStatus;
+    const matchesDepartment =
+      filterDepartment === "all" || student.department === filterDepartment;
     return matchesSearch && matchesStatus && matchesDepartment;
   });
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="institution-admin" menuItems={menuItems} />
-      
+
       <div className="dashboard-content">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Student Management</h1>
-          <p className="text-gray-600">Manage students in {user?.institution?.name}</p>
+          <p className="text-gray-600">
+            Manage students in {user?.institution?.name}
+          </p>
         </div>
 
         {success && (
@@ -213,7 +247,9 @@ export default function InstitutionStudents() {
               </div>
               <div>
                 <p className="text-sm text-gray-600">Active</p>
-                <p className="text-2xl font-bold">{students.filter(s => s.status === 'active').length}</p>
+                <p className="text-2xl font-bold">
+                  {students.filter((s) => s.status === "active").length}
+                </p>
               </div>
             </div>
           </div>
@@ -236,8 +272,13 @@ export default function InstitutionStudents() {
               <div>
                 <p className="text-sm text-gray-600">Avg Semester</p>
                 <p className="text-2xl font-bold">
-                  {students.length > 0 
-                    ? Math.round(students.reduce((sum, s) => sum + (s.semester || 0), 0) / students.length) 
+                  {students.length > 0
+                    ? Math.round(
+                        students.reduce(
+                          (sum, s) => sum + (s.semester || 0),
+                          0,
+                        ) / students.length,
+                      )
                     : 0}
                 </p>
               </div>
@@ -266,8 +307,10 @@ export default function InstitutionStudents() {
                 onChange={(e) => setFilterDepartment(e.target.value)}
               >
                 <option value="all">All Departments</option>
-                {departments.map(dept => (
-                  <option key={dept} value={dept}>{dept}</option>
+                {departments.map((dept) => (
+                  <option key={dept} value={dept}>
+                    {dept}
+                  </option>
                 ))}
               </select>
 
@@ -306,45 +349,73 @@ export default function InstitutionStudents() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-gray-200">
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Student</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Student ID</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Department</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Course</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Semester</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Contact</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Status</th>
-                    <th className="text-left py-3 px-4 font-semibold text-gray-700">Actions</th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Student
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Student ID
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Department
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Course
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Semester
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Contact
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Status
+                    </th>
+                    <th className="text-left py-3 px-4 font-semibold text-gray-700">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredStudents.map((student) => (
-                    <tr key={student._id} className="border-b border-gray-100 hover:bg-gray-50">
+                    <tr
+                      key={student._id}
+                      className="border-b border-gray-100 hover:bg-gray-50"
+                    >
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-full flex items-center justify-center text-white font-semibold">
-                            {student.firstName[0]}{student.lastName[0]}
+                            {student.firstName[0]}
+                            {student.lastName[0]}
                           </div>
                           <div>
-                            <div className="font-medium">{student.firstName} {student.lastName}</div>
-                            <div className="text-sm text-gray-500">{student.email}</div>
+                            <div className="font-medium">
+                              {student.firstName} {student.lastName}
+                            </div>
+                            <div className="text-sm text-gray-500">
+                              {student.email}
+                            </div>
                           </div>
                         </div>
                       </td>
                       <td className="py-3 px-4">
                         <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded">
-                          {student.studentId || '-'}
+                          {student.studentId || "-"}
                         </span>
                       </td>
-                      <td className="py-3 px-4">{student.department || '-'}</td>
-                      <td className="py-3 px-4">{student.course || '-'}</td>
-                      <td className="py-3 px-4">{student.semester || '-'}</td>
+                      <td className="py-3 px-4">{student.department || "-"}</td>
+                      <td className="py-3 px-4">{student.course || "-"}</td>
+                      <td className="py-3 px-4">{student.semester || "-"}</td>
                       <td className="py-3 px-4">
-                        <div className="text-sm">{student.phone || '-'}</div>
+                        <div className="text-sm">{student.phone || "-"}</div>
                       </td>
                       <td className="py-3 px-4">
-                        <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                          student.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
-                        }`}>
+                        <span
+                          className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                            student.status === "active"
+                              ? "bg-green-100 text-green-700"
+                              : "bg-gray-100 text-gray-700"
+                          }`}
+                        >
                           {student.status}
                         </span>
                       </td>
@@ -380,9 +451,12 @@ export default function InstitutionStudents() {
             <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
               <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
                 <h2 className="text-2xl font-bold">
-                  {selectedStudent ? 'Edit Student' : 'Add Student'}
+                  {selectedStudent ? "Edit Student" : "Add Student"}
                 </h2>
-                <button onClick={() => setShowModal(false)} className="p-2 hover:bg-gray-100 rounded-lg">
+                <button
+                  onClick={() => setShowModal(false)}
+                  className="p-2 hover:bg-gray-100 rounded-lg"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -400,7 +474,12 @@ export default function InstitutionStudents() {
                         type="text"
                         className="form-input"
                         value={formData.firstName}
-                        onChange={(e) => setFormData({...formData, firstName: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            firstName: e.target.value,
+                          })
+                        }
                         required
                       />
                     </div>
@@ -410,7 +489,9 @@ export default function InstitutionStudents() {
                         type="text"
                         className="form-input"
                         value={formData.lastName}
-                        onChange={(e) => setFormData({...formData, lastName: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({ ...formData, lastName: e.target.value })
+                        }
                         required
                       />
                     </div>
@@ -420,20 +501,28 @@ export default function InstitutionStudents() {
                         type="email"
                         className="form-input"
                         value={formData.email}
-                        onChange={(e) => setFormData({...formData, email: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({ ...formData, email: e.target.value })
+                        }
                         required
                       />
                     </div>
                     <div>
                       <label className="form-label">
-                        Password {!selectedStudent && '*'}
-                        {selectedStudent && <span className="text-sm text-gray-500">(leave blank to keep)</span>}
+                        Password {!selectedStudent && "*"}
+                        {selectedStudent && (
+                          <span className="text-sm text-gray-500">
+                            (leave blank to keep)
+                          </span>
+                        )}
                       </label>
                       <input
                         type="password"
                         className="form-input"
                         value={formData.password}
-                        onChange={(e) => setFormData({...formData, password: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({ ...formData, password: e.target.value })
+                        }
                         required={!selectedStudent}
                       />
                     </div>
@@ -443,7 +532,9 @@ export default function InstitutionStudents() {
                         type="tel"
                         className="form-input"
                         value={formData.phone}
-                        onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({ ...formData, phone: e.target.value })
+                        }
                       />
                     </div>
                     <div>
@@ -451,7 +542,9 @@ export default function InstitutionStudents() {
                       <select
                         className="form-input"
                         value={formData.status}
-                        onChange={(e) => setFormData({...formData, status: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({ ...formData, status: e.target.value })
+                        }
                       >
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
@@ -472,7 +565,12 @@ export default function InstitutionStudents() {
                         type="text"
                         className="form-input"
                         value={formData.studentId}
-                        onChange={(e) => setFormData({...formData, studentId: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            studentId: e.target.value,
+                          })
+                        }
                       />
                     </div>
                     <div>
@@ -481,7 +579,12 @@ export default function InstitutionStudents() {
                         type="text"
                         className="form-input"
                         value={formData.department}
-                        onChange={(e) => setFormData({...formData, department: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            department: e.target.value,
+                          })
+                        }
                       />
                     </div>
                     <div>
@@ -491,7 +594,9 @@ export default function InstitutionStudents() {
                         className="form-input"
                         placeholder="e.g., B.Tech, B.Sc"
                         value={formData.course}
-                        onChange={(e) => setFormData({...formData, course: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({ ...formData, course: e.target.value })
+                        }
                       />
                     </div>
                     <div>
@@ -502,18 +607,24 @@ export default function InstitutionStudents() {
                         min="1"
                         max="12"
                         value={formData.semester}
-                        onChange={(e) => setFormData({...formData, semester: e.target.value})}
+                        onChange={(e) =>
+                          setFormData({ ...formData, semester: e.target.value })
+                        }
                       />
                     </div>
                   </div>
                 </div>
 
                 <div className="flex gap-3 justify-end pt-4 border-t border-gray-200">
-                  <button type="button" onClick={() => setShowModal(false)} className="btn btn-secondary">
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(false)}
+                    className="btn btn-secondary"
+                  >
                     Cancel
                   </button>
                   <button type="submit" className="btn btn-primary">
-                    {selectedStudent ? 'Update Student' : 'Add Student'}
+                    {selectedStudent ? "Update Student" : "Add Student"}
                   </button>
                 </div>
               </form>
@@ -535,13 +646,23 @@ export default function InstitutionStudents() {
                 </div>
               </div>
               <p className="text-gray-700 mb-6">
-                Are you sure you want to delete <strong>{selectedStudent?.firstName} {selectedStudent?.lastName}</strong>?
+                Are you sure you want to delete{" "}
+                <strong>
+                  {selectedStudent?.firstName} {selectedStudent?.lastName}
+                </strong>
+                ?
               </p>
               <div className="flex gap-3 justify-end">
-                <button onClick={() => setShowDeleteModal(false)} className="btn btn-secondary">
+                <button
+                  onClick={() => setShowDeleteModal(false)}
+                  className="btn btn-secondary"
+                >
                   Cancel
                 </button>
-                <button onClick={confirmDelete} className="btn bg-red-600 hover:bg-red-700 text-white">
+                <button
+                  onClick={confirmDelete}
+                  className="btn bg-red-600 hover:bg-red-700 text-white"
+                >
                   Delete Student
                 </button>
               </div>
