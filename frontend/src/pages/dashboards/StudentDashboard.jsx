@@ -1,31 +1,82 @@
-import { useState, useEffect, useContext } from 'react';
-import DashboardSidebar from '../../components/dashboard/DashboardSidebar';
-import StatCard from '../../components/dashboard/StatCard';
-import { 
-  LayoutDashboard, BookOpen, Award, Briefcase, MessageSquare, Settings,
-  TrendingUp, Target, FileText, Star, Calendar, Clock, CheckCircle, AlertCircle, Map
-} from 'lucide-react';
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar } from 'recharts';
-import { AuthContext } from '../../context/AuthContext';
-import { academicService, skillService, placementService, assignmentService } from '../../services';
+import { useState, useEffect, useContext } from "react";
+import DashboardSidebar from "../../components/dashboard/DashboardSidebar";
+import StatCard from "../../components/dashboard/StatCard";
+import {
+  LayoutDashboard,
+  BookOpen,
+  Award,
+  Briefcase,
+  MessageSquare,
+  Settings,
+  TrendingUp,
+  Target,
+  FileText,
+  Star,
+  Calendar,
+  Clock,
+  CheckCircle,
+  AlertCircle,
+  Map,
+} from "lucide-react";
+import {
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Radar,
+} from "recharts";
+import { AuthContext } from "../../context/AuthContext";
+import {
+  academicService,
+  skillService,
+  assignmentService,
+  placementDriveService,
+  profileService,
+} from "../../services";
 
 export default function StudentDashboard() {
   const { user } = useContext(AuthContext);
   const [academicData, setAcademicData] = useState([]);
   const [skillsData, setSkillsData] = useState([]);
-  const [placements, setPlacements] = useState([]);
+  const [placementDrives, setPlacementDrives] = useState([]);
   const [assignments, setAssignments] = useState([]);
+  const [readiness, setReadiness] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const menuItems = [
-    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/student' },
-    { icon: BookOpen, label: 'Academics', path: '/dashboard/student/academics' },
-    { icon: Award, label: 'Skills & Projects', path: '/dashboard/student/skills' },
-    { icon: FileText, label: 'Resume', path: '/dashboard/student/resume' },
-    { icon: Briefcase, label: 'Placements', path: '/dashboard/student/placements' },
-    { icon: Map, label: 'Roadmaps', path: '/dashboard/student/roadmaps' },
-    { icon: MessageSquare, label: 'AI Assistant', path: '/dashboard/student/assistant' },
-    { icon: Settings, label: 'Settings', path: '/dashboard/student/settings' }
+    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard/student" },
+    {
+      icon: BookOpen,
+      label: "Academics",
+      path: "/dashboard/student/academics",
+    },
+    {
+      icon: Award,
+      label: "Skills & Projects",
+      path: "/dashboard/student/skills",
+    },
+    { icon: FileText, label: "Resume", path: "/dashboard/student/resume" },
+    {
+      icon: Briefcase,
+      label: "Placements",
+      path: "/dashboard/student/placements",
+    },
+    { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
+    {
+      icon: MessageSquare,
+      label: "AI Assistant",
+      path: "/dashboard/student/assistant",
+    },
+    { icon: Settings, label: "Settings", path: "/dashboard/student/settings" },
   ];
 
   useEffect(() => {
@@ -35,70 +86,124 @@ export default function StudentDashboard() {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const [acadRes, skillRes, placementRes, assignRes] = await Promise.all([
-        academicService.getAll().catch(() => ({ data: { data: [] } })),
-        skillService.getAll().catch(() => ({ data: { data: [] } })),
-        placementService.getAll().catch(() => ({ data: { data: [] } })),
-        assignmentService.getAll().catch(() => ({ data: { data: [] } }))
-      ]);
+      const [acadRes, skillRes, drivesRes, assignRes, readinessRes] =
+        await Promise.all([
+          academicService.getAll().catch(() => ({ data: { data: [] } })),
+          skillService.getAll().catch(() => ({ data: { data: [] } })),
+          placementDriveService
+            .getDrives()
+            .catch(() => ({ data: { data: [] } })),
+          assignmentService.getAll().catch(() => ({ data: { data: [] } })),
+          profileService
+            .getReadinessScore()
+            .catch(() => ({ data: { data: null } })),
+        ]);
 
       setAcademicData(acadRes.data.data || []);
       setSkillsData(skillRes.data.data || []);
-      setPlacements(placementRes.data.data || []);
+      setPlacementDrives(drivesRes.data.data || []);
       setAssignments(assignRes.data.data || []);
+      setReadiness(readinessRes.data.data || null);
     } catch (err) {
-      console.error('Dashboard load error:', err);
+      console.error("Dashboard load error:", err);
     } finally {
       setLoading(false);
     }
   };
 
   // Prepare chart data
-  const chartAcademicData = academicData.map(r => ({
+  const chartAcademicData = academicData.map((r) => ({
     semester: `Sem ${r.semester}`,
-    cgpa: r.cgpa
+    cgpa: r.cgpa,
   }));
 
   const chartSkillsData = skillsData
-    .filter(s => s.category !== 'soft')
+    .filter((s) => s.category !== "soft")
     .slice(0, 6)
-    .map(s => ({
+    .map((s) => ({
       skill: s.name,
-      score: s.proficiency
+      score: s.proficiency,
     }));
 
-  const softSkills = skillsData.filter(s => s.category === 'soft');
-  const technicalSkills = skillsData.filter(s => s.category !== 'soft');
+  const softSkills = skillsData.filter((s) => s.category === "soft");
+  const technicalSkills = skillsData.filter((s) => s.category !== "soft");
 
-  const radarData = [
-    { subject: 'Technical', A: technicalSkills.length > 0 ? Math.round(technicalSkills.reduce((a, b) => a + b.proficiency, 0) / technicalSkills.length) : 0 },
-    { subject: 'Soft Skills', A: softSkills.length > 0 ? Math.round(softSkills.reduce((a, b) => a + b.proficiency, 0) / softSkills.length) : 0 },
-    { subject: 'Projects', A: 85 },
-    { subject: 'Certifications', A: 70 },
-    { subject: 'Experience', A: 65 }
-  ];
+  const radarData = readiness
+    ? [
+        { subject: "Academic", A: readiness.academicScore || 0 },
+        { subject: "Technical", A: readiness.technicalScore || 0 },
+        { subject: "Experience", A: readiness.experienceScore || 0 },
+        { subject: "Extra-curr", A: readiness.extracurricularScore || 0 },
+      ]
+    : [
+        {
+          subject: "Technical",
+          A:
+            technicalSkills.length > 0
+              ? Math.round(
+                  technicalSkills.reduce((a, b) => a + b.proficiency, 0) /
+                    technicalSkills.length,
+                )
+              : 0,
+        },
+        {
+          subject: "Soft Skills",
+          A:
+            softSkills.length > 0
+              ? Math.round(
+                  softSkills.reduce((a, b) => a + b.proficiency, 0) /
+                    softSkills.length,
+                )
+              : 0,
+        },
+        { subject: "Projects", A: 0 },
+        { subject: "Certifications", A: 0 },
+        { subject: "Experience", A: 0 },
+      ];
 
-  const latestCgpa = academicData.length > 0 ? academicData[academicData.length - 1].cgpa : '-';
+  const latestCgpa =
+    academicData.length > 0 ? academicData[academicData.length - 1].cgpa : "-";
   const totalSkills = skillsData.length;
-  const openPlacements = placements.filter(p => p.status === 'open' || p.status === 'upcoming').length;
-  const pendingAssignments = assignments.filter(a => a.status === 'active').length;
+  const openPlacements = placementDrives.filter((drive) => {
+    const deadline = new Date(drive.applicationDeadline);
+    return drive.status === "Active" && deadline >= new Date();
+  }).length;
+  const pendingAssignments = assignments.filter(
+    (a) => a.status === "active",
+  ).length;
 
   // AI recommendations (static for prototype)
   const recommendations = [
-    { title: 'Improve Data Structures Skills', text: 'Based on your recent performance, we recommend focusing on advanced tree algorithms.', color: 'blue' },
-    { title: 'Add Cloud Certifications', text: 'Companies in your target list prefer candidates with AWS or Azure certifications.', color: 'green' },
-    { title: 'Update Resume Projects Section', text: 'Add your recent hackathon project to increase your resume score by 8 points.', color: 'purple' }
+    {
+      title: "Improve Data Structures Skills",
+      text: "Based on your recent performance, we recommend focusing on advanced tree algorithms.",
+      color: "blue",
+    },
+    {
+      title: "Add Cloud Certifications",
+      text: "Companies in your target list prefer candidates with AWS or Azure certifications.",
+      color: "green",
+    },
+    {
+      title: "Update Resume Projects Section",
+      text: "Add your recent hackathon project to increase your resume score by 8 points.",
+      color: "purple",
+    },
   ];
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="student" menuItems={menuItems} />
-      
+
       <div className="dashboard-content">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Welcome back, {user?.firstName || 'Student'}! 👋</h1>
-          <p className="text-gray-600">Here's your academic and placement overview</p>
+          <h1 className="text-3xl font-bold mb-2">
+            Welcome back, {user?.firstName || "Student"}! 👋
+          </h1>
+          <p className="text-gray-600">
+            Here's your academic and placement overview
+          </p>
         </div>
 
         {loading ? (
@@ -115,7 +220,14 @@ export default function StudentDashboard() {
                 value={latestCgpa}
                 icon={TrendingUp}
                 color="blue"
-                trend={academicData.length >= 2 ? { positive: true, value: `+${(academicData[academicData.length-1].cgpa - academicData[academicData.length-2].cgpa).toFixed(1)} from last sem` } : null}
+                trend={
+                  academicData.length >= 2
+                    ? {
+                        positive: true,
+                        value: `+${(academicData[academicData.length - 1].cgpa - academicData[academicData.length - 2].cgpa).toFixed(1)} from last sem`,
+                      }
+                    : null
+                }
               />
               <StatCard
                 title="Skills Tracked"
@@ -151,7 +263,13 @@ export default function StudentDashboard() {
                       <XAxis dataKey="semester" stroke="#888" />
                       <YAxis domain={[0, 10]} stroke="#888" />
                       <Tooltip />
-                      <Line type="monotone" dataKey="cgpa" stroke="#3b82f6" strokeWidth={3} dot={{ fill: '#3b82f6', r: 6 }} />
+                      <Line
+                        type="monotone"
+                        dataKey="cgpa"
+                        stroke="#3b82f6"
+                        strokeWidth={3}
+                        dot={{ fill: "#3b82f6", r: 6 }}
+                      />
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
@@ -164,34 +282,65 @@ export default function StudentDashboard() {
 
               {/* Recent Placements */}
               <div className="card">
-                <h3 className="text-xl font-bold mb-4">Placement Opportunities</h3>
+                <h3 className="text-xl font-bold mb-4">
+                  Placement Opportunities
+                </h3>
                 <div className="space-y-3">
-                  {placements.slice(0, 3).map((p, index) => (
-                    <div key={p._id || index} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
-                      <div className={`w-2 h-2 rounded-full mt-2 ${
-                        p.status === 'open' ? 'bg-green-500' :
-                        p.status === 'shortlisted' ? 'bg-blue-500' :
-                        p.status === 'selected' ? 'bg-purple-500' : 'bg-yellow-500'
-                      }`}></div>
+                  {placementDrives.slice(0, 3).map((p, index) => (
+                    <div
+                      key={p._id || index}
+                      className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                    >
+                      <div
+                        className={`w-2 h-2 rounded-full mt-2 ${
+                          p.hasApplied
+                            ? "bg-blue-500"
+                            : p.status === "Active"
+                              ? "bg-green-500"
+                              : "bg-yellow-500"
+                        }`}
+                      ></div>
                       <div className="flex-1">
-                        <h4 className="font-semibold text-sm">{p.company} - {p.role}</h4>
+                        <h4 className="font-semibold text-sm">
+                          {p.companyName} - {p.jobTitle}
+                        </h4>
                         <div className="flex items-center gap-1 text-xs text-gray-600 mt-1">
-                          <span className={`px-2 py-0.5 rounded-full text-xs ${
-                            p.status === 'open' ? 'bg-green-100 text-green-700' :
-                            p.status === 'shortlisted' ? 'bg-blue-100 text-blue-700' :
-                            p.status === 'selected' ? 'bg-purple-100 text-purple-700' :
-                            'bg-yellow-100 text-yellow-700'
-                          }`}>{p.status}</span>
-                          {p.salary && <span className="ml-1">• {p.salary}</span>}
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-xs ${
+                              p.hasApplied
+                                ? "bg-blue-100 text-blue-700"
+                                : p.status === "Active"
+                                  ? "bg-green-100 text-green-700"
+                                  : "bg-yellow-100 text-yellow-700"
+                            }`}
+                          >
+                            {p.hasApplied
+                              ? p.applicationStatus || "Applied"
+                              : p.status}
+                          </span>
+                          {p.salary?.currency && (
+                            <span className="ml-1">
+                              • {p.salary.currency}{" "}
+                              {p.salary.min?.toLocaleString?.() || "-"}-
+                              {p.salary.max?.toLocaleString?.() || "-"}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
                   ))}
-                  {placements.length === 0 && (
-                    <p className="text-gray-500 text-sm text-center py-4">No placements available yet</p>
+                  {placementDrives.length === 0 && (
+                    <p className="text-gray-500 text-sm text-center py-4">
+                      No placements available yet
+                    </p>
                   )}
                 </div>
-                <button onClick={() => window.location.href = '/dashboard/student/placements'} className="btn btn-secondary w-full mt-4 justify-center text-sm">
+                <button
+                  onClick={() =>
+                    (window.location.href = "/dashboard/student/placements")
+                  }
+                  className="btn btn-secondary w-full mt-4 justify-center text-sm"
+                >
                   View All Placements
                 </button>
               </div>
@@ -209,7 +358,11 @@ export default function StudentDashboard() {
                       <XAxis dataKey="skill" stroke="#888" />
                       <YAxis domain={[0, 100]} stroke="#888" />
                       <Tooltip />
-                      <Bar dataKey="score" fill="#8b5cf6" radius={[8, 8, 0, 0]} />
+                      <Bar
+                        dataKey="score"
+                        fill="#8b5cf6"
+                        radius={[8, 8, 0, 0]}
+                      />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
@@ -228,12 +381,25 @@ export default function StudentDashboard() {
                     <PolarGrid stroke="#e5e7eb" />
                     <PolarAngleAxis dataKey="subject" stroke="#888" />
                     <PolarRadiusAxis domain={[0, 100]} stroke="#888" />
-                    <Radar name="Score" dataKey="A" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.6} />
+                    <Radar
+                      name="Score"
+                      dataKey="A"
+                      stroke="#f59e0b"
+                      fill="#f59e0b"
+                      fillOpacity={0.6}
+                    />
                   </RadarChart>
                 </ResponsiveContainer>
                 <div className="mt-4 text-center">
                   <div className="text-3xl font-bold text-orange-600">
-                    {radarData.length > 0 ? Math.round(radarData.reduce((a, b) => a + b.A, 0) / radarData.length) : 0}%
+                    {readiness?.overallScore ??
+                      (radarData.length > 0
+                        ? Math.round(
+                            radarData.reduce((a, b) => a + b.A, 0) /
+                              radarData.length,
+                          )
+                        : 0)}
+                    %
                   </div>
                   <p className="text-sm text-gray-600">Overall Readiness</p>
                 </div>
@@ -250,9 +416,16 @@ export default function StudentDashboard() {
               </div>
               <div className="space-y-3">
                 {recommendations.map((rec, index) => (
-                  <div key={index} className={`p-4 bg-${rec.color}-50 border-l-4 border-${rec.color}-600 rounded`}>
-                    <h4 className={`font-semibold text-${rec.color}-900 mb-1`}>{rec.title}</h4>
-                    <p className={`text-sm text-${rec.color}-800`}>{rec.text}</p>
+                  <div
+                    key={index}
+                    className={`p-4 bg-${rec.color}-50 border-l-4 border-${rec.color}-600 rounded`}
+                  >
+                    <h4 className={`font-semibold text-${rec.color}-900 mb-1`}>
+                      {rec.title}
+                    </h4>
+                    <p className={`text-sm text-${rec.color}-800`}>
+                      {rec.text}
+                    </p>
                   </div>
                 ))}
               </div>

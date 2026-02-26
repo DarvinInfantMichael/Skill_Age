@@ -1,215 +1,269 @@
-import DashboardSidebar from '../../components/dashboard/DashboardSidebar';
-import StatCard from '../../components/dashboard/StatCard';
-import { 
-  LayoutDashboard, Users, Briefcase, Building2, FileText, Settings,
-  TrendingUp, UserCheck, Award, Calendar
-} from 'lucide-react';
-import { BarChart as RechartsBarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useState, useEffect } from "react";
+import DashboardSidebar from "../../components/dashboard/DashboardSidebar";
+import StatCard from "../../components/dashboard/StatCard";
+import {
+  LayoutDashboard,
+  Users,
+  Briefcase,
+  Building2,
+  FileText,
+  Settings,
+  TrendingUp,
+  UserCheck,
+  Calendar,
+} from "lucide-react";
+import {
+  BarChart as RechartsBarChart,
+  Bar,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+import { placementDriveService, userService } from "../../services";
+import { useNavigate } from "react-router-dom";
 
 export default function PlacementOfficerDashboard() {
+  const navigate = useNavigate();
+  const [drives, setDrives] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   const menuItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/placement-officer' },
     { icon: Users, label: 'Students', path: '/dashboard/placement-officer/students' },
     { icon: Briefcase, label: 'Placement Drives', path: '/dashboard/placement-officer/drives' },
     { icon: Building2, label: 'Companies', path: '/dashboard/placement-officer/companies' },
     { icon: FileText, label: 'Resumes', path: '/dashboard/placement-officer/resumes' },
-    { icon: Settings, label: 'Settings', path: '/dashboard/placement-officer/settings' }
+    { icon: Settings, label: 'Settings', path: '/dashboard/placement-officer/settings' },
   ];
 
-  const placementTrend = [
-    { month: 'Aug', placed: 12 },
-    { month: 'Sep', placed: 28 },
-    { month: 'Oct', placed: 45 },
-    { month: 'Nov', placed: 67 },
-    { month: 'Dec', placed: 89 },
-    { month: 'Jan', placed: 112 }
-  ];
+  useEffect(() => {
+    fetchData();
+  }, []);
 
-  const departmentPlacement = [
-    { dept: 'CS', rate: 95 },
-    { dept: 'IT', rate: 92 },
-    { dept: 'ECE', rate: 85 },
-    { dept: 'Mech', rate: 78 },
-    { dept: 'Civil', rate: 72 }
-  ];
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const [drivesRes, studentsRes] = await Promise.all([
+        placementDriveService.getInstitutionDrives().catch(() => ({ data: { data: [] } })),
+        userService.getStudents().catch(() => ({ data: { data: [] } })),
+      ]);
+      setDrives(drivesRes.data.data || []);
+      setStudents(studentsRes.data.data || []);
+    } catch (err) {
+      console.error('Error fetching placement data:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const upcomingDrives = [
-    { company: 'Google', date: 'Jan 25, 2026', positions: 15, status: 'Scheduled' },
-    { company: 'Microsoft', date: 'Jan 28, 2026', positions: 20, status: 'Scheduled' },
-    { company: 'Amazon', date: 'Feb 2, 2026', positions: 25, status: 'Confirmed' },
-    { company: 'Meta', date: 'Feb 5, 2026', positions: 10, status: 'Pending' }
-  ];
+  // Compute stats from real data
+  const activeDrives = drives.filter(d => d.status === 'Active').length;
+  const totalApplications = drives.reduce((sum, d) => sum + (d.stats?.totalApplications || 0), 0);
+  const totalSelected = drives.reduce((sum, d) => sum + (d.stats?.selected || 0), 0);
+  const placementRate = students.length > 0 ? Math.round((totalSelected / students.length) * 100) : 0;
 
-  const eligibleStudents = [
-    { name: 'Alex Johnson', dept: 'CS', cgpa: 9.1, resume: 87, readiness: 92 },
-    { name: 'Michael Brown', dept: 'IT', cgpa: 9.3, resume: 90, readiness: 95 },
-    { name: 'Sarah Williams', dept: 'ECE', cgpa: 8.8, resume: 85, readiness: 88 },
-    { name: 'Emily Davis', dept: 'CS', cgpa: 8.5, resume: 82, readiness: 85 }
-  ];
+  // Monthly application trend from real drive data
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const trendMap = {};
+  drives.forEach(drive => {
+    const d = new Date(drive.driveDate || drive.createdAt);
+    const key = monthNames[d.getMonth()];
+    trendMap[key] = (trendMap[key] || 0) + (drive.stats?.totalApplications || 0);
+  });
+  const placementTrend = Object.entries(trendMap).map(([month, applications]) => ({ month, applications }));
+
+  // Department-wise breakdown from students
+  const deptMap = {};
+  students.forEach(s => {
+    if (s.department) {
+      const dept = s.department.length > 12 ? s.department.substring(0, 12) + '...' : s.department;
+      deptMap[dept] = (deptMap[dept] || 0) + 1;
+    }
+  });
+  const departmentData = Object.entries(deptMap).map(([dept, count]) => ({ dept, students: count }));
+
+  // Active drives for table
+  const activeDriveList = drives
+    .filter(d => d.status === 'Active' || d.status === 'Upcoming')
+    .sort((a, b) => new Date(a.applicationDeadline) - new Date(b.applicationDeadline))
+    .slice(0, 8);
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="placement-officer" menuItems={menuItems} />
-      
+
       <div className="dashboard-content">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Placement Management</h1>
           <p className="text-gray-600">Track and manage student placements</p>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <StatCard
-            title="Students Placed"
-            value="112"
-            icon={UserCheck}
-            color="green"
-            trend={{ positive: true, value: '+23 this month' }}
-          />
-          <StatCard
-            title="Placement Rate"
-            value="87%"
-            icon={TrendingUp}
-            color="blue"
-            trend={{ positive: true, value: '+5% vs target' }}
-          />
-          <StatCard
-            title="Active Companies"
-            value="45"
-            icon={Building2}
-            color="purple"
-          />
-          <StatCard
-            title="Upcoming Drives"
-            value="8"
-            icon={Calendar}
-            color="orange"
-          />
-        </div>
+        {loading ? (
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <p className="mt-4 text-gray-600">Loading dashboard...</p>
+          </div>
+        ) : (
+          <>
+            {/* Stats Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              <StatCard title="Total Students" value={students.length} icon={UserCheck} color="green" />
+              <StatCard title="Placement Rate" value={`${placementRate}%`} icon={TrendingUp} color="blue" />
+              <StatCard title="Active Drives" value={activeDrives} icon={Building2} color="purple" />
+              <StatCard title="Total Applications" value={totalApplications} icon={Calendar} color="orange" />
+            </div>
 
-        {/* Charts */}
-        <div className="grid lg:grid-cols-2 gap-6 mb-8">
-          <div className="card">
-            <h3 className="text-xl font-bold mb-6">Placement Trend (2025-26)</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={placementTrend}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="month" stroke="#888" />
-                <YAxis stroke="#888" />
-                <Tooltip />
-                <Line type="monotone" dataKey="placed" stroke="#10b981" strokeWidth={3} dot={{ fill: '#10b981', r: 6 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+            {/* Charts */}
+            <div className="grid lg:grid-cols-2 gap-6 mb-8">
+              <div className="card">
+                <h3 className="text-xl font-bold mb-6">Applications per Drive (by Month)</h3>
+                {placementTrend.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={placementTrend}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                      <XAxis dataKey="month" stroke="#888" />
+                      <YAxis stroke="#888" />
+                      <Tooltip />
+                      <Line type="monotone" dataKey="applications" stroke="#10b981" strokeWidth={3} dot={{ fill: '#10b981', r: 6 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="text-center py-12 text-gray-500">No drive data yet</div>
+                )}
+              </div>
 
-          <div className="card">
-            <h3 className="text-xl font-bold mb-6">Department-wise Placement Rate</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <RechartsBarChart data={departmentPlacement}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="dept" stroke="#888" />
-                <YAxis domain={[0, 100]} stroke="#888" />
-                <Tooltip />
-                <Bar dataKey="rate" fill="#6366f1" radius={[8, 8, 0, 0]} />
-              </RechartsBarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+              <div className="card">
+                <h3 className="text-xl font-bold mb-6">Students by Department</h3>
+                {departmentData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <RechartsBarChart data={departmentData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                      <XAxis dataKey="dept" stroke="#888" />
+                      <YAxis stroke="#888" />
+                      <Tooltip />
+                      <Bar dataKey="students" fill="#6366f1" radius={[8, 8, 0, 0]} />
+                    </RechartsBarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="text-center py-12 text-gray-500">No department data yet</div>
+                )}
+              </div>
+            </div>
 
-        {/* Upcoming Drives */}
-        <div className="card mb-8">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-bold">Upcoming Placement Drives</h3>
-            <button className="btn btn-primary">Schedule New Drive</button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Company</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Date</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Positions</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Status</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {upcomingDrives.map((drive, index) => (
-                  <tr key={index} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="py-3 px-4 font-medium">{drive.company}</td>
-                    <td className="py-3 px-4">{drive.date}</td>
-                    <td className="py-3 px-4">{drive.positions}</td>
-                    <td className="py-3 px-4">
-                      <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                        drive.status === 'Confirmed' ? 'bg-green-100 text-green-700' :
-                        drive.status === 'Scheduled' ? 'bg-blue-100 text-blue-700' :
-                        'bg-yellow-100 text-yellow-700'
-                      }`}>
-                        {drive.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <button className="text-blue-600 hover:text-blue-700 font-medium text-sm">
-                        Manage
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+            {/* Active Drives Table */}
+            <div className="card mb-8">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-xl font-bold">Active Placement Drives</h3>
+                <button onClick={() => navigate('/dashboard/placement-officer/drives')} className="btn btn-primary">
+                  Manage All Drives
+                </button>
+              </div>
+              {activeDriveList.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-gray-200">
+                        <th className="text-left py-3 px-4 font-semibold text-gray-700">Company</th>
+                        <th className="text-left py-3 px-4 font-semibold text-gray-700">Role</th>
+                        <th className="text-left py-3 px-4 font-semibold text-gray-700">Deadline</th>
+                        <th className="text-left py-3 px-4 font-semibold text-gray-700">Applications</th>
+                        <th className="text-left py-3 px-4 font-semibold text-gray-700">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {activeDriveList.map((drive) => (
+                        <tr key={drive._id} className="border-b border-gray-100 hover:bg-gray-50">
+                          <td className="py-3 px-4 font-medium">{drive.companyName}</td>
+                          <td className="py-3 px-4">{drive.jobTitle}</td>
+                          <td className="py-3 px-4 text-sm">
+                            {drive.applicationDeadline
+                              ? new Date(drive.applicationDeadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+                              : '-'}
+                          </td>
+                          <td className="py-3 px-4">{drive.stats?.totalApplications || 0}</td>
+                          <td className="py-3 px-4">
+                            <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                              drive.status === 'Active' ? 'bg-green-100 text-green-700' :
+                              drive.status === 'Upcoming' ? 'bg-blue-100 text-blue-700' :
+                              'bg-yellow-100 text-yellow-700'
+                            }`}>
+                              {drive.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  No active drives.{' '}
+                  <button onClick={() => navigate('/dashboard/placement-officer/drives')} className="text-blue-600 hover:underline">
+                    Create a drive →
+                  </button>
+                </div>
+              )}
+            </div>
 
-        {/* Top Eligible Students */}
-        <div className="card">
-          <h3 className="text-xl font-bold mb-6">Top Eligible Students</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Name</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Department</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-700">CGPA</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Resume Score</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Readiness</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {eligibleStudents.map((student, index) => (
-                  <tr key={index} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="py-3 px-4 font-medium">{student.name}</td>
-                    <td className="py-3 px-4">{student.dept}</td>
-                    <td className="py-3 px-4 font-semibold">{student.cgpa}</td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1 bg-gray-200 rounded-full h-2">
-                          <div className="bg-purple-600 h-2 rounded-full" style={{ width: `${student.resume}%` }}></div>
-                        </div>
-                        <span className="text-sm font-medium">{student.resume}</span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                        student.readiness >= 90 ? 'bg-green-100 text-green-700' :
-                        student.readiness >= 80 ? 'bg-blue-100 text-blue-700' :
-                        'bg-yellow-100 text-yellow-700'
-                      }`}>
-                        {student.readiness}%
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <button className="text-blue-600 hover:text-blue-700 font-medium text-sm">
-                        View Profile
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+            {/* Students Overview */}
+            <div className="card">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-xl font-bold">Enrolled Students ({students.length})</h3>
+                <button onClick={() => navigate('/dashboard/placement-officer/students')} className="btn btn-primary">
+                  View All Students
+                </button>
+              </div>
+              {students.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-gray-200">
+                        <th className="text-left py-3 px-4 font-semibold text-gray-700">Name</th>
+                        <th className="text-left py-3 px-4 font-semibold text-gray-700">Student ID</th>
+                        <th className="text-left py-3 px-4 font-semibold text-gray-700">Department</th>
+                        <th className="text-left py-3 px-4 font-semibold text-gray-700">Semester</th>
+                        <th className="text-left py-3 px-4 font-semibold text-gray-700">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {students.slice(0, 5).map((student) => (
+                        <tr key={student._id} className="border-b border-gray-100 hover:bg-gray-50">
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-indigo-500 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                                {(student.firstName?.[0] || '') + (student.lastName?.[0] || '')}
+                              </div>
+                              <span className="font-medium">{student.firstName} {student.lastName}</span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 font-mono text-sm">{student.studentId || '-'}</td>
+                          <td className="py-3 px-4">{student.department || '-'}</td>
+                          <td className="py-3 px-4">{student.semester || '-'}</td>
+                          <td className="py-3 px-4">
+                            <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                              student.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
+                            }`}>
+                              {student.status || 'active'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-gray-500">No students enrolled yet</div>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
 }
+

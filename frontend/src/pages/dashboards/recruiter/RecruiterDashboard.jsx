@@ -1,27 +1,36 @@
-import { useState, useEffect } from 'react';
-import { Routes, Route, useNavigate } from 'react-router-dom';
-import DashboardSidebar from '../../../components/dashboard/DashboardSidebar';
-import StatCard from '../../../components/dashboard/StatCard';
-import { 
-  LayoutDashboard, Briefcase, Users, Search, 
-  Settings, TrendingUp, UserCheck
-} from 'lucide-react';
-import { recruiterService } from '../../../services/recruiterService';
+import { useState, useEffect } from "react";
+import { Routes, Route, useNavigate } from "react-router-dom";
+import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
+import StatCard from "../../../components/dashboard/StatCard";
+import {
+  LayoutDashboard,
+  Briefcase,
+  Users,
+  Search,
+  Settings,
+  TrendingUp,
+  UserCheck,
+} from "lucide-react";
+import { recruiterService } from "../../../services/recruiterService";
 
 export default function RecruiterDashboard() {
   const [stats, setStats] = useState({
     activeJobs: 0,
     totalApplicants: 0,
-    totalViews: 0
+    totalViews: 0,
   });
   const [recentJobs, setRecentJobs] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const menuItems = [
-    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/recruiter' },
-    { icon: Briefcase, label: 'My Jobs', path: '/dashboard/recruiter/jobs' },
-    { icon: Search, label: 'Talent Pool', path: '/dashboard/recruiter/talent' },
-    { icon: Settings, label: 'Settings', path: '/dashboard/recruiter/settings' }
+    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard/recruiter" },
+    { icon: Briefcase, label: "My Jobs", path: "/dashboard/recruiter/jobs" },
+    { icon: Search, label: "Talent Pool", path: "/dashboard/recruiter/talent" },
+    {
+      icon: Settings,
+      label: "Settings",
+      path: "/dashboard/recruiter/settings",
+    },
   ];
 
   useEffect(() => {
@@ -32,18 +41,21 @@ export default function RecruiterDashboard() {
     try {
       const jobsRes = await recruiterService.getMyJobs();
       const jobs = jobsRes.data.data;
-      
-      const totalApplicants = jobs.reduce((sum, job) => sum + (job.applicantCount || 0), 0);
-      
+
+      const totalApplicants = jobs.reduce(
+        (sum, job) => sum + (job.applicantCount || 0),
+        0,
+      );
+
       setStats({
-        activeJobs: jobs.filter(j => j.status === 'Active').length,
+        activeJobs: jobs.filter((j) => j.status === "Active").length,
         totalApplicants,
-        totalViews: 450 // Placeholder as we don't track views yet
+        totalViews: 0,
       });
-      
+
       setRecentJobs(jobs.slice(0, 5));
     } catch (error) {
-      console.error('Error fetching dashboard data:', error);
+      console.error("Error fetching dashboard data:", error);
     } finally {
       setLoading(false);
     }
@@ -54,7 +66,7 @@ export default function RecruiterDashboard() {
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="recruiter" menuItems={menuItems} />
-      
+
       <div className="dashboard-content">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Recruiter Dashboard</h1>
@@ -74,7 +86,7 @@ export default function RecruiterDashboard() {
             value={stats.totalApplicants}
             icon={Users}
             color="green"
-            trend={{ positive: true, value: 'View Details' }}
+            trend={{ positive: true, value: "View Details" }}
           />
           <StatCard
             title="Profile Views"
@@ -98,13 +110,17 @@ export default function RecruiterDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {recentJobs.map(job => (
+                {recentJobs.map((job) => (
                   <tr key={job._id}>
                     <td className="py-3 font-medium">{job.jobTitle}</td>
                     <td className="py-3">
-                      <span className={`px-2 py-1 rounded-full text-xs ${
-                        job.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
-                      }`}>
+                      <span
+                        className={`px-2 py-1 rounded-full text-xs ${
+                          job.status === "Active"
+                            ? "bg-green-100 text-green-700"
+                            : "bg-gray-100 text-gray-700"
+                        }`}
+                      >
                         {job.status}
                       </span>
                     </td>
@@ -115,7 +131,11 @@ export default function RecruiterDashboard() {
                   </tr>
                 ))}
                 {recentJobs.length === 0 && (
-                   <tr><td colSpan="4" className="py-4 text-center text-gray-500">No jobs posted yet</td></tr>
+                  <tr>
+                    <td colSpan="4" className="py-4 text-center text-gray-500">
+                      No jobs posted yet
+                    </td>
+                  </tr>
                 )}
               </tbody>
             </table>

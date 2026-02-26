@@ -1,29 +1,64 @@
-import DashboardSidebar from '../../../components/dashboard/DashboardSidebar';
-import { 
-  LayoutDashboard, BookOpen, Award, Briefcase, MessageSquare, Settings, FileText,
-  User, Mail, Phone, MapPin, Calendar, Lock, Bell, Eye, LogOut, Save, Map
-} from 'lucide-react';
+import { useContext } from "react";
+import { AuthContext } from "../../../context/AuthContext";
+import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
+import {
+  LayoutDashboard,
+  BookOpen,
+  Award,
+  Briefcase,
+  MessageSquare,
+  Settings,
+  FileText,
+  User,
+  Mail,
+  Phone,
+  MapPin,
+  Calendar,
+  Lock,
+  Bell,
+  Eye,
+  LogOut,
+  Save,
+  Map,
+} from "lucide-react";
 
 export default function StudentSettings() {
+  const { user } = useContext(AuthContext);
   const menuItems = [
-    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/student' },
-    { icon: BookOpen, label: 'Academics', path: '/dashboard/student/academics' },
-    { icon: Award, label: 'Skills & Projects', path: '/dashboard/student/skills' },
-    { icon: FileText, label: 'Resume', path: '/dashboard/student/resume' },
-    { icon: Briefcase, label: 'Placements', path: '/dashboard/student/placements' },
-    { icon: Map, label: 'Roadmaps', path: '/dashboard/student/roadmaps' },
-    { icon: MessageSquare, label: 'AI Assistant', path: '/dashboard/student/assistant' },
-    { icon: Settings, label: 'Settings', path: '/dashboard/student/settings' }
+    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard/student" },
+    {
+      icon: BookOpen,
+      label: "Academics",
+      path: "/dashboard/student/academics",
+    },
+    {
+      icon: Award,
+      label: "Skills & Projects",
+      path: "/dashboard/student/skills",
+    },
+    { icon: FileText, label: "Resume", path: "/dashboard/student/resume" },
+    {
+      icon: Briefcase,
+      label: "Placements",
+      path: "/dashboard/student/placements",
+    },
+    { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
+    {
+      icon: MessageSquare,
+      label: "AI Assistant",
+      path: "/dashboard/student/assistant",
+    },
+    { icon: Settings, label: "Settings", path: "/dashboard/student/settings" },
   ];
 
   const handleLogout = () => {
-    window.location.href = '/login';
+    window.location.href = "/login";
   };
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="student" menuItems={menuItems} />
-      
+
       <div className="dashboard-content">
         {/* Header */}
         <div className="mb-8">
@@ -36,11 +71,17 @@ export default function StudentSettings() {
           <h3 className="text-xl font-bold mb-6">Profile Information</h3>
           <div className="flex items-center gap-6 mb-6">
             <div className="w-24 h-24 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white text-3xl font-bold">
-              AS
+              {user
+                ? `${user.firstName?.[0] || ""}${user.lastName?.[0] || ""}`
+                : "?"}
             </div>
             <div>
-              <button className="btn btn-secondary text-sm mb-2">Upload Photo</button>
-              <p className="text-xs text-gray-600">JPG, PNG or GIF. Max size 2MB</p>
+              <button className="btn btn-secondary text-sm mb-2">
+                Upload Photo
+              </button>
+              <p className="text-xs text-gray-600">
+                JPG, PNG or GIF. Max size 2MB
+              </p>
             </div>
           </div>
 
@@ -49,7 +90,15 @@ export default function StudentSettings() {
               <label className="form-label">Full Name</label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input type="text" className="form-input pl-11" defaultValue="Alex Smith" />
+                <input
+                  type="text"
+                  className="form-input pl-11"
+                  defaultValue={
+                    user
+                      ? `${user.firstName || ""} ${user.lastName || ""}`.trim()
+                      : ""
+                  }
+                />
               </div>
             </div>
 
@@ -57,7 +106,11 @@ export default function StudentSettings() {
               <label className="form-label">Email Address</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input type="email" className="form-input pl-11" defaultValue="alex.smith@university.edu" />
+                <input
+                  type="email"
+                  className="form-input pl-11"
+                  defaultValue={user?.email || ""}
+                />
               </div>
             </div>
 
@@ -65,7 +118,11 @@ export default function StudentSettings() {
               <label className="form-label">Phone Number</label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input type="tel" className="form-input pl-11" defaultValue="+91 9876543210" />
+                <input
+                  type="tel"
+                  className="form-input pl-11"
+                  defaultValue={user?.phone || ""}
+                />
               </div>
             </div>
 
@@ -73,7 +130,11 @@ export default function StudentSettings() {
               <label className="form-label">Date of Birth</label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input type="date" className="form-input pl-11" defaultValue="2003-05-15" />
+                <input
+                  type="date"
+                  className="form-input pl-11"
+                  defaultValue={user?.dateOfBirth || ""}
+                />
               </div>
             </div>
 
@@ -81,7 +142,11 @@ export default function StudentSettings() {
               <label className="form-label">Address</label>
               <div className="relative">
                 <MapPin className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
-                <textarea className="form-input pl-11" rows="3" defaultValue="123 University Road, Bangalore, Karnataka - 560001"></textarea>
+                <textarea
+                  className="form-input pl-11"
+                  rows="3"
+                  defaultValue={user?.address || ""}
+                ></textarea>
               </div>
             </div>
           </div>
@@ -102,7 +167,11 @@ export default function StudentSettings() {
               <label className="form-label">Current Password</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input type="password" className="form-input pl-11" placeholder="Enter current password" />
+                <input
+                  type="password"
+                  className="form-input pl-11"
+                  placeholder="Enter current password"
+                />
               </div>
             </div>
 
@@ -111,7 +180,11 @@ export default function StudentSettings() {
                 <label className="form-label">New Password</label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input type="password" className="form-input pl-11" placeholder="Enter new password" />
+                  <input
+                    type="password"
+                    className="form-input pl-11"
+                    placeholder="Enter new password"
+                  />
                 </div>
               </div>
 
@@ -119,7 +192,11 @@ export default function StudentSettings() {
                 <label className="form-label">Confirm Password</label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input type="password" className="form-input pl-11" placeholder="Confirm new password" />
+                  <input
+                    type="password"
+                    className="form-input pl-11"
+                    placeholder="Confirm new password"
+                  />
                 </div>
               </div>
             </div>
@@ -139,11 +216,17 @@ export default function StudentSettings() {
                 <Bell className="w-5 h-5 text-blue-600" />
                 <div>
                   <h4 className="font-semibold">Email Notifications</h4>
-                  <p className="text-sm text-gray-600">Receive updates via email</p>
+                  <p className="text-sm text-gray-600">
+                    Receive updates via email
+                  </p>
                 </div>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" className="sr-only peer" defaultChecked />
+                <input
+                  type="checkbox"
+                  className="sr-only peer"
+                  defaultChecked
+                />
                 <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
               </label>
             </div>
@@ -153,11 +236,17 @@ export default function StudentSettings() {
                 <MessageSquare className="w-5 h-5 text-purple-600" />
                 <div>
                   <h4 className="font-semibold">Push Notifications</h4>
-                  <p className="text-sm text-gray-600">Get notified about important updates</p>
+                  <p className="text-sm text-gray-600">
+                    Get notified about important updates
+                  </p>
                 </div>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" className="sr-only peer" defaultChecked />
+                <input
+                  type="checkbox"
+                  className="sr-only peer"
+                  defaultChecked
+                />
                 <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
               </label>
             </div>
@@ -167,11 +256,17 @@ export default function StudentSettings() {
                 <Briefcase className="w-5 h-5 text-green-600" />
                 <div>
                   <h4 className="font-semibold">Placement Updates</h4>
-                  <p className="text-sm text-gray-600">New job postings and interview schedules</p>
+                  <p className="text-sm text-gray-600">
+                    New job postings and interview schedules
+                  </p>
                 </div>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" className="sr-only peer" defaultChecked />
+                <input
+                  type="checkbox"
+                  className="sr-only peer"
+                  defaultChecked
+                />
                 <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
               </label>
             </div>
@@ -187,11 +282,17 @@ export default function StudentSettings() {
                 <Eye className="w-5 h-5 text-orange-600" />
                 <div>
                   <h4 className="font-semibold">Profile Visibility</h4>
-                  <p className="text-sm text-gray-600">Make profile visible to recruiters</p>
+                  <p className="text-sm text-gray-600">
+                    Make profile visible to recruiters
+                  </p>
                 </div>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" className="sr-only peer" defaultChecked />
+                <input
+                  type="checkbox"
+                  className="sr-only peer"
+                  defaultChecked
+                />
                 <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
               </label>
             </div>
@@ -206,7 +307,10 @@ export default function StudentSettings() {
               <h4 className="font-semibold">Logout</h4>
               <p className="text-sm text-gray-600">Sign out of your account</p>
             </div>
-            <button onClick={handleLogout} className="btn bg-red-600 hover:bg-red-700 text-white">
+            <button
+              onClick={handleLogout}
+              className="btn bg-red-600 hover:bg-red-700 text-white"
+            >
               <LogOut className="w-5 h-5" />
               Logout
             </button>
