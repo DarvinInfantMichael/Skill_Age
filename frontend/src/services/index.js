@@ -225,6 +225,18 @@ export const profileService = {
     axiosInstance.get(API_ENDPOINTS.PROFILE.GET_ROADMAP_PROGRESS),
   updateRoadmapProgress: (data) =>
     axiosInstance.put(API_ENDPOINTS.PROFILE.UPDATE_ROADMAP_PROGRESS, data),
+
+  // Job applications
+  addJobApplication: (data) =>
+    axiosInstance.post(API_ENDPOINTS.PROFILE.ADD_JOB_APPLICATION, data),
+  updateJobApplication: (id, data) =>
+    axiosInstance.put(API_ENDPOINTS.PROFILE.UPDATE_JOB_APPLICATION(id), data),
+  deleteJobApplication: (id) =>
+    axiosInstance.delete(API_ENDPOINTS.PROFILE.DELETE_JOB_APPLICATION(id)),
+
+  // Placement status
+  updatePlacementStatus: (data) =>
+    axiosInstance.put(API_ENDPOINTS.PROFILE.UPDATE_PLACEMENT_STATUS, data),
 };
 
 /**
