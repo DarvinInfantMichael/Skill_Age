@@ -1,14 +1,34 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import {
-  Building2, MapPin, DollarSign, Calendar, Clock, Users, Star,
-  Briefcase, Award, CheckCircle, XCircle, ThumbsUp, ThumbsDown,
-  ArrowLeft, Send, ExternalLink, Code, BookOpen, TrendingUp,
-  MessageSquare, FileText, AlertCircle, Target, GraduationCap
-} from 'lucide-react';
-import { placementDriveService } from '../../../services';
-import ReviewFormModal from '../../../components/placement/ReviewFormModal';
-import ExperienceFormModal from '../../../components/placement/ExperienceFormModal';
+  Building2,
+  MapPin,
+  DollarSign,
+  Calendar,
+  Clock,
+  Users,
+  Star,
+  Briefcase,
+  Award,
+  CheckCircle,
+  XCircle,
+  ThumbsUp,
+  ThumbsDown,
+  ArrowLeft,
+  Send,
+  ExternalLink,
+  Code,
+  BookOpen,
+  TrendingUp,
+  MessageSquare,
+  FileText,
+  AlertCircle,
+  Target,
+  GraduationCap,
+} from "lucide-react";
+import { placementDriveService } from "../../../services";
+import ReviewFormModal from "../../../components/placement/ReviewFormModal";
+import ExperienceFormModal from "../../../components/placement/ExperienceFormModal";
 
 export default function DriveDetails() {
   const { id } = useParams();
@@ -18,17 +38,27 @@ export default function DriveDetails() {
   const [reviews, setReviews] = useState([]);
   const [experiences, setExperiences] = useState([]);
   const [userApplication, setUserApplication] = useState(null);
-  const [activeTab, setActiveTab] = useState('details');
-  
+  const [activeTab, setActiveTab] = useState("details");
+
   // Application modal
   const [showApplyModal, setShowApplyModal] = useState(false);
-  const [coverLetter, setCoverLetter] = useState('');
-  const [resumeUrl, setResumeUrl] = useState('');
+  const [coverLetter, setCoverLetter] = useState("");
+  const [resumeUrl, setResumeUrl] = useState("");
   const [applying, setApplying] = useState(false);
-  
+
   // Review/Experience modals
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [showExperienceModal, setShowExperienceModal] = useState(false);
+  const [actionError, setActionError] = useState("");
+
+  const currentUserId = (() => {
+    try {
+      const userData = JSON.parse(localStorage.getItem("userData") || "{}");
+      return userData?._id || null;
+    } catch {
+      return null;
+    }
+  })();
 
   useEffect(() => {
     fetchDriveDetails();
@@ -43,7 +73,7 @@ export default function DriveDetails() {
       setExperiences(response.data.data.experiences);
       setUserApplication(response.data.data.userApplication);
     } catch (error) {
-      console.error('Failed to fetch drive details:', error);
+      console.error("Failed to fetch drive details:", error);
     } finally {
       setLoading(false);
     }
@@ -52,12 +82,15 @@ export default function DriveDetails() {
   const handleApply = async () => {
     try {
       setApplying(true);
+      setActionError("");
       await placementDriveService.applyToDrive(id, { coverLetter, resumeUrl });
-      alert('Application submitted successfully!');
+      alert("Application submitted successfully!");
       setShowApplyModal(false);
       fetchDriveDetails();
     } catch (error) {
-      alert(error.response?.data?.message || 'Failed to apply');
+      const message = error.response?.data?.message || "Failed to apply";
+      setActionError(message);
+      alert(message);
     } finally {
       setApplying(false);
     }
@@ -65,22 +98,24 @@ export default function DriveDetails() {
 
   const handleMarkHelpful = async (type, itemId, helpful) => {
     try {
-      if (type === 'review') {
+      if (type === "review") {
         await placementDriveService.markReviewHelpful(itemId, helpful);
       } else {
         await placementDriveService.markExperienceHelpful(itemId, helpful);
       }
       fetchDriveDetails();
     } catch (error) {
-      console.error('Failed to mark helpful:', error);
+      console.error("Failed to mark helpful:", error);
     }
   };
 
   const getDaysLeft = (deadline) => {
-    const days = Math.ceil((new Date(deadline) - new Date()) / (1000 * 60 * 60 * 24));
-    if (days < 0) return 'Expired';
-    if (days === 0) return 'Today';
-    if (days === 1) return '1 day left';
+    const days = Math.ceil(
+      (new Date(deadline) - new Date()) / (1000 * 60 * 60 * 24),
+    );
+    if (days < 0) return "Expired";
+    if (days === 0) return "Today";
+    if (days === 1) return "1 day left";
     return `${days} days left`;
   };
 
@@ -101,7 +136,10 @@ export default function DriveDetails() {
         <div className="text-center">
           <Building2 className="w-16 h-16 text-gray-400 mx-auto mb-4" />
           <h2 className="text-2xl font-bold mb-2">Drive not found</h2>
-          <button onClick={() => navigate('/dashboard/student/placements')} className="btn btn-primary">
+          <button
+            onClick={() => navigate("/dashboard/student/placements")}
+            className="btn btn-primary"
+          >
             Back to Drives
           </button>
         </div>
@@ -110,17 +148,32 @@ export default function DriveDetails() {
   }
 
   const tabs = [
-    { id: 'details', label: 'Job Details', icon: FileText },
-    { id: 'reviews', label: `Reviews (${reviews.length})`, icon: Star },
-    { id: 'experiences', label: `Experiences (${experiences.length})`, icon: MessageSquare },
+    { id: "details", label: "Job Details", icon: FileText },
+    { id: "reviews", label: `Reviews (${reviews.length})`, icon: Star },
+    {
+      id: "experiences",
+      label: `Experiences (${experiences.length})`,
+      icon: MessageSquare,
+    },
   ];
+
+  const hasReviewed =
+    !!currentUserId &&
+    reviews.some(
+      (review) => String(review.student?._id) === String(currentUserId),
+    );
+  const hasSharedExperience =
+    !!currentUserId &&
+    experiences.some(
+      (experience) => String(experience.student?._id) === String(currentUserId),
+    );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 p-8">
       <div className="max-w-6xl mx-auto">
         {/* Back Button */}
         <button
-          onClick={() => navigate('/dashboard/student/placements')}
+          onClick={() => navigate("/dashboard/student/placements")}
           className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6"
         >
           <ArrowLeft className="w-5 h-5" />
@@ -137,7 +190,7 @@ export default function DriveDetails() {
               <div>
                 <h1 className="text-3xl font-bold mb-2">{drive.companyName}</h1>
                 <h2 className="text-xl text-gray-700 mb-4">{drive.jobTitle}</h2>
-                
+
                 <div className="flex flex-wrap gap-3">
                   <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">
                     {drive.jobType}
@@ -163,12 +216,14 @@ export default function DriveDetails() {
                   {drive.stats?.averageRating > 0 && (
                     <div className="flex items-center gap-2">
                       <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                      {drive.stats.averageRating.toFixed(1)} ({drive.stats.totalReviews})
+                      {drive.stats.averageRating.toFixed(1)} (
+                      {drive.stats.totalReviews})
                     </div>
                   )}
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4" />
-                    Deadline: {new Date(drive.applicationDeadline).toLocaleDateString()}
+                    Deadline:{" "}
+                    {new Date(drive.applicationDeadline).toLocaleDateString()}
                   </div>
                 </div>
               </div>
@@ -178,22 +233,38 @@ export default function DriveDetails() {
             <div className="text-right">
               {userApplication ? (
                 <div className="text-center">
-                  <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg mb-2 ${
-                    userApplication.status === 'Selected' ? 'bg-green-100 text-green-700' :
-                    userApplication.status === 'Rejected' ? 'bg-red-100 text-red-700' :
-                    userApplication.status === 'Shortlisted' ? 'bg-blue-100 text-blue-700' :
-                    'bg-yellow-100 text-yellow-700'
-                  }`}>
-                    {userApplication.status === 'Selected' && <CheckCircle className="w-5 h-5" />}
-                    {userApplication.status === 'Rejected' && <XCircle className="w-5 h-5" />}
-                    {userApplication.status === 'Shortlisted' && <Award className="w-5 h-5" />}
-                    {!['Selected', 'Rejected', 'Shortlisted'].includes(userApplication.status) && <Clock className="w-5 h-5" />}
-                    <span className="font-semibold">{userApplication.status}</span>
+                  <div
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg mb-2 ${
+                      userApplication.status === "Selected"
+                        ? "bg-green-100 text-green-700"
+                        : userApplication.status === "Rejected"
+                          ? "bg-red-100 text-red-700"
+                          : userApplication.status === "Shortlisted"
+                            ? "bg-blue-100 text-blue-700"
+                            : "bg-yellow-100 text-yellow-700"
+                    }`}
+                  >
+                    {userApplication.status === "Selected" && (
+                      <CheckCircle className="w-5 h-5" />
+                    )}
+                    {userApplication.status === "Rejected" && (
+                      <XCircle className="w-5 h-5" />
+                    )}
+                    {userApplication.status === "Shortlisted" && (
+                      <Award className="w-5 h-5" />
+                    )}
+                    {!["Selected", "Rejected", "Shortlisted"].includes(
+                      userApplication.status,
+                    ) && <Clock className="w-5 h-5" />}
+                    <span className="font-semibold">
+                      {userApplication.status}
+                    </span>
                   </div>
                   <p className="text-xs text-gray-600">
-                    Applied on {new Date(userApplication.appliedAt).toLocaleDateString()}
+                    Applied on{" "}
+                    {new Date(userApplication.appliedAt).toLocaleDateString()}
                   </p>
-                  {userApplication.status === 'Applied' && (
+                  {userApplication.status === "Applied" && (
                     <button className="text-xs text-blue-600 hover:text-blue-700 mt-2">
                       Track Application
                     </button>
@@ -205,19 +276,31 @@ export default function DriveDetails() {
                   className="btn btn-primary btn-lg"
                   disabled={new Date() > new Date(drive.applicationDeadline)}
                 >
-                  {new Date() > new Date(drive.applicationDeadline) ? 'Deadline Passed' : 'Apply Now'}
+                  {new Date() > new Date(drive.applicationDeadline)
+                    ? "Deadline Passed"
+                    : "Apply Now"}
                 </button>
               )}
-              <p className={`text-sm mt-2 ${
-                getDaysLeft(drive.applicationDeadline) === 'Today' ? 'text-red-600 font-semibold' :
-                parseInt(getDaysLeft(drive.applicationDeadline)) <= 3 ? 'text-orange-600 font-medium' :
-                'text-gray-600'
-              }`}>
+              <p
+                className={`text-sm mt-2 ${
+                  getDaysLeft(drive.applicationDeadline) === "Today"
+                    ? "text-red-600 font-semibold"
+                    : parseInt(getDaysLeft(drive.applicationDeadline)) <= 3
+                      ? "text-orange-600 font-medium"
+                      : "text-gray-600"
+                }`}
+              >
                 {getDaysLeft(drive.applicationDeadline)}
               </p>
             </div>
           </div>
         </div>
+
+        {actionError && (
+          <div className="card mb-6 bg-red-50 border-red-200 text-red-800">
+            {actionError}
+          </div>
+        )}
 
         {/* Salary & Location Card */}
         <div className="grid md:grid-cols-2 gap-6 mb-6">
@@ -230,7 +313,8 @@ export default function DriveDetails() {
                 <div>
                   <p className="text-sm text-gray-600">Salary Range</p>
                   <p className="text-xl font-bold text-gray-900">
-                    {drive.salary.currency} {drive.salary.min?.toLocaleString()} - {drive.salary.max?.toLocaleString()}
+                    {drive.salary.currency} {drive.salary.min?.toLocaleString()}{" "}
+                    - {drive.salary.max?.toLocaleString()}
                   </p>
                 </div>
               </div>
@@ -245,7 +329,9 @@ export default function DriveDetails() {
                 </div>
                 <div>
                   <p className="text-sm text-gray-600">Location</p>
-                  <p className="text-lg font-semibold text-gray-900">{drive.locations.join(', ')}</p>
+                  <p className="text-lg font-semibold text-gray-900">
+                    {drive.locations.join(", ")}
+                  </p>
                 </div>
               </div>
             </div>
@@ -254,7 +340,7 @@ export default function DriveDetails() {
 
         {/* Tabs */}
         <div className="flex gap-2 mb-6 overflow-x-auto">
-          {tabs.map(tab => {
+          {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
               <button
@@ -262,8 +348,8 @@ export default function DriveDetails() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all ${
                   activeTab === tab.id
-                    ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg'
-                    : 'bg-white text-gray-700 hover:bg-gray-50'
+                    ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg"
+                    : "bg-white text-gray-700 hover:bg-gray-50"
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -274,20 +360,38 @@ export default function DriveDetails() {
         </div>
 
         {/* Tab Content */}
-        {activeTab === 'details' && <DetailsTab drive={drive} />}
-        {activeTab === 'reviews' && (
+        {activeTab === "details" && <DetailsTab drive={drive} />}
+        {activeTab === "reviews" && (
           <ReviewsTab
             reviews={reviews}
             userApplication={userApplication}
-            onAddReview={() => setShowReviewModal(true)}
+            hasReviewed={hasReviewed}
+            onAddReview={() => {
+              if (hasReviewed) {
+                setActionError("You have already reviewed this company.");
+                return;
+              }
+              setActionError("");
+              setShowReviewModal(true);
+            }}
             onMarkHelpful={handleMarkHelpful}
           />
         )}
-        {activeTab === 'experiences' && (
+        {activeTab === "experiences" && (
           <ExperiencesTab
             experiences={experiences}
             userApplication={userApplication}
-            onAddExperience={() => setShowExperienceModal(true)}
+            hasSharedExperience={hasSharedExperience}
+            onAddExperience={() => {
+              if (hasSharedExperience) {
+                setActionError(
+                  "You have already shared an interview experience for this drive.",
+                );
+                return;
+              }
+              setActionError("");
+              setShowExperienceModal(true);
+            }}
             onMarkHelpful={handleMarkHelpful}
           />
         )}
@@ -297,11 +401,15 @@ export default function DriveDetails() {
       {showApplyModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6">
-            <h3 className="text-2xl font-bold mb-4">Apply to {drive.companyName}</h3>
-            
+            <h3 className="text-2xl font-bold mb-4">
+              Apply to {drive.companyName}
+            </h3>
+
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-2">Cover Letter</label>
+                <label className="block text-sm font-medium mb-2">
+                  Cover Letter
+                </label>
                 <textarea
                   value={coverLetter}
                   onChange={(e) => setCoverLetter(e.target.value)}
@@ -310,9 +418,11 @@ export default function DriveDetails() {
                   placeholder="Why do you want to work at this company?"
                 />
               </div>
-              
+
               <div>
-                <label className="block text-sm font-medium mb-2">Resume URL (Optional)</label>
+                <label className="block text-sm font-medium mb-2">
+                  Resume URL (Optional)
+                </label>
                 <input
                   type="url"
                   value={resumeUrl}
@@ -320,7 +430,9 @@ export default function DriveDetails() {
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   placeholder="https://drive.google.com/..."
                 />
-                <p className="text-xs text-gray-600 mt-1">Your profile data will be automatically sent</p>
+                <p className="text-xs text-gray-600 mt-1">
+                  Your profile data will be automatically sent
+                </p>
               </div>
 
               <div className="flex gap-3 pt-4">
@@ -329,7 +441,7 @@ export default function DriveDetails() {
                   disabled={applying}
                   className="btn btn-primary flex-1"
                 >
-                  {applying ? 'Submitting...' : 'Submit Application'}
+                  {applying ? "Submitting..." : "Submit Application"}
                 </button>
                 <button
                   onClick={() => setShowApplyModal(false)}
@@ -374,7 +486,9 @@ function DetailsTab({ drive }) {
       {/* Job Description */}
       <div className="card">
         <h3 className="text-xl font-bold mb-4">Job Description</h3>
-        <p className="text-gray-700 whitespace-pre-line">{drive.jobDescription}</p>
+        <p className="text-gray-700 whitespace-pre-line">
+          {drive.jobDescription}
+        </p>
       </div>
 
       {/* Eligibility */}
@@ -387,7 +501,9 @@ function DetailsTab({ drive }) {
                 <GraduationCap className="w-5 h-5 text-blue-600" />
                 <div>
                   <p className="text-sm text-gray-600">Minimum CGPA</p>
-                  <p className="font-bold text-blue-900">{drive.eligibilityCriteria.minCGPA}</p>
+                  <p className="font-bold text-blue-900">
+                    {drive.eligibilityCriteria.minCGPA}
+                  </p>
                 </div>
               </div>
             )}
@@ -396,22 +512,28 @@ function DetailsTab({ drive }) {
                 <CheckCircle className="w-5 h-5 text-green-600" />
                 <div>
                   <p className="text-sm text-gray-600">Maximum Backlogs</p>
-                  <p className="font-bold text-green-900">{drive.eligibilityCriteria.maxBacklogs}</p>
+                  <p className="font-bold text-green-900">
+                    {drive.eligibilityCriteria.maxBacklogs}
+                  </p>
                 </div>
               </div>
             )}
-            {drive.eligibilityCriteria.allowedBranches && drive.eligibilityCriteria.allowedBranches.length > 0 && (
-              <div className="col-span-2">
-                <p className="text-sm text-gray-600 mb-2">Allowed Branches</p>
-                <div className="flex flex-wrap gap-2">
-                  {drive.eligibilityCriteria.allowedBranches.map(branch => (
-                    <span key={branch} className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">
-                      {branch}
-                    </span>
-                  ))}
+            {drive.eligibilityCriteria.allowedBranches &&
+              drive.eligibilityCriteria.allowedBranches.length > 0 && (
+                <div className="col-span-2">
+                  <p className="text-sm text-gray-600 mb-2">Allowed Branches</p>
+                  <div className="flex flex-wrap gap-2">
+                    {drive.eligibilityCriteria.allowedBranches.map((branch) => (
+                      <span
+                        key={branch}
+                        className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm"
+                      >
+                        {branch}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
           </div>
         </div>
       )}
@@ -422,14 +544,23 @@ function DetailsTab({ drive }) {
           <h3 className="text-xl font-bold mb-4">Selection Process</h3>
           <div className="space-y-3">
             {drive.selectionRounds.map((round, idx) => (
-              <div key={idx} className="flex items-start gap-4 p-4 bg-gray-50 rounded-lg">
+              <div
+                key={idx}
+                className="flex items-start gap-4 p-4 bg-gray-50 rounded-lg"
+              >
                 <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
                   {idx + 1}
                 </div>
                 <div className="flex-1">
                   <h4 className="font-semibold mb-1">{round.name}</h4>
-                  {round.description && <p className="text-sm text-gray-600">{round.description}</p>}
-                  {round.duration && <p className="text-xs text-gray-500 mt-1">Duration: {round.duration}</p>}
+                  {round.description && (
+                    <p className="text-sm text-gray-600">{round.description}</p>
+                  )}
+                  {round.duration && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      Duration: {round.duration}
+                    </p>
+                  )}
                 </div>
               </div>
             ))}
@@ -456,9 +587,14 @@ function DetailsTab({ drive }) {
 }
 
 // Reviews Tab Component
-function ReviewsTab({ reviews, userApplication, onAddReview, onMarkHelpful }) {
+function ReviewsTab({
+  reviews,
+  userApplication,
+  hasReviewed,
+  onAddReview,
+  onMarkHelpful,
+}) {
   const hasApplied = !!userApplication;
-  const hasReviewed = reviews.some(r => r.student._id === userApplication?.student);
 
   return (
     <div className="space-y-6">
@@ -466,13 +602,25 @@ function ReviewsTab({ reviews, userApplication, onAddReview, onMarkHelpful }) {
         <div className="card bg-blue-50 border-blue-200">
           <div className="flex items-center justify-between">
             <div>
-              <h4 className="font-semibold text-blue-900 mb-1">Share Your Review</h4>
-              <p className="text-sm text-blue-700">Help others by sharing your experience with this company</p>
+              <h4 className="font-semibold text-blue-900 mb-1">
+                Share Your Review
+              </h4>
+              <p className="text-sm text-blue-700">
+                Help others by sharing your experience with this company
+              </p>
             </div>
             <button onClick={onAddReview} className="btn btn-primary">
               Write Review
             </button>
           </div>
+        </div>
+      )}
+
+      {hasApplied && hasReviewed && (
+        <div className="card bg-green-50 border-green-200">
+          <p className="text-sm text-green-800">
+            You have already submitted a review for this company.
+          </p>
         </div>
       )}
 
@@ -484,7 +632,7 @@ function ReviewsTab({ reviews, userApplication, onAddReview, onMarkHelpful }) {
         </div>
       ) : (
         <div className="space-y-4">
-          {reviews.map(review => (
+          {reviews.map((review) => (
             <div key={review._id} className="card">
               <div className="flex items-start justify-between mb-3">
                 <div>
@@ -495,16 +643,19 @@ function ReviewsTab({ reviews, userApplication, onAddReview, onMarkHelpful }) {
                           key={i}
                           className={`w-5 h-5 ${
                             i < review.ratings.overall
-                              ? 'fill-yellow-400 text-yellow-400'
-                              : 'text-gray-300'
+                              ? "fill-yellow-400 text-yellow-400"
+                              : "text-gray-300"
                           }`}
                         />
                       ))}
                     </div>
-                    <span className="font-bold text-lg">{review.ratings.overall.toFixed(1)}</span>
+                    <span className="font-bold text-lg">
+                      {review.ratings.overall.toFixed(1)}
+                    </span>
                   </div>
                   <p className="text-sm text-gray-600">
-                    {review.student.firstName} {review.student.lastName} • {new Date(review.createdAt).toLocaleDateString()}
+                    {review.student.firstName} {review.student.lastName} •{" "}
+                    {new Date(review.createdAt).toLocaleDateString()}
                   </p>
                 </div>
                 {review.isVerified && (
@@ -514,32 +665,38 @@ function ReviewsTab({ reviews, userApplication, onAddReview, onMarkHelpful }) {
                 )}
               </div>
 
-              {review.title && <h4 className="font-semibold mb-2">{review.title}</h4>}
-              
+              {review.title && (
+                <h4 className="font-semibold mb-2">{review.title}</h4>
+              )}
+
               {review.pros && (
                 <div className="mb-3">
-                  <p className="text-sm font-semibold text-green-700 mb-1">Pros</p>
+                  <p className="text-sm font-semibold text-green-700 mb-1">
+                    Pros
+                  </p>
                   <p className="text-sm text-gray-700">{review.pros}</p>
                 </div>
               )}
-              
+
               {review.cons && (
                 <div className="mb-3">
-                  <p className="text-sm font-semibold text-red-700 mb-1">Cons</p>
+                  <p className="text-sm font-semibold text-red-700 mb-1">
+                    Cons
+                  </p>
                   <p className="text-sm text-gray-700">{review.cons}</p>
                 </div>
               )}
 
               <div className="flex items-center gap-4 pt-3 border-t text-sm">
                 <button
-                  onClick={() => onMarkHelpful('review', review._id, true)}
+                  onClick={() => onMarkHelpful("review", review._id, true)}
                   className="flex items-center gap-1 text-gray-600 hover:text-green-600"
                 >
                   <ThumbsUp className="w-4 h-4" />
                   Helpful ({review.helpfulCount})
                 </button>
                 <button
-                  onClick={() => onMarkHelpful('review', review._id, false)}
+                  onClick={() => onMarkHelpful("review", review._id, false)}
                   className="flex items-center gap-1 text-gray-600 hover:text-red-600"
                 >
                   <ThumbsDown className="w-4 h-4" />
@@ -555,17 +712,27 @@ function ReviewsTab({ reviews, userApplication, onAddReview, onMarkHelpful }) {
 }
 
 // Experiences Tab Component
-function ExperiencesTab({ experiences, userApplication, onAddExperience, onMarkHelpful }) {
+function ExperiencesTab({
+  experiences,
+  userApplication,
+  hasSharedExperience,
+  onAddExperience,
+  onMarkHelpful,
+}) {
   const hasApplied = !!userApplication;
 
   return (
     <div className="space-y-6">
-      {hasApplied && (
+      {hasApplied && !hasSharedExperience && (
         <div className="card bg-purple-50 border-purple-200">
           <div className="flex items-center justify-between">
             <div>
-              <h4 className="font-semibold text-purple-900 mb-1">Share Interview Experience</h4>
-              <p className="text-sm text-purple-700">Help future candidates by sharing questions and tips</p>
+              <h4 className="font-semibold text-purple-900 mb-1">
+                Share Interview Experience
+              </h4>
+              <p className="text-sm text-purple-700">
+                Help future candidates by sharing questions and tips
+              </p>
             </div>
             <button onClick={onAddExperience} className="btn btn-primary">
               Add Experience
@@ -574,37 +741,56 @@ function ExperiencesTab({ experiences, userApplication, onAddExperience, onMarkH
         </div>
       )}
 
+      {hasApplied && hasSharedExperience && (
+        <div className="card bg-green-50 border-green-200">
+          <p className="text-sm text-green-800">
+            You have already shared your interview experience for this drive.
+          </p>
+        </div>
+      )}
+
       {experiences.length === 0 ? (
         <div className="card text-center py-12">
           <MessageSquare className="w-16 h-16 text-gray-400 mx-auto mb-4" />
           <h3 className="text-xl font-bold mb-2">No experiences shared yet</h3>
-          <p className="text-gray-600">Be the first to share your interview experience!</p>
+          <p className="text-gray-600">
+            Be the first to share your interview experience!
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
-          {experiences.map(exp => (
+          {experiences.map((exp) => (
             <div key={exp._id} className="card">
               <div className="flex items-start justify-between mb-4">
                 <div>
                   <h4 className="font-bold text-lg mb-1">{exp.jobRole}</h4>
                   <p className="text-sm text-gray-600">
-                    {exp.anonymous ? 'Anonymous' : `${exp.student.firstName} ${exp.student.lastName}`} • 
-                    {new Date(exp.createdAt).toLocaleDateString()} •
-                    
-                    <span className={`ml-2 font-medium ${
-                      exp.overallExperience === 'Positive' ? 'text-green-600' :
-                      exp.overallExperience === 'Negative' ? 'text-red-600' :
-                      'text-gray-600'
-                    }`}>
+                    {exp.anonymous
+                      ? "Anonymous"
+                      : `${exp.student.firstName} ${exp.student.lastName}`}{" "}
+                    •{new Date(exp.createdAt).toLocaleDateString()} •
+                    <span
+                      className={`ml-2 font-medium ${
+                        exp.overallExperience === "Positive"
+                          ? "text-green-600"
+                          : exp.overallExperience === "Negative"
+                            ? "text-red-600"
+                            : "text-gray-600"
+                      }`}
+                    >
                       {exp.overallExperience} Experience
                     </span>
                   </p>
                 </div>
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  exp.result === 'Selected' ? 'bg-green-100 text-green-700' :
-                  exp.result === 'Rejected' ? 'bg-red-100 text-red-700' :
-                  'bg-yellow-100 text-yellow-700'
-                }`}>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-medium ${
+                    exp.result === "Selected"
+                      ? "bg-green-100 text-green-700"
+                      : exp.result === "Rejected"
+                        ? "bg-red-100 text-red-700"
+                        : "bg-yellow-100 text-yellow-700"
+                  }`}
+                >
                   {exp.result}
                 </span>
               </div>
@@ -614,26 +800,50 @@ function ExperiencesTab({ experiences, userApplication, onAddExperience, onMarkH
                   <h5 className="font-semibold mb-3">Interview Rounds</h5>
                   <div className="space-y-3">
                     {exp.rounds.map((round, idx) => (
-                      <div key={idx} className="border-l-4 border-blue-500 pl-4 py-2">
+                      <div
+                        key={idx}
+                        className="border-l-4 border-blue-500 pl-4 py-2"
+                      >
                         <div className="flex items-center gap-2 mb-2">
-                          <span className="font-semibold">{round.roundName}</span>
-                          <span className="text-xs px-2 py-0.5 bg-gray-100 rounded">{round.roundType}</span>
-                          <span className={`text-xs px-2 py-0.5 rounded ${
-                            round.difficulty === 'Hard' ? 'bg-red-100 text-red-700' :
-                            round.difficulty === 'Medium' ? 'bg-yellow-100 text-yellow-700' :
-                            'bg-green-100 text-green-700'
-                          }`}>
+                          <span className="font-semibold">
+                            {round.roundName}
+                          </span>
+                          <span className="text-xs px-2 py-0.5 bg-gray-100 rounded">
+                            {round.roundType}
+                          </span>
+                          <span
+                            className={`text-xs px-2 py-0.5 rounded ${
+                              round.difficulty === "Hard"
+                                ? "bg-red-100 text-red-700"
+                                : round.difficulty === "Medium"
+                                  ? "bg-yellow-100 text-yellow-700"
+                                  : "bg-green-100 text-green-700"
+                            }`}
+                          >
                             {round.difficulty}
                           </span>
                         </div>
-                        {round.description && <p className="text-sm text-gray-700 mb-2">{round.description}</p>}
-                        
+                        {round.description && (
+                          <p className="text-sm text-gray-700 mb-2">
+                            {round.description}
+                          </p>
+                        )}
+
                         {round.questions && round.questions.length > 0 && (
                           <div className="mt-2 space-y-1">
                             {round.questions.map((q, qIdx) => (
-                              <div key={qIdx} className="text-sm bg-gray-50 p-2 rounded">
-                                <p className="font-medium text-gray-900">Q: {q.question}</p>
-                                {q.topic && <p className="text-xs text-gray-600 mt-1">Topic: {q.topic}</p>}
+                              <div
+                                key={qIdx}
+                                className="text-sm bg-gray-50 p-2 rounded"
+                              >
+                                <p className="font-medium text-gray-900">
+                                  Q: {q.question}
+                                </p>
+                                {q.topic && (
+                                  <p className="text-xs text-gray-600 mt-1">
+                                    Topic: {q.topic}
+                                  </p>
+                                )}
                               </div>
                             ))}
                           </div>
@@ -646,21 +856,23 @@ function ExperiencesTab({ experiences, userApplication, onAddExperience, onMarkH
 
               {exp.preparationTips && (
                 <div className="mb-4 p-3 bg-blue-50 rounded-lg">
-                  <p className="text-sm font-semibold text-blue-900 mb-1">💡 Preparation Tips</p>
+                  <p className="text-sm font-semibold text-blue-900 mb-1">
+                    💡 Preparation Tips
+                  </p>
                   <p className="text-sm text-blue-800">{exp.preparationTips}</p>
                 </div>
               )}
 
               <div className="flex items-center gap-4 pt-3 border-t text-sm">
                 <button
-                  onClick={() => onMarkHelpful('experience', exp._id, true)}
+                  onClick={() => onMarkHelpful("experience", exp._id, true)}
                   className="flex items-center gap-1 text-gray-600 hover:text-green-600"
                 >
                   <ThumbsUp className="w-4 h-4" />
                   Helpful ({exp.helpfulCount})
                 </button>
                 <button
-                  onClick={() => onMarkHelpful('experience', exp._id, false)}
+                  onClick={() => onMarkHelpful("experience", exp._id, false)}
                   className="flex items-center gap-1 text-gray-600 hover:text-red-600"
                 >
                   <ThumbsDown className="w-4 h-4" />

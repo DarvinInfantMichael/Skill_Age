@@ -1,30 +1,68 @@
-import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
-  Building2, Briefcase, MapPin, Calendar, DollarSign, Clock,
-  TrendingUp, Award, Search, Filter, Star, ThumbsUp, Users,
-  GraduationCap, Code, FileText, Target, Map, User, ArrowRight,
-  CheckCircle2, XCircle, AlertCircle, ExternalLink, BookOpen
-} from 'lucide-react';
-import { placementDriveService } from '../../../services';
+  Building2,
+  Briefcase,
+  MapPin,
+  Calendar,
+  DollarSign,
+  Clock,
+  TrendingUp,
+  Award,
+  Search,
+  Filter,
+  Star,
+  ThumbsUp,
+  Users,
+  GraduationCap,
+  Code,
+  FileText,
+  Target,
+  Map,
+  User,
+  ArrowRight,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  ExternalLink,
+  BookOpen,
+} from "lucide-react";
+import { placementDriveService } from "../../../services";
 
 export default function PlacementDrives() {
   const navigate = useNavigate();
   const [drives, setDrives] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterType, setFilterType] = useState('all');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterType, setFilterType] = useState("all");
   const [selectedDrive, setSelectedDrive] = useState(null);
 
   const menuItems = [
-    { icon: GraduationCap, label: 'Dashboard', path: '/dashboard/student' },
-    { icon: BookOpen, label: 'Academics', path: '/dashboard/student/academics' },
-    { icon: Code, label: 'Skills & Projects', path: '/dashboard/student/skills' },
-    { icon: FileText, label: 'Resume', path: '/dashboard/student/resume' },
-    { icon: Briefcase, label: 'Placements', path: '/dashboard/student/placements', active: true },
-    { icon: Target, label: 'AI Assistant', path: '/dashboard/student/assistant' },
-    { icon: Map, label: 'Roadmaps', path: '/dashboard/student/roadmaps' },
-    { icon: User, label: 'Profile', path: '/dashboard/student/profile' },
+    { icon: GraduationCap, label: "Dashboard", path: "/dashboard/student" },
+    {
+      icon: BookOpen,
+      label: "Academics",
+      path: "/dashboard/student/academics",
+    },
+    {
+      icon: Code,
+      label: "Skills & Projects",
+      path: "/dashboard/student/skills",
+    },
+    { icon: FileText, label: "Resume", path: "/dashboard/student/resume" },
+    {
+      icon: Briefcase,
+      label: "Placements",
+      path: "/dashboard/student/placements",
+      active: true,
+    },
+    {
+      icon: Target,
+      label: "AI Assistant",
+      path: "/dashboard/student/assistant",
+    },
+    { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
+    { icon: User, label: "Profile", path: "/dashboard/student/profile" },
   ];
 
   useEffect(() => {
@@ -37,42 +75,51 @@ export default function PlacementDrives() {
       const response = await placementDriveService.getDrives();
       setDrives(response.data.data);
     } catch (error) {
-      console.error('Failed to fetch drives:', error);
+      console.error("Failed to fetch drives:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  const filteredDrives = drives.filter(drive => {
-    const matchesSearch = drive.companyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         drive.jobTitle.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    if (filterType === 'all') return matchesSearch;
-    if (filterType === 'applied') return matchesSearch && drive.hasApplied;
-    if (filterType === 'not-applied') return matchesSearch && !drive.hasApplied;
-    if (filterType === 'internship') return matchesSearch && drive.jobType === 'Internship';
-    if (filterType === 'full-time') return matchesSearch && drive.jobType === 'Full-time';
-    
+  const filteredDrives = drives.filter((drive) => {
+    const matchesSearch =
+      drive.companyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      drive.jobTitle.toLowerCase().includes(searchTerm.toLowerCase());
+    const normalizedJobType = String(drive.jobType || "")
+      .toLowerCase()
+      .replace(/\s+/g, "-");
+
+    if (filterType === "all") return matchesSearch;
+    if (filterType === "applied") return matchesSearch && drive.hasApplied;
+    if (filterType === "not-applied") return matchesSearch && !drive.hasApplied;
+    if (filterType === "internship")
+      return matchesSearch && normalizedJobType.includes("intern");
+    if (filterType === "full-time")
+      return matchesSearch && normalizedJobType === "full-time";
+
     return matchesSearch;
   });
 
   const getStatusBadge = (drive) => {
     if (!drive.hasApplied) return null;
-    
+
     const statusConfig = {
-      'Applied': { color: 'blue', icon: Clock },
-      'Under Review': { color: 'yellow', icon: AlertCircle },
-      'Shortlisted': { color: 'green', icon: CheckCircle2 },
-      'Rejected': { color: 'red', icon: XCircle },
-      'Selected': { color: 'purple', icon: Award },
-      'Withdrawn': { color: 'gray', icon: XCircle }
+      Applied: { color: "blue", icon: Clock },
+      "Under Review": { color: "yellow", icon: AlertCircle },
+      Shortlisted: { color: "green", icon: CheckCircle2 },
+      Rejected: { color: "red", icon: XCircle },
+      Selected: { color: "purple", icon: Award },
+      Withdrawn: { color: "gray", icon: XCircle },
     };
-    
-    const config = statusConfig[drive.applicationStatus] || statusConfig['Applied'];
+
+    const config =
+      statusConfig[drive.applicationStatus] || statusConfig["Applied"];
     const Icon = config.icon;
-    
+
     return (
-      <div className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-${config.color}-100 text-${config.color}-700`}>
+      <div
+        className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-${config.color}-100 text-${config.color}-700`}
+      >
         <Icon className="w-3 h-3" />
         {drive.applicationStatus}
       </div>
@@ -80,10 +127,12 @@ export default function PlacementDrives() {
   };
 
   const getDaysLeft = (deadline) => {
-    const days = Math.ceil((new Date(deadline) - new Date()) / (1000 * 60 * 60 * 24));
-    if (days < 0) return 'Expired';
-    if (days === 0) return 'Today';
-    if (days === 1) return '1 day left';
+    const days = Math.ceil(
+      (new Date(deadline) - new Date()) / (1000 * 60 * 60 * 24),
+    );
+    if (days < 0) return "Expired";
+    if (days === 0) return "Today";
+    if (days === 1) return "1 day left";
     return `${days} days left`;
   };
 
@@ -121,8 +170,8 @@ export default function PlacementDrives() {
                   to={item.path}
                   className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
                     item.active
-                      ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg'
-                      : 'text-gray-700 hover:bg-gray-100'
+                      ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg"
+                      : "text-gray-700 hover:bg-gray-100"
                   }`}
                 >
                   <Icon className="w-5 h-5" />
@@ -141,9 +190,14 @@ export default function PlacementDrives() {
           <div className="flex justify-between items-center">
             <div>
               <h1 className="text-3xl font-bold mb-2">Placement Drives</h1>
-              <p className="text-gray-600">Explore and apply to placement opportunities</p>
+              <p className="text-gray-600">
+                Explore and apply to placement opportunities
+              </p>
             </div>
-            <Link to="/dashboard/student/placements/applications" className="btn btn-secondary flex items-center gap-2">
+            <Link
+              to="/dashboard/student/placements/applications"
+              className="btn btn-secondary flex items-center gap-2"
+            >
               <FileText className="w-5 h-5" />
               Track My Applications
             </Link>
@@ -161,22 +215,27 @@ export default function PlacementDrives() {
           <StatsCard
             icon={CheckCircle2}
             label="Applied"
-            value={drives.filter(d => d.hasApplied).length}
+            value={drives.filter((d) => d.hasApplied).length}
             color="green"
           />
           <StatsCard
             icon={Clock}
             label="Closing Soon"
-            value={drives.filter(d => {
-              const days = Math.ceil((new Date(d.applicationDeadline) - new Date()) / (1000 * 60 * 60 * 24));
-              return days <= 3 && days >= 0;
-            }).length}
+            value={
+              drives.filter((d) => {
+                const days = Math.ceil(
+                  (new Date(d.applicationDeadline) - new Date()) /
+                    (1000 * 60 * 60 * 24),
+                );
+                return days <= 3 && days >= 0;
+              }).length
+            }
             color="yellow"
           />
           <StatsCard
             icon={Building2}
             label="Companies"
-            value={new Set(drives.map(d => d.companyName)).size}
+            value={new Set(drives.map((d) => d.companyName)).size}
             color="purple"
           />
         </div>
@@ -194,7 +253,7 @@ export default function PlacementDrives() {
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
-            
+
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
@@ -211,11 +270,13 @@ export default function PlacementDrives() {
 
         {/* Drives Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {filteredDrives.map(drive => (
+          {filteredDrives.map((drive) => (
             <div
               key={drive._id}
               className="card hover:shadow-xl transition-all cursor-pointer group"
-              onClick={() => navigate(`/dashboard/student/placements/${drive._id}`)}
+              onClick={() =>
+                navigate(`/dashboard/student/placements/${drive._id}`)
+              }
             >
               {/* Header */}
               <div className="flex items-start justify-between mb-4">
@@ -227,14 +288,20 @@ export default function PlacementDrives() {
                     <h3 className="font-bold text-lg group-hover:text-blue-600 transition-colors truncate">
                       {drive.companyName}
                     </h3>
-                    <p className="text-gray-700 font-medium truncate">{drive.jobTitle}</p>
+                    <p className="text-gray-700 font-medium truncate">
+                      {drive.jobTitle}
+                    </p>
                     <div className="flex items-center gap-2 mt-1 text-sm text-gray-600">
-                      <span className={`px-2 py-0.5 rounded text-xs border ${
-                        drive.type === 'External' 
-                          ? 'bg-purple-50 text-purple-700 border-purple-200' 
-                          : 'bg-blue-50 text-blue-700 border-blue-200'
-                      }`}>
-                        {drive.type === 'External' ? 'External Job' : 'Campus Drive'}
+                      <span
+                        className={`px-2 py-0.5 rounded text-xs border ${
+                          drive.type === "External"
+                            ? "bg-purple-50 text-purple-700 border-purple-200"
+                            : "bg-blue-50 text-blue-700 border-blue-200"
+                        }`}
+                      >
+                        {drive.type === "External"
+                          ? "External Job"
+                          : "Campus Drive"}
                       </span>
                       <span className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded text-xs border border-gray-200">
                         {drive.jobType}
@@ -256,26 +323,37 @@ export default function PlacementDrives() {
                   <div className="flex items-center gap-2 text-sm">
                     <DollarSign className="w-4 h-4 text-green-600" />
                     <span className="font-medium text-gray-900">
-                      {drive.salary.currency} {drive.salary.min?.toLocaleString()} - {drive.salary.max?.toLocaleString()}
+                      {drive.salary.currency}{" "}
+                      {drive.salary.min?.toLocaleString()} -{" "}
+                      {drive.salary.max?.toLocaleString()}
                     </span>
                   </div>
                 )}
-                
+
                 {drive.locations && drive.locations.length > 0 && (
                   <div className="flex items-center gap-2 text-sm text-gray-600">
                     <MapPin className="w-4 h-4" />
-                    <span className="truncate">{drive.locations.join(', ')}</span>
+                    <span className="truncate">
+                      {drive.locations.join(", ")}
+                    </span>
                   </div>
                 )}
-                
+
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                   <Calendar className="w-4 h-4" />
-                  <span>Deadline: {new Date(drive.applicationDeadline).toLocaleDateString()}</span>
-                  <span className={`ml-auto font-medium ${
-                    getDaysLeft(drive.applicationDeadline) === 'Today' ? 'text-red-600' :
-                    parseInt(getDaysLeft(drive.applicationDeadline)) <= 3 ? 'text-orange-600' :
-                    'text-gray-600'
-                  }`}>
+                  <span>
+                    Deadline:{" "}
+                    {new Date(drive.applicationDeadline).toLocaleDateString()}
+                  </span>
+                  <span
+                    className={`ml-auto font-medium ${
+                      getDaysLeft(drive.applicationDeadline) === "Today"
+                        ? "text-red-600"
+                        : parseInt(getDaysLeft(drive.applicationDeadline)) <= 3
+                          ? "text-orange-600"
+                          : "text-gray-600"
+                    }`}
+                  >
                     {getDaysLeft(drive.applicationDeadline)}
                   </span>
                 </div>
@@ -309,11 +387,12 @@ export default function PlacementDrives() {
                   {drive.stats?.averageRating > 0 && (
                     <div className="flex items-center gap-1">
                       <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                      {drive.stats.averageRating.toFixed(1)} ({drive.stats.totalReviews} reviews)
+                      {drive.stats.averageRating.toFixed(1)} (
+                      {drive.stats.totalReviews} reviews)
                     </div>
                   )}
                 </div>
-                
+
                 <button className="text-blue-600 hover:text-blue-700 font-medium text-sm flex items-center gap-1 group-hover:gap-2 transition-all">
                   View Details
                   <ArrowRight className="w-4 h-4" />
@@ -326,11 +405,13 @@ export default function PlacementDrives() {
         {filteredDrives.length === 0 && (
           <div className="card text-center py-12">
             <Briefcase className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-xl font-bold mb-2">No placement drives found</h3>
+            <h3 className="text-xl font-bold mb-2">
+              No placement drives found
+            </h3>
             <p className="text-gray-600">
-              {searchTerm || filterType !== 'all' 
-                ? 'Try adjusting your search or filters' 
-                : 'Check back later for new opportunities'}
+              {searchTerm || filterType !== "all"
+                ? "Try adjusting your search or filters"
+                : "Check back later for new opportunities"}
             </p>
           </div>
         )}
@@ -341,15 +422,17 @@ export default function PlacementDrives() {
 
 function StatsCard({ icon: Icon, label, value, color }) {
   const colors = {
-    blue: 'from-blue-500 to-blue-600',
-    green: 'from-green-500 to-green-600',
-    yellow: 'from-yellow-500 to-yellow-600',
-    purple: 'from-purple-500 to-purple-600',
+    blue: "from-blue-500 to-blue-600",
+    green: "from-green-500 to-green-600",
+    yellow: "from-yellow-500 to-yellow-600",
+    purple: "from-purple-500 to-purple-600",
   };
 
   return (
     <div className="card">
-      <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${colors[color]} flex items-center justify-center mb-3`}>
+      <div
+        className={`w-12 h-12 rounded-lg bg-gradient-to-br ${colors[color]} flex items-center justify-center mb-3`}
+      >
         <Icon className="w-6 h-6 text-white" />
       </div>
       <p className="text-2xl font-bold mb-1">{value}</p>
