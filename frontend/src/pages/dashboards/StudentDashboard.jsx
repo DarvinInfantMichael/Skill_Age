@@ -1,23 +1,21 @@
 import { useState, useEffect, useContext } from "react";
+import { useNavigate } from "react-router-dom";
 import DashboardSidebar from "../../components/dashboard/DashboardSidebar";
 import StatCard from "../../components/dashboard/StatCard";
 import {
-  LayoutDashboard,
-  BookOpen,
-  Award,
-  Briefcase,
-  MessageSquare,
-  Settings,
   TrendingUp,
   Target,
-  FileText,
   Star,
   Calendar,
   Clock,
   CheckCircle,
   AlertCircle,
-  Map,
+  Briefcase,
+  FileText,
+  BookOpen,
+  MessageSquare,
 } from "lucide-react";
+import { studentMenuItems } from "../../constants/studentMenu";
 import {
   LineChart,
   Line,
@@ -45,39 +43,13 @@ import {
 
 export default function StudentDashboard() {
   const { user } = useContext(AuthContext);
+  const navigate = useNavigate();
   const [academicData, setAcademicData] = useState([]);
   const [skillsData, setSkillsData] = useState([]);
   const [placementDrives, setPlacementDrives] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [readiness, setReadiness] = useState(null);
   const [loading, setLoading] = useState(true);
-
-  const menuItems = [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard/student" },
-    {
-      icon: BookOpen,
-      label: "Academics",
-      path: "/dashboard/student/academics",
-    },
-    {
-      icon: Award,
-      label: "Skills & Projects",
-      path: "/dashboard/student/skills",
-    },
-    { icon: FileText, label: "Resume", path: "/dashboard/student/resume" },
-    {
-      icon: Briefcase,
-      label: "Placements",
-      path: "/dashboard/student/placements",
-    },
-    { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
-    {
-      icon: MessageSquare,
-      label: "AI Assistant",
-      path: "/dashboard/student/assistant",
-    },
-    { icon: Settings, label: "Settings", path: "/dashboard/student/settings" },
-  ];
 
   useEffect(() => {
     fetchDashboardData();
@@ -193,7 +165,7 @@ export default function StudentDashboard() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <DashboardSidebar role="student" menuItems={menuItems} />
+      <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
         {/* Header */}
@@ -336,9 +308,7 @@ export default function StudentDashboard() {
                   )}
                 </div>
                 <button
-                  onClick={() =>
-                    (window.location.href = "/dashboard/student/placements")
-                  }
+                  onClick={() => navigate("/dashboard/student/placements")}
                   className="btn btn-secondary w-full mt-4 justify-center text-sm"
                 >
                   View All Placements

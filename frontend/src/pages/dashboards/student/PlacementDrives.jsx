@@ -14,20 +14,18 @@ import {
   Star,
   ThumbsUp,
   Users,
-  GraduationCap,
   Code,
   FileText,
   Target,
-  Map,
-  User,
   ArrowRight,
   CheckCircle2,
   XCircle,
   AlertCircle,
   ExternalLink,
-  BookOpen,
 } from "lucide-react";
 import { placementDriveService } from "../../../services";
+import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
+import { studentMenuItems } from "../../../constants/studentMenu";
 
 export default function PlacementDrives() {
   const navigate = useNavigate();
@@ -36,34 +34,6 @@ export default function PlacementDrives() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [selectedDrive, setSelectedDrive] = useState(null);
-
-  const menuItems = [
-    { icon: GraduationCap, label: "Dashboard", path: "/dashboard/student" },
-    {
-      icon: BookOpen,
-      label: "Academics",
-      path: "/dashboard/student/academics",
-    },
-    {
-      icon: Code,
-      label: "Skills & Projects",
-      path: "/dashboard/student/skills",
-    },
-    { icon: FileText, label: "Resume", path: "/dashboard/student/resume" },
-    {
-      icon: Briefcase,
-      label: "Placements",
-      path: "/dashboard/student/placements",
-      active: true,
-    },
-    {
-      icon: Target,
-      label: "AI Assistant",
-      path: "/dashboard/student/assistant",
-    },
-    { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
-    { icon: User, label: "Profile", path: "/dashboard/student/profile" },
-  ];
 
   useEffect(() => {
     fetchDrives();
@@ -148,43 +118,11 @@ export default function PlacementDrives() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50">
-      {/* Sidebar */}
-      <aside className="fixed left-0 top-0 h-screen w-64 bg-white border-r border-gray-200 overflow-y-auto">
-        <div className="p-6">
-          <Link to="/" className="flex items-center gap-2 mb-8">
-            <div className="w-10 h-10 gradient-primary rounded-lg flex items-center justify-center">
-              <GraduationCap className="w-6 h-6 text-white" />
-            </div>
-            <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              SkillSage AI
-            </span>
-          </Link>
-
-          <nav className="space-y-1">
-            {menuItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                    item.active
-                      ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg"
-                      : "text-gray-700 hover:bg-gray-100"
-                  }`}
-                >
-                  <Icon className="w-5 h-5" />
-                  <span className="font-medium">{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-      </aside>
+    <div className="flex min-h-screen bg-gray-50">
+      <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       {/* Main Content */}
-      <main className="ml-64 p-8">
+      <main className="dashboard-content">
         {/* Header */}
         <div className="mb-8">
           <div className="flex justify-between items-center">

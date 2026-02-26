@@ -22,39 +22,13 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { placementDriveService } from "../../../services";
+import { studentMenuItems } from "../../../constants/studentMenu";
 
 export default function MyApplications() {
   const navigate = useNavigate();
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState("all");
-
-  const menuItems = [
-    { icon: GraduationCap, label: "Dashboard", path: "/dashboard/student" },
-    {
-      icon: BookOpen,
-      label: "Academics",
-      path: "/dashboard/student/academics",
-    },
-    {
-      icon: Code,
-      label: "Skills & Projects",
-      path: "/dashboard/student/skills",
-    },
-    { icon: FileText, label: "Resume", path: "/dashboard/student/resume" },
-    {
-      icon: Briefcase,
-      label: "Placements",
-      path: "/dashboard/student/placements",
-    },
-    {
-      icon: Target,
-      label: "AI Assistant",
-      path: "/dashboard/student/assistant",
-    },
-    { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
-    { icon: User, label: "Profile", path: "/dashboard/student/profile" },
-  ];
 
   useEffect(() => {
     fetchApplications();
@@ -159,7 +133,7 @@ export default function MyApplications() {
           </Link>
 
           <nav className="space-y-1">
-            {menuItems.map((item) => {
+            {studentMenuItems.map((item) => {
               const Icon = item.icon;
               return (
                 <Link

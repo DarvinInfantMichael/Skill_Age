@@ -1,23 +1,15 @@
 import { useEffect, useState } from "react";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import {
-  LayoutDashboard,
-  BookOpen,
-  Award,
-  Briefcase,
-  MessageSquare,
-  Settings,
-  FileText,
-  Map,
   ChevronDown,
   ChevronRight,
   CheckCircle,
   Circle,
   Star,
-  ExternalLink,
   ArrowRight,
 } from "lucide-react";
 import { profileService } from "../../../services";
+import { studentMenuItems } from "../../../constants/studentMenu";
 
 // ========== ROADMAP DATA ==========
 const roadmaps = {
@@ -686,33 +678,6 @@ export default function Roadmaps() {
   const [syncState, setSyncState] = useState("idle");
   const [syncMessage, setSyncMessage] = useState("");
 
-  const menuItems = [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard/student" },
-    {
-      icon: BookOpen,
-      label: "Academics",
-      path: "/dashboard/student/academics",
-    },
-    {
-      icon: Award,
-      label: "Skills & Projects",
-      path: "/dashboard/student/skills",
-    },
-    { icon: FileText, label: "Resume", path: "/dashboard/student/resume" },
-    { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
-    {
-      icon: Briefcase,
-      label: "Placements",
-      path: "/dashboard/student/placements",
-    },
-    {
-      icon: MessageSquare,
-      label: "AI Assistant",
-      path: "/dashboard/student/assistant",
-    },
-    { icon: Settings, label: "Settings", path: "/dashboard/student/settings" },
-  ];
-
   const roadmap = roadmaps[activeRoadmap];
 
   useEffect(() => {
@@ -833,7 +798,7 @@ export default function Roadmaps() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <DashboardSidebar role="student" menuItems={menuItems} />
+      <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
         {/* Header */}

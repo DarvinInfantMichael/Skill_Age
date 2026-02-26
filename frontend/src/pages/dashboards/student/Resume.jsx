@@ -1,12 +1,6 @@
 import { useState, useRef } from "react";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import {
-  LayoutDashboard,
-  BookOpen,
-  Award,
-  Briefcase,
-  MessageSquare,
-  Settings,
   FileText,
   Download,
   Upload,
@@ -21,7 +15,6 @@ import {
   Target,
   Zap,
   ShieldCheck,
-  Map,
 } from "lucide-react";
 import {
   PieChart,
@@ -36,6 +29,7 @@ import {
   Tooltip,
 } from "recharts";
 import { aiService } from "../../../services";
+import { studentMenuItems } from "../../../constants/studentMenu";
 
 export default function Resume() {
   const [resumeText, setResumeText] = useState("");
@@ -46,33 +40,6 @@ export default function Resume() {
   const [fileName, setFileName] = useState("");
   const [activeTab, setActiveTab] = useState("upload"); // upload | results
   const fileInputRef = useRef(null);
-
-  const menuItems = [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard/student" },
-    {
-      icon: BookOpen,
-      label: "Academics",
-      path: "/dashboard/student/academics",
-    },
-    {
-      icon: Award,
-      label: "Skills & Projects",
-      path: "/dashboard/student/skills",
-    },
-    { icon: FileText, label: "Resume", path: "/dashboard/student/resume" },
-    {
-      icon: Briefcase,
-      label: "Placements",
-      path: "/dashboard/student/placements",
-    },
-    { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
-    {
-      icon: MessageSquare,
-      label: "AI Assistant",
-      path: "/dashboard/student/assistant",
-    },
-    { icon: Settings, label: "Settings", path: "/dashboard/student/settings" },
-  ];
 
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
@@ -193,7 +160,7 @@ export default function Resume() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <DashboardSidebar role="student" menuItems={menuItems} />
+      <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
         {/* Header */}

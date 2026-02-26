@@ -19,6 +19,7 @@ import {
   Trash2,
   Map,
 } from "lucide-react";
+import { studentMenuItems } from "../../../constants/studentMenu";
 import { aiService } from "../../../services";
 
 export default function AIAssistant() {
@@ -37,33 +38,6 @@ export default function AIAssistant() {
   const [error, setError] = useState("");
   const chatEndRef = useRef(null);
   const inputRef = useRef(null);
-
-  const menuItems = [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard/student" },
-    {
-      icon: BookOpen,
-      label: "Academics",
-      path: "/dashboard/student/academics",
-    },
-    {
-      icon: Award,
-      label: "Skills & Projects",
-      path: "/dashboard/student/skills",
-    },
-    { icon: FileText, label: "Resume", path: "/dashboard/student/resume" },
-    {
-      icon: Briefcase,
-      label: "Placements",
-      path: "/dashboard/student/placements",
-    },
-    { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
-    {
-      icon: MessageSquare,
-      label: "AI Assistant",
-      path: "/dashboard/student/assistant",
-    },
-    { icon: Settings, label: "Settings", path: "/dashboard/student/settings" },
-  ];
 
   const quickActions = [
     {
@@ -218,7 +192,7 @@ export default function AIAssistant() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <DashboardSidebar role="student" menuItems={menuItems} />
+      <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
         {/* Header */}

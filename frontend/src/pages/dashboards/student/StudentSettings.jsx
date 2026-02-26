@@ -2,13 +2,6 @@ import { useContext } from "react";
 import { AuthContext } from "../../../context/AuthContext";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import {
-  LayoutDashboard,
-  BookOpen,
-  Award,
-  Briefcase,
-  MessageSquare,
-  Settings,
-  FileText,
   User,
   Mail,
   Phone,
@@ -19,37 +12,13 @@ import {
   Eye,
   LogOut,
   Save,
-  Map,
+  MessageSquare,
+  Briefcase,
 } from "lucide-react";
+import { studentMenuItems } from "../../../constants/studentMenu";
 
 export default function StudentSettings() {
   const { user } = useContext(AuthContext);
-  const menuItems = [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard/student" },
-    {
-      icon: BookOpen,
-      label: "Academics",
-      path: "/dashboard/student/academics",
-    },
-    {
-      icon: Award,
-      label: "Skills & Projects",
-      path: "/dashboard/student/skills",
-    },
-    { icon: FileText, label: "Resume", path: "/dashboard/student/resume" },
-    {
-      icon: Briefcase,
-      label: "Placements",
-      path: "/dashboard/student/placements",
-    },
-    { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
-    {
-      icon: MessageSquare,
-      label: "AI Assistant",
-      path: "/dashboard/student/assistant",
-    },
-    { icon: Settings, label: "Settings", path: "/dashboard/student/settings" },
-  ];
 
   const handleLogout = () => {
     window.location.href = "/login";
@@ -57,7 +26,7 @@ export default function StudentSettings() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <DashboardSidebar role="student" menuItems={menuItems} />
+      <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
         {/* Header */}
