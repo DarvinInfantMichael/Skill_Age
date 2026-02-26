@@ -66,7 +66,7 @@ export default function RecruiterJobApplicants() {
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="recruiter" menuItems={menuItems} />
       
-      <div className="dashboard-content w-full p-8">
+      <div className="dashboard-content">
         <Link to="/dashboard/recruiter/jobs" className="flex items-center gap-2 text-gray-600 mb-6 hover:text-blue-600">
           <ArrowLeft className="w-4 h-4" /> Back to My Jobs
         </Link>

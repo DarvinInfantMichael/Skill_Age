@@ -2,16 +2,17 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DashboardSidebar from '../../../components/dashboard/DashboardSidebar';
 import { 
-  LayoutDashboard, Briefcase, Plus, Search, Filter,
-  Users, Edit, Trash2, Settings, Eye
+  LayoutDashboard, Briefcase, Plus, Search,
+  Users, Edit, Trash2, Settings, Eye, X, ChevronDown
 } from 'lucide-react';
 import { recruiterService } from '../../../services/recruiterService';
-import CreateDriveModal from '../placement-officer/CreateDriveModal'; // Reuse generic modal logic, but might need modification
+import CreateDriveModal from '../placement-officer/CreateDriveModal';
 
 export default function RecruiterJobs() {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingJob, setEditingJob] = useState(null);
   const navigate = useNavigate();
 
   const menuItems = [
@@ -41,18 +42,23 @@ export default function RecruiterJobs() {
     try {
       await recruiterService.postJob(jobData);
       setShowCreateModal(false);
-      fetchJobs(); // Refresh list
+      fetchJobs();
     } catch (error) {
       console.error('Failed to post job:', error);
       alert('Failed to post job');
     }
   };
 
+  const handleCloseCreate = () => {
+    setShowCreateModal(false);
+    setEditingJob(null);
+  };
+
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="recruiter" menuItems={menuItems} />
       
-      <div className="dashboard-content w-full p-8">
+      <div className="dashboard-content">
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-bold mb-2">My Jobs</h1>
@@ -113,9 +119,13 @@ export default function RecruiterJobs() {
                       >
                         <Users className="w-5 h-5" />
                       </button>
-                      <button className="p-2 text-gray-600 hover:bg-gray-100 rounded" title="Edit">
-                        <Edit className="w-5 h-5" />
-                      </button>
+                      <button 
+                         className="p-2 text-amber-600 hover:bg-amber-50 rounded" 
+                         title="Edit Job"
+                         onClick={() => { setEditingJob(job); setShowCreateModal(true); }}
+                       >
+                         <Edit className="w-5 h-5" />
+                       </button>
                     </div>
                   </td>
                 </tr>
@@ -134,15 +144,11 @@ export default function RecruiterJobs() {
 
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 overflow-y-auto pt-10 pb-10">
-            {/* 
-               Reusing CreateDriveModal but pointing to handleCreateJob which uses recruiterService. 
-               We might need to pass specific props if CreateDriveModal is too tied to 'placementDriveService' internally.
-               Looking at CreateDriveModal previously, let's verify if it takes an external onSubmit or uses service directly.
-            */}
             <CreateDriveModal 
-               onClose={() => setShowCreateModal(false)}
-               onSuccess={() => { setShowCreateModal(false); fetchJobs(); }}
-               isRecruiter={true} // Flag to adjust UI if needed
+               onClose={handleCloseCreate}
+               onSuccess={() => { handleCloseCreate(); fetchJobs(); }}
+               isRecruiter={true}
+               editData={editingJob}
             />
         </div>
       )}

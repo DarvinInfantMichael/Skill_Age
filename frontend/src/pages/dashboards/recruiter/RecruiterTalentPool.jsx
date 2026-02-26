@@ -53,7 +53,7 @@ export default function RecruiterTalentPool() {
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="recruiter" menuItems={menuItems} />
       
-      <div className="dashboard-content w-full p-8">
+      <div className="dashboard-content">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Talent Pool</h1>
           <p className="text-gray-600">Discover top students with public profiles</p>
