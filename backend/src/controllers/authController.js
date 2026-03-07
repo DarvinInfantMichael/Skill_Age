@@ -14,7 +14,7 @@ const generateToken = (id) => {
 // @access  Public (or restricted based on role)
 exports.register = async (req, res) => {
   try {
-    const { firstName, lastName, email, password, role, institution } = req.body;
+    const { email, role, institution } = req.body;
 
     // Check if user exists
     const userExists = await User.findOne({ email });

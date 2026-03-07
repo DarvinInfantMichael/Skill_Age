@@ -23,4 +23,21 @@ dist-ssr
 *.sln
 *.sw?
 
+# Environment variables and sensitive files
+@docs
 .env
+.env.*
+*.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Sensitive files
+*.pem
+*.key
+*.cert
+*.p12
+credentials.json
+secrets.json
+config/secrets.*

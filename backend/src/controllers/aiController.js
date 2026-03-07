@@ -1,10 +1,18 @@
-const { GoogleGenerativeAI } = require("@google/generative-ai");
+const { AzureOpenAI } = require("openai");
 const pdfParse = require("pdf-parse");
+const ragService = require("../services/ragService");
+const axios = require("axios");
 
-// Initialize Gemini
-const getGeminiModel = () => {
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-  return genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "http://localhost:8000";
+
+// Initialize Azure OpenAI
+const getOpenAIClient = () => {
+  return new AzureOpenAI({
+    apiKey: process.env.AZURE_OPENAI_API_KEY,
+    endpoint: process.env.AZURE_OPENAI_ENDPOINT,
+    apiVersion: process.env.AZURE_OPENAI_API_VERSION || "2024-02-15-preview",
+    deployment: process.env.AZURE_OPENAI_DEPLOYMENT || "gpt-4",
+  });
 };
 
 const DEFAULT_RESUME_ANALYSIS = {
@@ -141,16 +149,16 @@ exports.analyzeResume = async (req, res) => {
     }
 
     if (
-      !process.env.GEMINI_API_KEY ||
-      process.env.GEMINI_API_KEY === "your_gemini_api_key_here"
+      !process.env.AZURE_OPENAI_API_KEY ||
+      !process.env.AZURE_OPENAI_ENDPOINT
     ) {
       return res.status(500).json({
         message:
-          "Gemini API key is not configured. Please add GEMINI_API_KEY to your .env file.",
+          "Azure OpenAI credentials are not configured. Please add AZURE_OPENAI_API_KEY and AZURE_OPENAI_ENDPOINT to your .env file.",
       });
     }
 
-    const model = getGeminiModel();
+    const client = getOpenAIClient();
 
     const prompt = `You are an expert resume reviewer and career coach. Analyze the following resume and provide a detailed evaluation.
 
@@ -197,8 +205,20 @@ Evaluate based on:
 
 Be specific and actionable in your suggestions. Score honestly.`;
 
-    const result = await model.generateContent(prompt);
-    const responseText = result.response.text();
+    const completion = await client.chat.completions.create({
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert resume reviewer and career coach.",
+        },
+        { role: "user", content: prompt },
+      ],
+      model: process.env.AZURE_OPENAI_DEPLOYMENT || "gpt-4",
+      temperature: 0.7,
+      max_tokens: 2000,
+    });
+
+    const responseText = completion.choices[0].message.content;
 
     // Extract JSON from the response (handle potential markdown wrapping)
     let jsonStr = responseText;
@@ -226,11 +246,15 @@ Be specific and actionable in your suggestions. Score honestly.`;
   } catch (error) {
     console.error("Resume analysis error:", error);
 
-    // Handle Gemini API quota/rate limit errors
-    if (error.status === 429 || error.message?.includes("quota")) {
+    // Handle Azure OpenAI API quota/rate limit errors
+    if (
+      error.status === 429 ||
+      error.message?.includes("quota") ||
+      error.message?.includes("rate limit")
+    ) {
       return res.status(429).json({
         message:
-          "AI service is currently rate limited. Please try again in a few moments or check your Gemini API key quota.",
+          "AI service is currently rate limited. Please try again in a few moments or check your Azure OpenAI quota.",
       });
     }
 
@@ -251,35 +275,44 @@ Be specific and actionable in your suggestions. Score honestly.`;
 };
 
 /**
- * @desc    Chat with AI assistant
+ * @desc    Chat with AI assistant using RAG (Retrieval-Augmented Generation)
  * @route   POST /api/ai/chat
  * @access  Private
  */
 exports.chat = async (req, res) => {
   try {
     const { message, conversationHistory } = req.body;
+    const userId = req.user.id; // From auth middleware
 
     if (!message || message.trim().length === 0) {
       return res.status(400).json({ message: "Message is required" });
     }
 
     if (
-      !process.env.GEMINI_API_KEY ||
-      process.env.GEMINI_API_KEY === "your_gemini_api_key_here"
+      !process.env.AZURE_OPENAI_API_KEY ||
+      !process.env.AZURE_OPENAI_ENDPOINT
     ) {
       return res.status(500).json({
         message:
-          "Gemini API key is not configured. Please add GEMINI_API_KEY to your .env file.",
+          "Azure OpenAI credentials are not configured. Please add AZURE_OPENAI_API_KEY and AZURE_OPENAI_ENDPOINT to your .env file.",
       });
     }
 
-    const model = getGeminiModel();
+    const client = getOpenAIClient();
+
+    // Retrieve relevant student context using RAG
+    console.log("Retrieving student context for RAG...");
+    const studentContext = await ragService.getRelevantContext(userId, message);
+    const contextString = ragService.generateContextString(
+      studentContext,
+      message,
+    );
 
     // Build conversation context
-    let contextMessages = "";
+    let conversationMessages = "";
     if (conversationHistory && conversationHistory.length > 0) {
-      contextMessages = conversationHistory
-        .slice(-10) // Keep last 10 messages for context
+      conversationMessages = conversationHistory
+        .slice(-8) // Keep last 8 messages for context
         .map(
           (msg) =>
             `${msg.type === "user" ? "Student" : "Assistant"}: ${msg.text}`,
@@ -287,44 +320,99 @@ exports.chat = async (req, res) => {
         .join("\n");
     }
 
-    const systemPrompt = `You are SkillSage AI, an expert academic and career assistant for college students. You help with:
+    // Create enhanced prompt with student context
+    const systemPrompt = `You are SkillSage AI, a personalized academic and career assistant for college students.
 
-1. Career guidance and job market insights
-2. Skill development recommendations
-3. Resume improvement tips
-4. Interview preparation strategies
-5. Study plans and academic advice
-6. Project ideas and technical guidance
-7. Placement preparation
-8. Learning roadmaps for different career paths
+IMPORTANT: You have access to the student's actual data below. Use this data to provide highly personalized, specific, and actionable responses. Reference their actual projects, grades, skills, applications, and assignments when relevant.
 
-Be helpful, encouraging, and specific in your responses. Use markdown formatting for lists and emphasis.
-Keep responses concise but informative (max 300 words unless the student asks for detailed explanation).
-If the student asks about technologies, provide real-world practical advice.
+=== STUDENT'S DATA ===
+${contextString}
+=== END OF STUDENT'S DATA ===
 
-${contextMessages ? `\nPrevious conversation:\n${contextMessages}\n` : ""}
+Your capabilities:
+1. **Personalized Career Guidance**: Use their actual skills, projects, and academic performance to suggest career paths and opportunities
+2. **Placement Preparation**: Reference their applications and available placement drives to provide specific interview prep advice
+3. **Academic Support**: Help with study plans based on their current courses and CGPA
+4. **Skill Development**: Recommend skills to learn based on their goals and current skill set
+5. **Project Ideas**: Suggest projects that build on their existing experience
+6. **Resume & Interview Prep**: Use their actual projects and achievements to help craft better resumes
+7. **Assignment Help**: Provide guidance on their pending assignments
+8. **Learning Roadmaps**: Create personalized learning paths based on their background
 
-Student's message: ${message}
+Guidelines:
+- **Be Specific**: Always reference their actual data (e.g., "Based on your current CGPA of 8.5..." or "I see you've worked on a project using React...")
+- **Be Actionable**: Provide concrete next steps
+- **Be Encouraging**: Acknowledge their achievements and progress
+- **Be Honest**: If they need improvement in areas, suggest it constructively
+- Use markdown formatting for better readability
+- Keep responses concise but informative (200-400 words unless detailed explanation is requested)
+- If you don't have specific data about something they ask, say so and provide general guidance
 
-Respond naturally as a helpful AI assistant:`;
+${conversationMessages ? `\nPrevious conversation:\n${conversationMessages}\n` : ""}
 
-    const result = await model.generateContent(systemPrompt);
-    const responseText = result.response.text();
+Student's current question: ${message}
+
+Provide a personalized, helpful response based on their actual data:`;
+
+    const completion = await client.chat.completions.create({
+      messages: [{ role: "user", content: systemPrompt }],
+      model: process.env.AZURE_OPENAI_DEPLOYMENT || "gpt-4",
+      temperature: 0.8,
+      max_tokens: 1500,
+    });
+
+    const responseText = completion.choices[0].message.content;
+
+    // Optional: Call Python AI Service for specialized guidance
+    // If the student is asking about placements specifically, we can route to Python
+    // for advanced skill analysis/matching logic
+    try {
+      console.log(`Forwarding query to Python AI service at ${AI_SERVICE_URL}...`);
+      const pythonResponse = await axios.post(`${AI_SERVICE_URL}/placement-guidance`, {
+        user_id: userId,
+        query: message,
+        student_data: studentContext
+      });
+
+      if (pythonResponse.data && pythonResponse.data.success) {
+        // We can either replace the response or append it
+        // For now, let's just return the Python response if it's available
+        // as the primary source of truth for specialized guidance
+        return res.json({
+          success: true,
+          data: {
+            message: pythonResponse.data.guidance || responseText,
+            timestamp: new Date().toISOString(),
+            contextUsed: true,
+            source: "Python AI Service"
+          },
+        });
+      }
+    } catch (pythonError) {
+      console.warn("Python AI Service unavailable or error:", pythonError.message);
+      // Fallback to local Node logic if Python service is down
+    }
 
     res.json({
       success: true,
       data: {
         message: responseText,
         timestamp: new Date().toISOString(),
+        contextUsed: contextString.length > 0, // Indicate if student data was used
+        source: "Azure OpenAI Directly"
       },
     });
   } catch (error) {
     console.error("Chat error:", error);
 
-    if (error.status === 429 || error.message?.includes("quota")) {
+    if (
+      error.status === 429 ||
+      error.message?.includes("quota") ||
+      error.message?.includes("rate limit")
+    ) {
       return res.status(429).json({
         message:
-          "AI assistant is currently rate limited. Please try again in a few moments or check your Gemini API key quota.",
+          "AI assistant is currently rate limited. Please try again in a few moments or check your Azure OpenAI quota.",
       });
     }
 
@@ -388,6 +476,58 @@ exports.uploadResume = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to process PDF file",
+    });
+  }
+};
+
+/**
+ * @desc    Get personalized recommendations for student
+ * @route   GET /api/ai/recommendations
+ * @access  Private
+ */
+exports.getRecommendations = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    // First try the Python AI service
+    try {
+      console.log(`Fetching recommendations from Python AI service at ${AI_SERVICE_URL}...`);
+      const studentContext = await ragService.retrieveStudentContext(userId);
+      const pythonResponse = await axios.post(`${AI_SERVICE_URL}/recommendations`, {
+        user_id: userId,
+        query: "Generate recommendations", // Dummy query for context
+        student_data: studentContext
+      });
+
+      if (pythonResponse.data && pythonResponse.data.success) {
+        return res.json({
+          success: true,
+          data: {
+            recommendations: pythonResponse.data.recommendations,
+            timestamp: new Date().toISOString(),
+            source: "Python AI Service"
+          },
+        });
+      }
+    } catch (pythonError) {
+      console.warn("Python AI Service unavailable for recommendations:", pythonError.message);
+    }
+
+    // Fallback to local Node logic
+    const recommendations = await ragService.generateRecommendations(userId);
+
+    res.json({
+      success: true,
+      data: {
+        recommendations,
+        timestamp: new Date().toISOString(),
+        source: "Local Node Service (Fallback)"
+      },
+    });
+  } catch (error) {
+    console.error("Recommendations error:", error);
+    res.status(500).json({
+      message: error.message || "Failed to generate recommendations",
     });
   }
 };

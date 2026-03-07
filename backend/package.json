@@ -4,15 +4,27 @@
   "description": "SkillSage AI Backend API",
   "main": "server.js",
   "scripts": {
-    "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "seed": "node src/scripts/seed-all.js"
+    "start": "node src/server.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format:check": "prettier --check \"src/**/*.{js,json,md}\"",
+    "format:fix": "prettier --write \"src/**/*.{js,json,md}\"",
+    "fix": "npm run format:fix && npm run lint:fix",
+    "check": "npm run format:check && npm run lint:check",
+    "test": "vitest run",
+    "test:watch": "vitest --ui",
+    "test:cov": "vitest run --coverage.enabled --coverage.reporter=html",
+    "pre-commit": "npm run fix && npm run test",
+    "seed": "node src/scripts/seed-all.js",
+    "seed:super-admin": "node src/scripts/seed-super-admin.js",
+    "db:clear": "node src/scripts/clear-all-collections.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@google/generative-ai": "^0.24.1",
+    "axios": "^1.13.6",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
@@ -21,9 +33,17 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.0.3",
     "multer": "^2.0.2",
+    "openai": "^6.25.0",
     "pdf-parse": "^2.4.5"
   },
   "devDependencies": {
-    "nodemon": "^3.0.2"
+    "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "^4.0.18",
+    "@vitest/ui": "^4.0.18",
+    "eslint": "^10.0.3",
+    "globals": "^17.4.0",
+    "nodemon": "^3.0.2",
+    "prettier": "^3.8.1",
+    "vitest": "^4.0.18"
   }
 }

@@ -61,7 +61,7 @@ exports.getUser = async (req, res) => {
 // @access  Private (Super Admin or Institution Admin)
 exports.createUser = async (req, res) => {
   try {
-    const { email, role, institution } = req.body;
+    const { email, role } = req.body;
 
     // Check if user exists
     const userExists = await User.findOne({ email });

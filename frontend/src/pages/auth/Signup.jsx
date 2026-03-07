@@ -1,20 +1,29 @@
-import { useState, useContext } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { GraduationCap, Mail, Lock, Eye, EyeOff, User, Building2, AlertCircle } from 'lucide-react';
-import Navbar from '../../components/common/Navbar';
-import { AuthContext } from '../../context/AuthContext';
+import { useState, useContext } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  GraduationCap,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  User,
+  Building2,
+  AlertCircle,
+} from "lucide-react";
+import Navbar from "../../components/common/Navbar";
+import { AuthContext } from "../../context/AuthContext";
 
 export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
-  const [userType, setUserType] = useState('student'); // 'student' or 'institution'
+  const [userType, setUserType] = useState("student"); // 'student' or 'institution'
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    password: '',
-    confirmPassword: ''
+    firstName: "",
+    lastName: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
   });
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const { signup } = useContext(AuthContext);
@@ -22,17 +31,17 @@ export default function Signup() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError("");
 
     // Validate passwords match
     if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
+      setError("Passwords do not match");
       return;
     }
 
     // Validate password length
     if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters long');
+      setError("Password must be at least 6 characters long");
       return;
     }
 
@@ -40,27 +49,30 @@ export default function Signup() {
 
     try {
       // Split name into firstName and lastName
-      const nameParts = formData.firstName.split(' ');
+      const nameParts = formData.firstName.split(" ");
       const firstName = nameParts[0] || formData.firstName;
-      const lastName = nameParts.slice(1).join(' ') || formData.lastName || 'User';
+      const lastName =
+        nameParts.slice(1).join(" ") || formData.lastName || "User";
 
       const userData = {
         firstName,
         lastName,
         email: formData.email,
         password: formData.password,
-        role: userType === 'institution' ? 'institutionadmin' : 'student'
+        role: userType === "institution" ? "institutionadmin" : "student",
       };
 
       await signup(userData);
-      
-      if (userType === 'institution') {
-        navigate('/onboarding/institution');
+
+      if (userType === "institution") {
+        navigate("/onboarding/institution");
       } else {
-        navigate('/dashboard/student');
+        navigate("/dashboard/student");
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed. Please try again.');
+      setError(
+        err.response?.data?.message || "Registration failed. Please try again.",
+      );
       setLoading(false);
     }
   };
@@ -73,194 +85,249 @@ export default function Signup() {
           {/* User Type Selection - Left Side */}
           <div className="w-72 flex-shrink-0">
             <div className="card sticky top-24">
-            <div className="mb-4">
-              <h3 className="text-lg font-bold mb-1">Choose Account Type</h3>
-              <p className="text-xs text-gray-600">Select how you want to register</p>
-            </div>
-            
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => setUserType('student')}
-                className={`w-full p-3 rounded-lg border-2 transition-all duration-300 hover:shadow-lg ${
-                  userType === 'student'
-                    ? 'border-blue-600 bg-blue-50 shadow-md'
-                    : 'border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                    userType === 'student' ? 'bg-gradient-to-br from-blue-500 to-blue-600' : 'bg-gray-100'
-                  }`}>
-                    <User className={`w-5 h-5 ${userType === 'student' ? 'text-white' : 'text-gray-400'}`} />
-                  </div>
-                  <div className="text-left flex-1">
-                    <div className={`text-sm font-semibold ${userType === 'student' ? 'text-blue-900' : 'text-gray-700'}`}>
-                      Student
-                    </div>
-                    <div className="text-xs text-gray-600">
-                      Individual account
-                    </div>
-                  </div>
-                  {userType === 'student' && (
-                    <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
-                  )}
-                </div>
-              </button>
+              <div className="mb-4">
+                <h3 className="text-lg font-bold mb-1">Choose Account Type</h3>
+                <p className="text-xs text-gray-600">
+                  Select how you want to register
+                </p>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => setUserType('institution')}
-                className={`w-full p-3 rounded-lg border-2 transition-all duration-300 hover:shadow-lg ${
-                  userType === 'institution'
-                    ? 'border-purple-600 bg-purple-50 shadow-md'
-                    : 'border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                    userType === 'institution' ? 'bg-gradient-to-br from-purple-500 to-purple-600' : 'bg-gray-100'
-                  }`}>
-                    <Building2 className={`w-5 h-5 ${userType === 'institution' ? 'text-white' : 'text-gray-400'}`} />
-                  </div>
-                  <div className="text-left flex-1">
-                    <div className={`text-sm font-semibold ${userType === 'institution' ? 'text-purple-900' : 'text-gray-700'}`}>
-                      Institution
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setUserType("student")}
+                  className={`w-full p-3 rounded-lg border-2 transition-all duration-300 hover:shadow-lg ${
+                    userType === "student"
+                      ? "border-blue-600 bg-blue-50 shadow-md"
+                      : "border-gray-200 hover:border-gray-300"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                        userType === "student"
+                          ? "bg-gradient-to-br from-blue-500 to-blue-600"
+                          : "bg-gray-100"
+                      }`}
+                    >
+                      <User
+                        className={`w-5 h-5 ${userType === "student" ? "text-white" : "text-gray-400"}`}
+                      />
                     </div>
-                    <div className="text-xs text-gray-600">
-                      College/University
+                    <div className="text-left flex-1">
+                      <div
+                        className={`text-sm font-semibold ${userType === "student" ? "text-blue-900" : "text-gray-700"}`}
+                      >
+                        Student
+                      </div>
+                      <div className="text-xs text-gray-600">
+                        Individual account
+                      </div>
                     </div>
+                    {userType === "student" && (
+                      <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
+                    )}
                   </div>
-                  {userType === 'institution' && (
-                    <div className="w-2 h-2 bg-purple-600 rounded-full"></div>
-                  )}
-                </div>
-              </button>
-            </div>
+                </button>
 
-            <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
-              <p className="text-xs text-blue-800">
-                <strong>💡 Tip:</strong> Choose Student for individual accounts or Institution for college setup.
-              </p>
+                <button
+                  type="button"
+                  onClick={() => setUserType("institution")}
+                  className={`w-full p-3 rounded-lg border-2 transition-all duration-300 hover:shadow-lg ${
+                    userType === "institution"
+                      ? "border-purple-600 bg-purple-50 shadow-md"
+                      : "border-gray-200 hover:border-gray-300"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                        userType === "institution"
+                          ? "bg-gradient-to-br from-purple-500 to-purple-600"
+                          : "bg-gray-100"
+                      }`}
+                    >
+                      <Building2
+                        className={`w-5 h-5 ${userType === "institution" ? "text-white" : "text-gray-400"}`}
+                      />
+                    </div>
+                    <div className="text-left flex-1">
+                      <div
+                        className={`text-sm font-semibold ${userType === "institution" ? "text-purple-900" : "text-gray-700"}`}
+                      >
+                        Institution
+                      </div>
+                      <div className="text-xs text-gray-600">
+                        College/University
+                      </div>
+                    </div>
+                    {userType === "institution" && (
+                      <div className="w-2 h-2 bg-purple-600 rounded-full"></div>
+                    )}
+                  </div>
+                </button>
+              </div>
+
+              <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                <p className="text-xs text-blue-800">
+                  <strong>💡 Tip:</strong> Choose Student for individual
+                  accounts or Institution for college setup.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Registration Form - Right Side */}
-        <div className="flex-1 max-w-md mx-auto">
-          {/* Signup Card */}
-          <div className="card animate-scaleIn">
-            <h1 className="text-2xl font-bold mb-1 text-center">Create Account</h1>
-            <p className="text-gray-600 text-center mb-6 text-sm">
-              {userType === 'institution' ? 'Register your institution' : 'Get started with SkillSage AI'}
-            </p>
+          {/* Registration Form - Right Side */}
+          <div className="flex-1 max-w-md mx-auto">
+            {/* Signup Card */}
+            <div className="card animate-scaleIn">
+              <h1 className="text-2xl font-bold mb-1 text-center">
+                Create Account
+              </h1>
+              <p className="text-gray-600 text-center mb-6 text-sm">
+                {userType === "institution"
+                  ? "Register your institution"
+                  : "Get started with SkillSage AI"}
+              </p>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Error Message */}
-              {error && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" />
-                  <p className="text-sm text-red-800">{error}</p>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Error Message */}
+                {error && (
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-red-800">{error}</p>
+                  </div>
+                )}
+
+                {/* Name */}
+                <div>
+                  <label className="form-label text-sm">
+                    {userType === "institution"
+                      ? "Institution Name"
+                      : "Full Name"}
+                  </label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <input
+                      type="text"
+                      className="form-input pl-10 py-2 text-sm"
+                      placeholder={
+                        userType === "institution" ? "MIT College" : "John Doe"
+                      }
+                      value={formData.firstName}
+                      onChange={(e) =>
+                        setFormData({ ...formData, firstName: e.target.value })
+                      }
+                      required
+                      disabled={loading}
+                    />
+                  </div>
                 </div>
-              )}
 
-              {/* Name */}
-              <div>
-                <label className="form-label text-sm">
-                  {userType === 'institution' ? 'Institution Name' : 'Full Name'}
+                {/* Email */}
+                <div>
+                  <label className="form-label text-sm">Email Address</label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <input
+                      type="email"
+                      className="form-input pl-10 py-2 text-sm"
+                      placeholder="you@example.com"
+                      value={formData.email}
+                      onChange={(e) =>
+                        setFormData({ ...formData, email: e.target.value })
+                      }
+                      required
+                      disabled={loading}
+                    />
+                  </div>
+                </div>
+
+                {/* Password */}
+                <div>
+                  <label className="form-label text-sm">Password</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      className="form-input pl-10 pr-10 py-2 text-sm"
+                      placeholder="••••••••"
+                      value={formData.password}
+                      onChange={(e) =>
+                        setFormData({ ...formData, password: e.target.value })
+                      }
+                      required
+                      disabled={loading}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      disabled={loading}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Confirm Password */}
+                <div>
+                  <label className="form-label text-sm">Confirm Password</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <input
+                      type="password"
+                      className="form-input pl-10 py-2 text-sm"
+                      placeholder="••••••••"
+                      value={formData.confirmPassword}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          confirmPassword: e.target.value,
+                        })
+                      }
+                      required
+                      disabled={loading}
+                    />
+                  </div>
+                </div>
+
+                {/* Terms */}
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="w-3.5 h-3.5 mt-0.5 rounded border-gray-300"
+                    required
+                    disabled={loading}
+                  />
+                  <span className="text-xs text-gray-600">
+                    I agree to the{" "}
+                    <a href="#" className="text-blue-600 hover:text-blue-700">
+                      Terms
+                    </a>{" "}
+                    and{" "}
+                    <a href="#" className="text-blue-600 hover:text-blue-700">
+                      Privacy Policy
+                    </a>
+                  </span>
                 </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type="text"
-                    className="form-input pl-10 py-2 text-sm"
-                    placeholder={userType === 'institution' ? 'MIT College' : 'John Doe'}
-                    value={formData.firstName}
-                    onChange={(e) => setFormData({...formData, firstName: e.target.value})}
-                    required
-                    disabled={loading}
-                  />
-                </div>
-              </div>
 
-              {/* Email */}
-              <div>
-                <label className="form-label text-sm">Email Address</label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type="email"
-                    className="form-input pl-10 py-2 text-sm"
-                    placeholder="you@example.com"
-                    value={formData.email}
-                    onChange={(e) => setFormData({...formData, email: e.target.value})}
-                    required
-                    disabled={loading}
-                  />
-                </div>
-              </div>
+                {/* Submit */}
+                <button
+                  type="submit"
+                  className="btn btn-primary w-full justify-center py-2 text-sm"
+                  disabled={loading}
+                >
+                  {loading ? "Creating Account..." : "Create Account"}
+                </button>
+              </form>
 
-              {/* Password */}
-              <div>
-                <label className="form-label text-sm">Password</label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    className="form-input pl-10 pr-10 py-2 text-sm"
-                    placeholder="••••••••"
-                    value={formData.password}
-                    onChange={(e) => setFormData({...formData, password: e.target.value})}
-                    required
-                    disabled={loading}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    disabled={loading}
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Confirm Password */}
-              <div>
-                <label className="form-label text-sm">Confirm Password</label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type="password"
-                    className="form-input pl-10 py-2 text-sm"
-                    placeholder="••••••••"
-                    value={formData.confirmPassword}
-                    onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})}
-                    required
-                    disabled={loading}
-                  />
-                </div>
-              </div>
-
-              {/* Terms */}
-              <label className="flex items-start gap-2 cursor-pointer">
-                <input type="checkbox" className="w-3.5 h-3.5 mt-0.5 rounded border-gray-300" required disabled={loading} />
-                <span className="text-xs text-gray-600">
-                  I agree to the{' '}
-                  <a href="#" className="text-blue-600 hover:text-blue-700">Terms</a>
-                  {' '}and{' '}
-                  <a href="#" className="text-blue-600 hover:text-blue-700">Privacy Policy</a>
-                </span>
-              </label>
-
-              {/* Submit */}
-              <button type="submit" className="btn btn-primary w-full justify-center py-2 text-sm" disabled={loading}>
-                {loading ? 'Creating Account...' : 'Create Account'}
-              </button>
-            </form>
-
-            {/* Google & Microsoft signup - commented out for now */}
-            {/* <div className="relative my-4">
+              {/* Google & Microsoft signup - commented out for now */}
+              {/* <div className="relative my-4">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-gray-300"></div>
               </div>
@@ -287,16 +354,19 @@ export default function Signup() {
               </button>
             </div> */}
 
-            {/* Login Link */}
-            <p className="text-center mt-4 text-gray-600 text-sm">
-              Already have an account?{' '}
-              <Link to="/login" className="text-blue-600 hover:text-blue-700 font-semibold">
-                Sign in
-              </Link>
-            </p>
+              {/* Login Link */}
+              <p className="text-center mt-4 text-gray-600 text-sm">
+                Already have an account?{" "}
+                <Link
+                  to="/login"
+                  className="text-blue-600 hover:text-blue-700 font-semibold"
+                >
+                  Sign in
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
-      </div>
       </div>
     </>
   );

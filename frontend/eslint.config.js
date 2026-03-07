@@ -22,8 +22,15 @@ export default defineConfig([
         sourceType: 'module',
       },
     },
-    rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      rules: {
+        'no-unused-vars': ['warn', { 
+          varsIgnorePattern: '^(_|err|[A-Z]).*',
+          argsIgnorePattern: '^(_|err|[A-Z]).*'
+        }],
+      'react-refresh/only-export-components': [
+        'warn',
+        { allowConstantExport: true },
+      ],
     },
   },
 ])

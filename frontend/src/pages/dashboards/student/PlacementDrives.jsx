@@ -33,7 +33,6 @@ export default function PlacementDrives() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterType, setFilterType] = useState("all");
-  const [selectedDrive, setSelectedDrive] = useState(null);
 
   useEffect(() => {
     fetchDrives();

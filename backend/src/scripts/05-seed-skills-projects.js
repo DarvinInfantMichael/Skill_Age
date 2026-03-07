@@ -7,7 +7,7 @@
  * Run standalone:  node scripts/05-seed-skills-projects.js
  * ──────────────────────────────────────────────────────────────────────────────
  */
-const { connectDB, disconnectDB, rand, pick } = require('./shared');
+const { connectDB, disconnectDB, rand } = require('./shared');
 
 const User    = require('../models/User');
 const { Skill, Project } = require('../models/SkillProject');

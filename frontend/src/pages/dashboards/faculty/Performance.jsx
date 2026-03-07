@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import {
   LayoutDashboard,
@@ -25,11 +25,10 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { assignmentService, courseService } from "../../../services";
+import { assignmentService } from "../../../services";
 
 export default function FacultyPerformance() {
   const [assignments, setAssignments] = useState([]);
-  const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [drillDownCourse, setDrillDownCourse] = useState(null); // for student-level detail
 
@@ -50,25 +49,23 @@ export default function FacultyPerformance() {
     { icon: Settings, label: "Settings", path: "/dashboard/faculty/settings" },
   ];
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const [assignmentsRes, coursesRes] = await Promise.all([
+      const [assignmentsRes] = await Promise.all([
         assignmentService.getAll().catch(() => ({ data: { data: [] } })),
-        courseService.getAll().catch(() => ({ data: { data: [] } })),
       ]);
       setAssignments(assignmentsRes.data.data || []);
-      setCourses(coursesRes.data.data || []);
     } catch (err) {
       console.error("Failed to fetch data:", err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   // Flatten all submissions from all assignments
   const allSubmissions = assignments.flatMap((a) =>
@@ -304,13 +301,13 @@ function StudentDrillDown({ courseName, assignments, onClose }) {
   // Gather all students who submitted to assignments within this course
   const studentMap = {};
   assignments
-    .filter(a => (a.course?.name === courseName || a.courseName === courseName))
-    .forEach(assignment => {
-      (assignment.submissions || []).forEach(sub => {
-        const sid = sub.student?._id || sub.student || 'unknown';
+    .filter((a) => a.course?.name === courseName || a.courseName === courseName)
+    .forEach((assignment) => {
+      (assignment.submissions || []).forEach((sub) => {
+        const sid = sub.student?._id || sub.student || "unknown";
         const name = sub.student
-          ? `${sub.student.firstName || ''} ${sub.student.lastName || ''}`.trim()
-          : 'Unknown Student';
+          ? `${sub.student.firstName || ""} ${sub.student.lastName || ""}`.trim()
+          : "Unknown Student";
         if (!studentMap[sid]) studentMap[sid] = { name, submissions: [] };
         studentMap[sid].submissions.push({
           title: assignment.title,
@@ -321,13 +318,21 @@ function StudentDrillDown({ courseName, assignments, onClose }) {
       });
     });
 
-  const studentList = Object.values(studentMap).map(s => {
-    const scored = s.submissions.filter(sub => sub.score != null);
-    const avg = scored.length > 0
-      ? Math.round(scored.reduce((sum, sub) => sum + (sub.score / sub.maxScore) * 100, 0) / scored.length)
-      : null;
-    return { ...s, avg, passed: avg != null && avg >= 60 };
-  }).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
+  const studentList = Object.values(studentMap)
+    .map((s) => {
+      const scored = s.submissions.filter((sub) => sub.score != null);
+      const avg =
+        scored.length > 0
+          ? Math.round(
+              scored.reduce(
+                (sum, sub) => sum + (sub.score / sub.maxScore) * 100,
+                0,
+              ) / scored.length,
+            )
+          : null;
+      return { ...s, avg, passed: avg != null && avg >= 60 };
+    })
+    .sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
@@ -337,7 +342,12 @@ function StudentDrillDown({ courseName, assignments, onClose }) {
             <h3 className="text-xl font-bold">Student Breakdown</h3>
             <p className="text-gray-500 text-sm">{courseName}</p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5" /></button>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-gray-100 rounded-lg"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
         <div className="overflow-y-auto flex-1 p-6">
           {studentList.length === 0 ? (
@@ -352,20 +362,38 @@ function StudentDrillDown({ courseName, assignments, onClose }) {
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white text-xs font-bold">
-                        {student.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
+                        {student.name
+                          .split(" ")
+                          .map((n) => n[0])
+                          .join("")
+                          .substring(0, 2)
+                          .toUpperCase()}
                       </div>
                       <span className="font-semibold">{student.name}</span>
                     </div>
                     <div className="flex items-center gap-3">
                       {student.avg !== null ? (
                         <>
-                          <span className={`text-lg font-bold ${
-                            student.avg >= 90 ? 'text-green-600' :
-                            student.avg >= 60 ? 'text-blue-600' : 'text-red-600'
-                          }`}>{student.avg}%</span>
-                          <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                            student.passed ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                          }`}>{student.passed ? 'Pass' : 'Fail'}</span>
+                          <span
+                            className={`text-lg font-bold ${
+                              student.avg >= 90
+                                ? "text-green-600"
+                                : student.avg >= 60
+                                  ? "text-blue-600"
+                                  : "text-red-600"
+                            }`}
+                          >
+                            {student.avg}%
+                          </span>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                              student.passed
+                                ? "bg-green-100 text-green-700"
+                                : "bg-red-100 text-red-700"
+                            }`}
+                          >
+                            {student.passed ? "Pass" : "Fail"}
+                          </span>
                         </>
                       ) : (
                         <span className="text-gray-400 text-sm">No score</span>
@@ -374,16 +402,28 @@ function StudentDrillDown({ courseName, assignments, onClose }) {
                   </div>
                   {student.avg !== null && (
                     <div className="bg-gray-200 rounded-full h-2">
-                      <div className={`h-2 rounded-full ${
-                        student.avg >= 90 ? 'bg-green-500' :
-                        student.avg >= 60 ? 'bg-blue-500' : 'bg-red-500'
-                      }`} style={{ width: `${student.avg}%` }} />
+                      <div
+                        className={`h-2 rounded-full ${
+                          student.avg >= 90
+                            ? "bg-green-500"
+                            : student.avg >= 60
+                              ? "bg-blue-500"
+                              : "bg-red-500"
+                        }`}
+                        style={{ width: `${student.avg}%` }}
+                      />
                     </div>
                   )}
                   <div className="flex gap-2 mt-2 flex-wrap">
                     {student.submissions.map((sub, j) => (
-                      <span key={j} className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
-                        {sub.title}: {sub.score != null ? `${sub.score}/${sub.maxScore}` : 'Not graded'}
+                      <span
+                        key={j}
+                        className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded"
+                      >
+                        {sub.title}:{" "}
+                        {sub.score != null
+                          ? `${sub.score}/${sub.maxScore}`
+                          : "Not graded"}
                       </span>
                     ))}
                   </div>

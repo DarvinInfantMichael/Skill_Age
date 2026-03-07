@@ -190,84 +190,10 @@ function SuperAdminSettings() {
 
 // Institution Admin pages
 function InstitutionAdminFaculty() {
-  const menuItems = [
-    {
-      icon: LayoutDashboard,
-      label: "Dashboard",
-      path: "/dashboard/institution-admin",
-    },
-    {
-      icon: Users,
-      label: "Students",
-      path: "/dashboard/institution-admin/students",
-    },
-    {
-      icon: UserCheck,
-      label: "Faculty",
-      path: "/dashboard/institution-admin/faculty",
-    },
-    {
-      icon: Building2,
-      label: "Departments",
-      path: "/dashboard/institution-admin/departments",
-    },
-    {
-      icon: BookOpen,
-      label: "Courses",
-      path: "/dashboard/institution-admin/courses",
-    },
-    {
-      icon: BarChart,
-      label: "Analytics",
-      path: "/dashboard/institution-admin/analytics",
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/institution-admin/settings",
-    },
-  ];
   return <InstitutionAdminFacultyPage />;
 }
 
 function InstitutionAdminDepartments() {
-  const menuItems = [
-    {
-      icon: LayoutDashboard,
-      label: "Dashboard",
-      path: "/dashboard/institution-admin",
-    },
-    {
-      icon: Users,
-      label: "Students",
-      path: "/dashboard/institution-admin/students",
-    },
-    {
-      icon: UserCheck,
-      label: "Faculty",
-      path: "/dashboard/institution-admin/faculty",
-    },
-    {
-      icon: Building2,
-      label: "Departments",
-      path: "/dashboard/institution-admin/departments",
-    },
-    {
-      icon: BookOpen,
-      label: "Courses",
-      path: "/dashboard/institution-admin/courses",
-    },
-    {
-      icon: BarChart,
-      label: "Analytics",
-      path: "/dashboard/institution-admin/analytics",
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/institution-admin/settings",
-    },
-  ];
   return <InstitutionAdminDepartmentsPage />;
 }
 
@@ -320,43 +246,6 @@ function InstitutionAdminCourses() {
 }
 
 function InstitutionAdminAnalytics() {
-  const menuItems = [
-    {
-      icon: LayoutDashboard,
-      label: "Dashboard",
-      path: "/dashboard/institution-admin",
-    },
-    {
-      icon: Users,
-      label: "Students",
-      path: "/dashboard/institution-admin/students",
-    },
-    {
-      icon: UserCheck,
-      label: "Faculty",
-      path: "/dashboard/institution-admin/faculty",
-    },
-    {
-      icon: Building2,
-      label: "Departments",
-      path: "/dashboard/institution-admin/departments",
-    },
-    {
-      icon: BookOpen,
-      label: "Courses",
-      path: "/dashboard/institution-admin/courses",
-    },
-    {
-      icon: BarChart,
-      label: "Analytics",
-      path: "/dashboard/institution-admin/analytics",
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/institution-admin/settings",
-    },
-  ];
   return <InstitutionAdminAnalyticsPage />;
 }
 
@@ -407,7 +296,6 @@ function InstitutionAdminSettings() {
     />
   );
 }
-
 
 function App() {
   return (
@@ -566,12 +454,36 @@ function App() {
               <ComingSoon
                 role="placement-officer"
                 menuItems={[
-                  { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/placement-officer' },
-                  { icon: Users, label: 'Students', path: '/dashboard/placement-officer/students' },
-                  { icon: Briefcase, label: 'Placement Drives', path: '/dashboard/placement-officer/drives' },
-                  { icon: Building2, label: 'Companies', path: '/dashboard/placement-officer/companies' },
-                  { icon: FileText, label: 'Resumes', path: '/dashboard/placement-officer/resumes' },
-                  { icon: Settings, label: 'Settings', path: '/dashboard/placement-officer/settings' },
+                  {
+                    icon: LayoutDashboard,
+                    label: "Dashboard",
+                    path: "/dashboard/placement-officer",
+                  },
+                  {
+                    icon: Users,
+                    label: "Students",
+                    path: "/dashboard/placement-officer/students",
+                  },
+                  {
+                    icon: Briefcase,
+                    label: "Placement Drives",
+                    path: "/dashboard/placement-officer/drives",
+                  },
+                  {
+                    icon: Building2,
+                    label: "Companies",
+                    path: "/dashboard/placement-officer/companies",
+                  },
+                  {
+                    icon: FileText,
+                    label: "Resumes",
+                    path: "/dashboard/placement-officer/resumes",
+                  },
+                  {
+                    icon: Settings,
+                    label: "Settings",
+                    path: "/dashboard/placement-officer/settings",
+                  },
                 ]}
                 title="Resumes"
                 description="Review student resumes"
@@ -584,12 +496,36 @@ function App() {
               <ComingSoon
                 role="placement-officer"
                 menuItems={[
-                  { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard/placement-officer' },
-                  { icon: Users, label: 'Students', path: '/dashboard/placement-officer/students' },
-                  { icon: Briefcase, label: 'Placement Drives', path: '/dashboard/placement-officer/drives' },
-                  { icon: Building2, label: 'Companies', path: '/dashboard/placement-officer/companies' },
-                  { icon: FileText, label: 'Resumes', path: '/dashboard/placement-officer/resumes' },
-                  { icon: Settings, label: 'Settings', path: '/dashboard/placement-officer/settings' },
+                  {
+                    icon: LayoutDashboard,
+                    label: "Dashboard",
+                    path: "/dashboard/placement-officer",
+                  },
+                  {
+                    icon: Users,
+                    label: "Students",
+                    path: "/dashboard/placement-officer/students",
+                  },
+                  {
+                    icon: Briefcase,
+                    label: "Placement Drives",
+                    path: "/dashboard/placement-officer/drives",
+                  },
+                  {
+                    icon: Building2,
+                    label: "Companies",
+                    path: "/dashboard/placement-officer/companies",
+                  },
+                  {
+                    icon: FileText,
+                    label: "Resumes",
+                    path: "/dashboard/placement-officer/resumes",
+                  },
+                  {
+                    icon: Settings,
+                    label: "Settings",
+                    path: "/dashboard/placement-officer/settings",
+                  },
                 ]}
                 title="Settings"
                 description="Placement settings"

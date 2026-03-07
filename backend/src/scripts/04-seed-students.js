@@ -7,7 +7,7 @@
  * Run standalone:  node scripts/04-seed-students.js
  * ──────────────────────────────────────────────────────────────────────────────
  */
-const { connectDB, disconnectDB, rand, pick, daysFromNow } = require('./shared');
+const { connectDB, disconnectDB, rand, pick } = require('./shared');
 
 const User           = require('../models/User');
 const Institution    = require('../models/Institution');

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   Building2,
@@ -60,11 +60,7 @@ export default function DriveDetails() {
     }
   })();
 
-  useEffect(() => {
-    fetchDriveDetails();
-  }, [id]);
-
-  const fetchDriveDetails = async () => {
+  const fetchDriveDetails = useCallback(async () => {
     try {
       setLoading(true);
       const response = await placementDriveService.getDriveDetails(id);
@@ -77,7 +73,11 @@ export default function DriveDetails() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+  useEffect(() => {
+    fetchDriveDetails();
+  }, [fetchDriveDetails]);
 
   const handleApply = async () => {
     try {

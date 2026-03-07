@@ -6,6 +6,7 @@ const {
   analyzeResume,
   chat,
   uploadResume,
+  getRecommendations,
 } = require("../controllers/aiController");
 
 // Configure multer for in-memory PDF storage
@@ -26,6 +27,7 @@ router.use(protect);
 
 router.post("/analyze-resume", analyzeResume);
 router.post("/chat", chat);
+router.get("/recommendations", getRecommendations);
 router.post(
   "/upload-resume",
   (req, res, next) => {

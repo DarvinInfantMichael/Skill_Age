@@ -1,0 +1,34 @@
+# GitHub Copilot Ignore File
+# Prevents Copilot from reading sensitive files
+
+# Environment files - contains API keys and secrets
+.env
+.env.*
+*.env
+**/.env
+**/.env.*
+
+# Backend environment files
+backend/.env
+backend/.env.*
+
+# Frontend environment files
+frontend/.env
+frontend/.env.*
+
+# Other sensitive files
+*.pem
+*.key
+*.cert
+*.p12
+credentials.json
+secrets.json
+config/secrets.*
+
+# Database files
+*.sqlite
+*.db
+
+# Log files that may contain sensitive data
+*.log
+logs/

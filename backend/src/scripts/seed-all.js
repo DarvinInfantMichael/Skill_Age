@@ -84,7 +84,7 @@ const run = async () => {
   console.log('━'.repeat(55));
   console.log('02  Staff – Admin · Placement Officer · Faculty');
   console.log('━'.repeat(55));
-  const { instAdmin, placementOfficer, faculty1, faculty2, faculty3 } = await seedStaff(inst1);
+  const { placementOfficer, faculty1, faculty2, faculty3 } = await seedStaff(inst1);
 
   // ── 03 Recruiters ──────────────────────────────────────────────────────────
   console.log('━'.repeat(55));

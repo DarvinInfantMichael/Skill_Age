@@ -1,16 +1,23 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { GraduationCap, Building2, Globe, User, Mail, CheckCircle } from 'lucide-react';
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  GraduationCap,
+  Building2,
+  Globe,
+  User,
+  Mail,
+  CheckCircle,
+} from "lucide-react";
 
 export default function InstitutionOnboarding() {
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
-    institutionName: '',
-    domain: '',
-    type: '',
-    adminName: '',
-    adminEmail: '',
-    adminRole: 'institution-admin'
+    institutionName: "",
+    domain: "",
+    type: "",
+    adminName: "",
+    adminEmail: "",
+    adminRole: "institution-admin",
   });
 
   const handleSubmit = (e) => {
@@ -18,8 +25,8 @@ export default function InstitutionOnboarding() {
     if (step < 3) {
       setStep(step + 1);
     } else {
-      console.log('Onboarding complete:', formData);
-      window.location.href = '/dashboard/institution-admin';
+      console.log("Onboarding complete:", formData);
+      window.location.href = "/dashboard/institution-admin";
     }
   };
 
@@ -40,13 +47,19 @@ export default function InstitutionOnboarding() {
         <div className="flex items-center justify-center gap-4 mb-8">
           {[1, 2, 3].map((num) => (
             <div key={num} className="flex items-center gap-2">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-all ${
-                step >= num ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'
-              }`}>
+              <div
+                className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-all ${
+                  step >= num
+                    ? "bg-blue-600 text-white"
+                    : "bg-gray-200 text-gray-600"
+                }`}
+              >
                 {step > num ? <CheckCircle className="w-6 h-6" /> : num}
               </div>
               {num < 3 && (
-                <div className={`w-16 h-1 rounded ${step > num ? 'bg-blue-600' : 'bg-gray-200'}`}></div>
+                <div
+                  className={`w-16 h-1 rounded ${step > num ? "bg-blue-600" : "bg-gray-200"}`}
+                ></div>
               )}
             </div>
           ))}
@@ -59,8 +72,12 @@ export default function InstitutionOnboarding() {
             {step === 1 && (
               <div className="space-y-6">
                 <div className="text-center mb-6">
-                  <h2 className="text-2xl font-bold mb-2">Institution Details</h2>
-                  <p className="text-gray-600">Tell us about your institution</p>
+                  <h2 className="text-2xl font-bold mb-2">
+                    Institution Details
+                  </h2>
+                  <p className="text-gray-600">
+                    Tell us about your institution
+                  </p>
                 </div>
 
                 <div>
@@ -72,7 +89,12 @@ export default function InstitutionOnboarding() {
                       className="form-input pl-11"
                       placeholder="MIT College of Engineering"
                       value={formData.institutionName}
-                      onChange={(e) => setFormData({...formData, institutionName: e.target.value})}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          institutionName: e.target.value,
+                        })
+                      }
                       required
                     />
                   </div>
@@ -83,7 +105,9 @@ export default function InstitutionOnboarding() {
                   <select
                     className="form-input"
                     value={formData.type}
-                    onChange={(e) => setFormData({...formData, type: e.target.value})}
+                    onChange={(e) =>
+                      setFormData({ ...formData, type: e.target.value })
+                    }
                     required
                   >
                     <option value="">Select type</option>
@@ -103,7 +127,9 @@ export default function InstitutionOnboarding() {
                       className="form-input pl-11"
                       placeholder="mitcoe.edu"
                       value={formData.domain}
-                      onChange={(e) => setFormData({...formData, domain: e.target.value})}
+                      onChange={(e) =>
+                        setFormData({ ...formData, domain: e.target.value })
+                      }
                       required
                     />
                   </div>
@@ -118,8 +144,12 @@ export default function InstitutionOnboarding() {
             {step === 2 && (
               <div className="space-y-6">
                 <div className="text-center mb-6">
-                  <h2 className="text-2xl font-bold mb-2">Admin Account Setup</h2>
-                  <p className="text-gray-600">Create the primary administrator account</p>
+                  <h2 className="text-2xl font-bold mb-2">
+                    Admin Account Setup
+                  </h2>
+                  <p className="text-gray-600">
+                    Create the primary administrator account
+                  </p>
                 </div>
 
                 <div>
@@ -131,7 +161,9 @@ export default function InstitutionOnboarding() {
                       className="form-input pl-11"
                       placeholder="John Doe"
                       value={formData.adminName}
-                      onChange={(e) => setFormData({...formData, adminName: e.target.value})}
+                      onChange={(e) =>
+                        setFormData({ ...formData, adminName: e.target.value })
+                      }
                       required
                     />
                   </div>
@@ -146,16 +178,22 @@ export default function InstitutionOnboarding() {
                       className="form-input pl-11"
                       placeholder="admin@mitcoe.edu"
                       value={formData.adminEmail}
-                      onChange={(e) => setFormData({...formData, adminEmail: e.target.value})}
+                      onChange={(e) =>
+                        setFormData({ ...formData, adminEmail: e.target.value })
+                      }
                       required
                     />
                   </div>
                 </div>
 
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <h4 className="font-semibold text-blue-900 mb-2">Admin Privileges</h4>
+                  <h4 className="font-semibold text-blue-900 mb-2">
+                    Admin Privileges
+                  </h4>
                   <ul className="text-sm text-blue-800 space-y-1">
-                    <li>• Manage all users (students, faculty, placement officers)</li>
+                    <li>
+                      • Manage all users (students, faculty, placement officers)
+                    </li>
                     <li>• Configure departments and courses</li>
                     <li>• Access institution-wide analytics</li>
                     <li>• Manage subscription and billing</li>
@@ -172,7 +210,9 @@ export default function InstitutionOnboarding() {
                     <CheckCircle className="w-10 h-10 text-green-600" />
                   </div>
                   <h2 className="text-2xl font-bold mb-2">Review & Confirm</h2>
-                  <p className="text-gray-600">Please verify your information</p>
+                  <p className="text-gray-600">
+                    Please verify your information
+                  </p>
                 </div>
 
                 <div className="space-y-4">
@@ -181,11 +221,15 @@ export default function InstitutionOnboarding() {
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
                         <span className="text-gray-600">Name:</span>
-                        <span className="font-medium">{formData.institutionName}</span>
+                        <span className="font-medium">
+                          {formData.institutionName}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Type:</span>
-                        <span className="font-medium capitalize">{formData.type}</span>
+                        <span className="font-medium capitalize">
+                          {formData.type}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Domain:</span>
@@ -199,11 +243,15 @@ export default function InstitutionOnboarding() {
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
                         <span className="text-gray-600">Name:</span>
-                        <span className="font-medium">{formData.adminName}</span>
+                        <span className="font-medium">
+                          {formData.adminName}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Email:</span>
-                        <span className="font-medium">{formData.adminEmail}</span>
+                        <span className="font-medium">
+                          {formData.adminEmail}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Role:</span>
@@ -226,8 +274,11 @@ export default function InstitutionOnboarding() {
                   Back
                 </button>
               )}
-              <button type="submit" className="btn btn-primary flex-1 justify-center">
-                {step === 3 ? 'Complete Setup' : 'Continue'}
+              <button
+                type="submit"
+                className="btn btn-primary flex-1 justify-center"
+              >
+                {step === 3 ? "Complete Setup" : "Continue"}
               </button>
             </div>
           </form>

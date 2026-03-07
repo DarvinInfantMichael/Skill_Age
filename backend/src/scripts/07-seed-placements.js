@@ -14,7 +14,7 @@
  * Run standalone:  node scripts/07-seed-placements.js
  * ──────────────────────────────────────────────────────────────────────────────
  */
-const { connectDB, disconnectDB, rand, pick, daysFromNow } = require('./shared');
+const { connectDB, disconnectDB, rand, daysFromNow } = require('./shared');
 
 const User          = require('../models/User');
 const Institution   = require('../models/Institution');
@@ -144,7 +144,7 @@ const mkApp = async (drive, student, status, rounds = [], offerDetails = {}) => 
       status, rounds, offerDetails,
       appliedAt: new Date(Date.now() - rand(5, 25) * 86_400_000),
     });
-  } catch (_) { /* ignore duplicate index violation */ }
+  } catch { /* ignore duplicate index violation */ }
 };
 
 const seedPlacements = async ({ inst1Arg, studentsArg, recruitersArg, placementOfficerArg } = {}) => {

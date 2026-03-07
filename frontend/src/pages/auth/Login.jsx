@@ -90,7 +90,7 @@ export default function Login() {
 
     try {
       const user = await login(credentials.email, credentials.password);
-      
+
       // Route based on user role from backend
       const roleRoutes = {
         superadmin: "/dashboard/super-admin",
@@ -103,7 +103,9 @@ export default function Login() {
 
       navigate(roleRoutes[user.role] || "/dashboard/student");
     } catch (err) {
-      setError(err.response?.data?.message || "Login failed. Please try again.");
+      setError(
+        err.response?.data?.message || "Login failed. Please try again.",
+      );
       setLoading(false);
     }
   };
@@ -115,7 +117,7 @@ export default function Login() {
 
     try {
       const user = await login(formData.email, formData.password);
-      
+
       // Route based on user role from backend
       const roleRoutes = {
         superadmin: "/dashboard/super-admin",

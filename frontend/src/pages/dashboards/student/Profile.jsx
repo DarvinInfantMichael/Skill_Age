@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import {
   User,
@@ -49,7 +48,6 @@ import {
 } from "recharts";
 
 export default function Profile() {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -60,7 +58,6 @@ export default function Profile() {
   // Modal states
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState("");
-  const [editMode, setEditMode] = useState(false);
 
   // Form data
   const [formData, setFormData] = useState({});
@@ -142,7 +139,7 @@ export default function Profile() {
       await fetchProfile();
       setSuccess("Item deleted successfully");
       setTimeout(() => setSuccess(""), 3000);
-    } catch (err) {
+    } catch {
       setError("Failed to delete item");
     } finally {
       setSaving(false);
@@ -271,7 +268,7 @@ export default function Profile() {
                           `Profile is now ${newStatus ? "Public" : "Private"}`,
                         );
                         setTimeout(() => setSuccess(""), 3000);
-                      } catch (err) {
+                      } catch {
                         setProfile((prev) => ({
                           ...prev,
                           isPublic: !newStatus,
@@ -534,7 +531,7 @@ export default function Profile() {
 }
 
 // Overview Tab Component
-function OverviewTab({ profile, getScoreColor, getScoreBgColor }) {
+function OverviewTab({ profile, _getScoreColor, _getScoreBgColor }) {
   const readiness = profile?.placementReadiness || {};
   const overallScore = readiness.overallScore || 0;
 
@@ -568,12 +565,6 @@ function OverviewTab({ profile, getScoreColor, getScoreBgColor }) {
       icon: Trophy,
     },
   ];
-
-  const pieData = categoryData.map((cat) => ({
-    name: cat.name,
-    value: cat.value,
-    fill: cat.color,
-  }));
 
   return (
     <div className="space-y-6">
@@ -1643,12 +1634,6 @@ function PlacementsTab({ profile, onAdd, onDelete }) {
     return colors[status] || "gray";
   };
 
-  const activeApplications = applications.filter(
-    (app) =>
-      !["Rejected", "Withdrawn", "Offer Rejected"].includes(
-        app.applicationStatus,
-      ),
-  );
   const offerCount = applications.filter((app) =>
     ["Offer Received", "Offer Accepted"].includes(app.applicationStatus),
   ).length;

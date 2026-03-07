@@ -1,11 +1,11 @@
-import DashboardSidebar from './DashboardSidebar';
-import { Construction } from 'lucide-react';
+import DashboardSidebar from "./DashboardSidebar";
+import { Construction } from "lucide-react";
 
 export default function ComingSoon({ role, menuItems, title, description }) {
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role={role} menuItems={menuItems} />
-      
+
       <div className="dashboard-content">
         <div className="flex items-center justify-center min-h-[80vh]">
           <div className="text-center">

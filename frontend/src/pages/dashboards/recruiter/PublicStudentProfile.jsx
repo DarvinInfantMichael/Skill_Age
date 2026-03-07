@@ -29,21 +29,21 @@ export default function PublicStudentProfile() {
   const [activeTab, setActiveTab] = useState("overview");
 
   useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        setLoading(true);
+        const res = await recruiterService.viewTalentProfile(id);
+        setProfile(res.data.data);
+      } catch (err) {
+        setError("Failed to load profile");
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchProfile();
   }, [id]);
-
-  const fetchProfile = async () => {
-    try {
-      setLoading(true);
-      const res = await recruiterService.viewTalentProfile(id);
-      setProfile(res.data.data);
-    } catch (err) {
-      setError("Failed to load profile");
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const getScoreColor = (score) => {
     if (score >= 80) return "text-green-600";

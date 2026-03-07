@@ -37,7 +37,7 @@ exports.getInstitution = async (req, res) => {
 // @access  Private (Super Admin)
 exports.createInstitution = async (req, res) => {
   try {
-    const { name, code, email } = req.body;
+    const { code, email } = req.body;
 
     // Check if institution code or email already exists
     const existingInstitution = await Institution.findOne({
