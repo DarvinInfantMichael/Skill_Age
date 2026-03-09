@@ -564,7 +564,7 @@ const roadmaps = {
         icon: "✨",
         topics: [
           {
-            name: "OpenAI / Gemini / Claude APIs",
+            name: "OpenAI / Azure / Claude APIs",
             resources: ["API Docs"],
             type: "essential",
           },

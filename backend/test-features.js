@@ -7,7 +7,7 @@
 
 const axios = require("axios");
 
-const BASE_URL = process.env.API_URL || "http://localhost:5000/api";
+const BASE_URL = process.env.API_URL || "http://localhost:3001/api";
 
 // Test credentials (adjust based on your seed data)
 const credentials = {

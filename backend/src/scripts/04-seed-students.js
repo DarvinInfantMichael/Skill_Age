@@ -39,7 +39,7 @@ const STUDENT_DATA = [
 
 const PROJECT_SAMPLES = [
   { title: 'E-Commerce Platform',       tech: ['React', 'Node.js', 'MongoDB', 'Stripe'],       status: 'completed' },
-  { title: 'AI Resume Analyzer',        tech: ['Python', 'FastAPI', 'Gemini API', 'React'],    status: 'completed' },
+  { title: 'AI Resume Analyzer',        tech: ['Python', 'FastAPI', 'Azure OpenAI', 'React'],    status: 'completed' },
   { title: 'Real-time Chat App',        tech: ['React', 'Socket.io', 'Node.js', 'Redis'],      status: 'completed' },
   { title: 'Student Management System', tech: ['React', 'Express', 'PostgreSQL', 'JWT'],       status: 'completed' },
   { title: 'IoT Smart Home Dashboard',  tech: ['React', 'MQTT', 'Node.js', 'InfluxDB'],        status: 'completed' },

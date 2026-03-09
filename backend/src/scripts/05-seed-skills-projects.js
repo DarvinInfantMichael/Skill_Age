@@ -73,8 +73,8 @@ const PROJECT_POOL = [
   },
   {
     title: 'AI Resume Analyzer',
-    desc: 'NLP-powered resume scoring and ATS optimization tool built with Python and Gemini AI.',
-    tech: ['Python', 'FastAPI', 'Gemini API', 'React', 'MongoDB'],
+    desc: 'NLP-powered resume scoring and ATS optimization tool built with Python and Azure OpenAI.',
+    tech: ['Python', 'FastAPI', 'Azure OpenAI', 'React', 'MongoDB'],
     github: 'https://github.com/skillsage/resume-ai',
     status: 'completed',
   },

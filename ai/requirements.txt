@@ -6,6 +6,8 @@ httpx
 langchain
 langchain-community
 langchain-openai
+langchain-groq
+langchain-google-genai
 sentence-transformers
 chromadb
 pandas

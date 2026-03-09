@@ -134,18 +134,54 @@ const normalizeAnalysis = (rawAnalysis, fallbackSummary) => {
 };
 
 /**
- * @desc    Analyze resume text with Gemini AI
+ * @desc    Analyze resume text with Azure OpenAI
  * @route   POST /api/ai/analyze-resume
  * @access  Private
  */
 exports.analyzeResume = async (req, res) => {
   try {
     const { resumeText } = req.body;
+    const userId = req.user && req.user.id ? req.user.id : null;
 
     if (!resumeText || resumeText.trim().length < 50) {
       return res.status(400).json({
         message: "Please provide resume text (minimum 50 characters)",
       });
+    }
+
+    // Try Python AI Service first (RAG model)
+    try {
+      console.log(`Forwarding analyze-resume to Python AI service at ${AI_SERVICE_URL}...`);
+      let studentContext = null;
+      if (userId) {
+        studentContext = await ragService.retrieveStudentContext(userId);
+      }
+      
+      const pythonResponse = await axios.post(
+        `${AI_SERVICE_URL}/analyze-resume`,
+        {
+          resume_text: resumeText,
+          student_data: studentContext,
+        },
+        { timeout: 30000 }
+      );
+
+      if (pythonResponse.data && pythonResponse.data.success) {
+        const analysis = normalizeAnalysis(pythonResponse.data.analysis);
+        return res.json({
+          success: true,
+          data: analysis,
+          meta: {
+            parsedSuccessfully: true,
+            source: "Python AI Service"
+          },
+        });
+      }
+    } catch (pythonError) {
+      console.warn(
+        "Python AI Service unavailable for analyze-resume, falling back to local:",
+        pythonError.message
+      );
     }
 
     if (
@@ -288,31 +324,62 @@ exports.chat = async (req, res) => {
       return res.status(400).json({ message: "Message is required" });
     }
 
+    // Retrieve relevant student context using RAG service
+    console.log("Retrieving student context for RAG...");
+    const studentContext = await ragService.getRelevantContext(userId, message);
+
+    // ── 1) Try Python AI Service FIRST (has vector DB + RAG pipeline) ──
+    try {
+      console.log(`Forwarding query to Python AI service at ${AI_SERVICE_URL}...`);
+      const pythonResponse = await axios.post(
+        `${AI_SERVICE_URL}/placement-guidance`,
+        {
+          user_id: userId,
+          query: message,
+          student_data: studentContext,
+        },
+        { timeout: 30000 }
+      );
+
+      if (pythonResponse.data && pythonResponse.data.success) {
+        return res.json({
+          success: true,
+          data: {
+            message: pythonResponse.data.guidance,
+            timestamp: new Date().toISOString(),
+            contextUsed: true,
+            source: "Python AI Service (RAG)",
+          },
+        });
+      }
+    } catch (pythonError) {
+      console.warn(
+        "Python AI Service unavailable, falling back to Azure OpenAI:",
+        pythonError.message
+      );
+    }
+
+    // ── 2) Fallback: Azure OpenAI direct call ──
     if (
       !process.env.AZURE_OPENAI_API_KEY ||
       !process.env.AZURE_OPENAI_ENDPOINT
     ) {
       return res.status(500).json({
         message:
-          "Azure OpenAI credentials are not configured. Please add AZURE_OPENAI_API_KEY and AZURE_OPENAI_ENDPOINT to your .env file.",
+          "AI service is currently unavailable. Please try again later.",
       });
     }
 
     const client = getOpenAIClient();
-
-    // Retrieve relevant student context using RAG
-    console.log("Retrieving student context for RAG...");
-    const studentContext = await ragService.getRelevantContext(userId, message);
     const contextString = ragService.generateContextString(
       studentContext,
       message,
     );
 
-    // Build conversation context
     let conversationMessages = "";
     if (conversationHistory && conversationHistory.length > 0) {
       conversationMessages = conversationHistory
-        .slice(-8) // Keep last 8 messages for context
+        .slice(-8)
         .map(
           (msg) =>
             `${msg.type === "user" ? "Student" : "Assistant"}: ${msg.text}`,
@@ -320,7 +387,6 @@ exports.chat = async (req, res) => {
         .join("\n");
     }
 
-    // Create enhanced prompt with student context
     const systemPrompt = `You are SkillSage AI, a personalized academic and career assistant for college students.
 
 IMPORTANT: You have access to the student's actual data below. Use this data to provide highly personalized, specific, and actionable responses. Reference their actual projects, grades, skills, applications, and assignments when relevant.
@@ -340,12 +406,12 @@ Your capabilities:
 8. **Learning Roadmaps**: Create personalized learning paths based on their background
 
 Guidelines:
-- **Be Specific**: Always reference their actual data (e.g., "Based on your current CGPA of 8.5..." or "I see you've worked on a project using React...")
+- **Be Specific**: Always reference their actual data
 - **Be Actionable**: Provide concrete next steps
 - **Be Encouraging**: Acknowledge their achievements and progress
 - **Be Honest**: If they need improvement in areas, suggest it constructively
 - Use markdown formatting for better readability
-- Keep responses concise but informative (200-400 words unless detailed explanation is requested)
+- Keep responses concise but informative (200-400 words)
 - If you don't have specific data about something they ask, say so and provide general guidance
 
 ${conversationMessages ? `\nPrevious conversation:\n${conversationMessages}\n` : ""}
@@ -363,43 +429,13 @@ Provide a personalized, helpful response based on their actual data:`;
 
     const responseText = completion.choices[0].message.content;
 
-    // Optional: Call Python AI Service for specialized guidance
-    // If the student is asking about placements specifically, we can route to Python
-    // for advanced skill analysis/matching logic
-    try {
-      console.log(`Forwarding query to Python AI service at ${AI_SERVICE_URL}...`);
-      const pythonResponse = await axios.post(`${AI_SERVICE_URL}/placement-guidance`, {
-        user_id: userId,
-        query: message,
-        student_data: studentContext
-      });
-
-      if (pythonResponse.data && pythonResponse.data.success) {
-        // We can either replace the response or append it
-        // For now, let's just return the Python response if it's available
-        // as the primary source of truth for specialized guidance
-        return res.json({
-          success: true,
-          data: {
-            message: pythonResponse.data.guidance || responseText,
-            timestamp: new Date().toISOString(),
-            contextUsed: true,
-            source: "Python AI Service"
-          },
-        });
-      }
-    } catch (pythonError) {
-      console.warn("Python AI Service unavailable or error:", pythonError.message);
-      // Fallback to local Node logic if Python service is down
-    }
-
     res.json({
       success: true,
       data: {
         message: responseText,
         timestamp: new Date().toISOString(),
-        contextUsed: contextString.length > 0, // Indicate if student data was used
-        source: "Azure OpenAI Directly"
+        contextUsed: contextString.length > 0,
+        source: "Azure OpenAI Direct",
       },
     });
   } catch (error) {
@@ -412,7 +448,7 @@ Provide a personalized, helpful response based on their actual data:`;
     ) {
       return res.status(429).json({
         message:
-          "AI assistant is currently rate limited. Please try again in a few moments or check your Azure OpenAI quota.",
+          "AI assistant is currently rate limited. Please try again in a few moments.",
       });
     }
 
@@ -431,6 +467,7 @@ Provide a personalized, helpful response based on their actual data:`;
     });
   }
 };
+
 
 /**
  * @desc    Upload and extract text from PDF resume

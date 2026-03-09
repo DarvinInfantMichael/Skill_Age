@@ -5,7 +5,7 @@
  * Make sure to:
  * 1. Have MongoDB running
  * 2. Have test student data seeded
- * 3. Set GEMINI_API_KEY in .env
+ * 3. Set AZURE_OPENAI_API_KEY in .env
  */
 
 const mongoose = require("mongoose");

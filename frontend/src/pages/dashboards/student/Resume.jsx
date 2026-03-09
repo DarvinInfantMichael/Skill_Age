@@ -280,7 +280,7 @@ export default function Resume() {
               {loading ? (
                 <>
                   <Loader2 className="w-6 h-6 animate-spin" />
-                  Analyzing with Gemini AI...
+                  Analyzing with Azure OpenAI...
                 </>
               ) : (
                 <>

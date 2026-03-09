@@ -90,7 +90,7 @@ Automatically generates recommendations based on:
          │
          ▼
 ┌─────────────────────────────────┐
-│   Gemini AI Model               │
+│   Azure OpenAI Model            │
 │  • Generates personalized       │
 │    response with context        │
 └────────┬────────────────────────┘
@@ -354,7 +354,7 @@ Get personalized recommendations based on student data.
 npm run dev
 
 # Test chat with context
-curl -X POST http://localhost:5000/api/ai/chat \
+curl -X POST http://localhost:3001/api/ai/chat \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -362,7 +362,7 @@ curl -X POST http://localhost:5000/api/ai/chat \
   }'
 
 # Test recommendations
-curl -X GET http://localhost:5000/api/ai/recommendations \
+curl -X GET http://localhost:3001/api/ai/recommendations \
   -H "Authorization: Bearer <token>"
 ```
 
@@ -384,13 +384,13 @@ curl -X GET http://localhost:5000/api/ai/recommendations \
 
 ### Issue: "Generic responses even with data"
 
-**Solution**: Verify GEMINI_API_KEY is configured and context string is being generated
+**Solution**: Verify AZURE_OPENAI_API_KEY is configured and context string is being generated
 
 ## Configuration
 
 No additional environment variables needed. Uses existing:
 
-- `GEMINI_API_KEY`: For AI model access
+- `AZURE_OPENAI_API_KEY`: For AI model access
 - `MONGODB_URI`: For data retrieval
 
 ## Security Considerations
@@ -404,7 +404,7 @@ No additional environment variables needed. Uses existing:
 ## Credits
 
 **RAG Implementation**: Utilizes BM25 algorithm and semantic similarity techniques
-**AI Model**: Google Gemini 2.0 Flash
+**AI Model**: Azure OpenAI (GPT-4o)
 **Database**: MongoDB with Mongoose ODM
 
 ---

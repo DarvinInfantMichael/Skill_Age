@@ -1,115 +1,639 @@
+"""
+SkillSage AI – RAG Pipeline
+============================
+Implements all PRD AI features:
+ • Personalized placement guidance (Section 5.6)
+ • Skill gap analysis (Section 5.3)
+ • Resume intelligence helpers (Section 5.4)
+ • AI recommendations (Section 5.7)
+ • Placement readiness scoring (Section 5.2)
+
+Works with or without an LLM: when Azure/OpenAI keys are present it uses
+ChatOpenAI/AzureChatOpenAI; otherwise it builds a rich, rule-based response
+from the student context + vector-DB document context.
+"""
+
 import os
-from langchain_openai import OpenAIEmbeddings, ChatOpenAI
-from langchain_community.vectorstores import Chroma
-from langchain.prompts import ChatPromptTemplate
+import traceback
 from typing import List, Optional, Dict, Any
+
 from dotenv import load_dotenv
+from langchain.prompts import ChatPromptTemplate
+from vector_db import query_vector_db
 
 load_dotenv()
 
-# Placeholder for RAG logic
-async def generate_guidance(user_id: str, query: str, student_data: Optional[Dict[str, Any]] = None):
-    """
-    Generate personalized placement guidance based on user query and student context.
-    """
-    # 1. Format metadata/context from student_data
-    context = ""
-    if student_data:
-        context = format_student_context(student_data)
-    
-    # 2. Retrieve additional context from Vector DB (if needed)
-    # This could be matching job postings, interview questions, or relevant materials
-    # additional_context = await retrieve_relevant_docs(query)
-    
-    # 3. Formulate prompt for LLM
-    prompt = ChatPromptTemplate.from_template("""
-    You are an AI Placement Advisor for SkillSage.
-    Based on the following student data:
-    {context}
-    
-    The student's query is: {query}
-    
-    Provide helpful, actionable, and personalized guidance for their placement readiness.
-    Reference their specific skills, CGPA, projects, and pending tasks where relevant.
-    """)
-    
-    # 4. Generate response using LLM
-    # if not os.getenv("OPENAI_API_KEY"):
-    #     return "Error: OpenAI API Key not configured in Python service."
-    
-    # model = ChatOpenAI(model_name="gpt-4o", temperature=0.7)
-    # chain = prompt | model
-    # response = await chain.ainvoke({"context": context, "query": query})
-    # return response.content
+# ────────────────────────────────────────────────────────────────
+#  Helpers
+# ────────────────────────────────────────────────────────────────
 
-    # Placeholder result if no API key is set
-    return f"This is a placeholder guidance response for student {user_id} regarding '{query}'. The RAG pipeline will be fully implemented when AI keys are provided."
+def _get_llm():
+    """Return a tuple (llm_instance, provider_name) or (None, None) if keys are missing."""
+    azure_key = os.getenv("AZURE_OPENAI_API_KEY")
+    groq_key = os.getenv("GROQ_API_KEY")
+    gemini_key = os.getenv("GEMINI_API_KEY")
+
+    print(f"[RAG] LLM key check — Azure: {'SET' if azure_key else 'MISSING'}, Groq: {'SET' if groq_key else 'MISSING'}, Gemini: {'SET' if gemini_key else 'MISSING'}")
+
+    if azure_key:
+        try:
+            from langchain_openai import AzureChatOpenAI
+            endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
+            deployment = os.getenv("AZURE_OPENAI_DEPLOYMENT", "gpt-4o")
+            print(f"[RAG] Attempting AzureChatOpenAI (endpoint={endpoint}, deployment={deployment})")
+            llm = AzureChatOpenAI(
+                azure_deployment=deployment,
+                openai_api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-02-15-preview"),
+                azure_endpoint=endpoint,
+                api_key=azure_key,
+                temperature=0.7,
+            )
+            print("[RAG] ✅ AzureChatOpenAI initialized successfully")
+            return llm, "Azure OpenAI"
+        except Exception as e:
+            print(f"[RAG] ❌ Could not initialize AzureChatOpenAI: {e}")
+            traceback.print_exc()
+
+    if groq_key:
+        try:
+            from langchain_groq import ChatGroq
+            print(f"[RAG] Attempting ChatGroq (model=llama-3.1-8b-instant)")
+            llm = ChatGroq(
+                model_name="llama-3.1-8b-instant",
+                temperature=0.7,
+                api_key=groq_key
+            )
+            print("[RAG] ✅ ChatGroq initialized successfully")
+            return llm, "Groq"
+        except Exception as e:
+            print(f"[RAG] ❌ Could not initialize ChatGroq: {e}")
+            traceback.print_exc()
+
+    if gemini_key:
+        try:
+            from langchain_google_genai import ChatGoogleGenerativeAI
+            print(f"[RAG] Attempting ChatGoogleGenerativeAI (model=gemini-2.0-flash)")
+            llm = ChatGoogleGenerativeAI(
+                model="gemini-2.0-flash",
+                temperature=0.7,
+                google_api_key=gemini_key
+            )
+            print("[RAG] ✅ ChatGoogleGenerativeAI initialized successfully")
+            return llm, "Gemini"
+        except Exception as e:
+            print(f"[RAG] ❌ Could not initialize ChatGoogleGenerativeAI: {e}")
+            traceback.print_exc()
+
+    print("[RAG] ⚠️ No LLM keys found! Responses will use rule-based fallback.")
+    return None, None
+
+def _safe(d: Optional[dict], key: str, default=None):
+    """Safely get a key from a possibly-None dict."""
+    if d is None:
+        return default
+    val = d.get(key)
+    return val if val is not None else default
+
+
+# ────────────────────────────────────────────────────────────────
+#  Format student context  (PRD §5.1 – Unified profile)
+# ────────────────────────────────────────────────────────────────
 
 def format_student_context(student_data: Dict[str, Any]) -> str:
-    """
-    Converts student data into a human-readable context string for the LLM.
-    Similar to backend/src/services/ragService.js:generateContextString
-    """
-    context_parts = []
-    
-    # Profile information
-    profile = student_data.get("profile", {})
-    if profile:
-        context_parts.append(f"## Student Profile\nName: {profile.get('name')}\nDepartment: {profile.get('department')}\nYear/Sem: {profile.get('currentYear')}/{profile.get('currentSemester')}\nSkills: {', '.join(profile.get('skills', []))}")
-        
-    # Projects
-    projects = student_data.get("skillProjects", [])
-    if projects:
-        project_list = "\n".join([f"- {p.get('title')}: {p.get('description')}" for p in projects[:5]])
-        context_parts.append(f"## Projects\n{project_list}")
-        
-    # Academic records
-    academic_records = student_data.get("academicRecords", [])
-    if academic_records:
-        latest = academic_records[0]
-        context_parts.append(f"## Academics\nCGPA: {latest.get('cgpa')}")
-        
-    # Active placement drives
-    drives = student_data.get("placementDrives", [])
-    if drives:
-        drive_list = "\n".join([f"- {d.get('company')} ({d.get('position')}) - Deadline: {d.get('applicationDeadline')}" for d in drives[:5]])
-        context_parts.append(f"## Active Placement Drives\n{drive_list}")
-        
-    return "\n\n".join(context_parts)
+    """Convert student data dict into a human-readable context block."""
+    parts: List[str] = []
 
-async def generate_recommendations(user_id: str, student_data: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
-    """
-    Generate actionable recommendations based on student status.
-    Ported logic from backend/src/services/ragService.js:generateRecommendations
-    """
-    recommendations = []
+    # Profile
+    profile = _safe(student_data, "profile", {})
+    if profile:
+        name = _safe(profile, "name") or _safe(profile, "firstName", "Student")
+        dept = _safe(profile, "department", "")
+        dept_code = _safe(profile, "departmentCode", "")
+        year = _safe(profile, "currentYear", "")
+        sem = _safe(profile, "currentSemester", "")
+        skills = ", ".join(_safe(profile, "skills", []))
+        goals = _safe(profile, "careerGoals", "Not specified")
+        parts.append(
+            f"## Student Profile\n"
+            f"- Name: {name}\n"
+            f"- Department: {dept} ({dept_code})\n"
+            f"- Year: {year}, Semester: {sem}\n"
+            f"- Skills: {skills or 'None listed'}\n"
+            f"- Career Goals: {goals}"
+        )
+
+    # Academics
+    records = _safe(student_data, "academicRecords", [])
+    if records:
+        latest = records[0] if isinstance(records[0], dict) else {}
+        cgpa = _safe(latest, "cgpa", "N/A")
+        semester = _safe(latest, "semester", "N/A")
+        parts.append(f"## Academics\n- Current CGPA: {cgpa}\n- Semester: {semester}")
+
+    # Projects
+    projects = _safe(student_data, "skillProjects", [])
+    if projects:
+        lines = []
+        for p in projects[:5]:
+            title = _safe(p, "title", "Untitled")
+            techs = ", ".join(_safe(p, "technologies", []))
+            desc = (_safe(p, "description", "") or "")[:120]
+            lines.append(f"  • {title} [{techs}] – {desc}")
+        parts.append("## Projects\n" + "\n".join(lines))
+
+    # Placement Drives / Opportunities
+    drives = _safe(student_data, "placementDrives", [])
+    if drives:
+        lines = []
+        for d in drives[:5]:
+            company = _safe(d, "company", "Unknown")
+            position = _safe(d, "position", "")
+            deadline = _safe(d, "applicationDeadline", "")
+            req_skills = ", ".join(_safe(d, "requiredSkills", []))
+            lines.append(f"  • {company} – {position} (Deadline: {deadline}) | Requires: {req_skills}")
+        parts.append("## Placement Opportunities\n" + "\n".join(lines))
+
+    # Applications
+    applications = _safe(student_data, "applications", [])
+    if applications:
+        lines = []
+        for a in applications[:5]:
+            company = _safe(a, "company", _safe(_safe(a, "drive", {}), "company", "Unknown"))
+            status = _safe(a, "status", "unknown")
+            lines.append(f"  • {company} – Status: {status}")
+        parts.append("## Applications\n" + "\n".join(lines))
+
+    # Courses
+    courses = _safe(student_data, "courses", [])
+    if courses:
+        names = [_safe(c, "name", "?") for c in courses[:6]]
+        parts.append("## Enrolled Courses\n- " + ", ".join(names))
+
+    return "\n\n".join(parts) if parts else "No student data available."
+
+
+# ────────────────────────────────────────────────────────────────
+#  Placement Readiness Score  (PRD §5.2)
+# ────────────────────────────────────────────────────────────────
+
+def compute_placement_readiness(student_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Compute a simple Placement Readiness Score (0-100)."""
+    if not student_data:
+        return {"score": 0, "label": "No Data", "breakdown": {}}
+
+    profile = _safe(student_data, "profile", {})
+    records = _safe(student_data, "academicRecords", [])
+    projects = _safe(student_data, "skillProjects", [])
+    skills = _safe(profile, "skills", [])
+    applications = _safe(student_data, "applications", [])
+
+    # Academic (25%)
+    cgpa = 0
+    if records:
+        cgpa = _safe(records[0], "cgpa", 0) or 0
+    academic_score = min(cgpa / 10 * 100, 100) * 0.25
+
+    # Skills (25%)
+    skill_score = min(len(skills) / 10 * 100, 100) * 0.25
+
+    # Projects (20%)
+    project_score = min(len(projects) / 5 * 100, 100) * 0.20
+
+    # Applications (15%) – shows interview engagement
+    app_score = min(len(applications) / 3 * 100, 100) * 0.15
+
+    # Learning consistency (15%) – based on having courses
+    courses = _safe(student_data, "courses", [])
+    learn_score = min(len(courses) / 4 * 100, 100) * 0.15
+
+    total = round(academic_score + skill_score + project_score + app_score + learn_score)
+    total = max(0, min(100, total))
+
+    if total >= 81:
+        label = "Highly Competitive"
+    elif total >= 61:
+        label = "Placement Ready"
+    elif total >= 41:
+        label = "Moderate Readiness"
+    else:
+        label = "Needs Improvement"
+
+    return {
+        "score": total,
+        "label": label,
+        "breakdown": {
+            "academic": round(academic_score, 1),
+            "skills": round(skill_score, 1),
+            "projects": round(project_score, 1),
+            "applications": round(app_score, 1),
+            "learning": round(learn_score, 1),
+        },
+    }
+
+
+# ────────────────────────────────────────────────────────────────
+#  Skill Gap Analysis  (PRD §5.3)
+# ────────────────────────────────────────────────────────────────
+
+def analyze_skill_gaps(student_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Compare student skills against placement-drive requirements."""
+    if not student_data:
+        return {"gaps": [], "student_skills": [], "required_skills": []}
+
+    profile = _safe(student_data, "profile", {})
+    student_skills = [s.lower() for s in _safe(profile, "skills", [])]
+    drives = _safe(student_data, "placementDrives", [])
+
+    required: set = set()
+    for d in drives:
+        for s in _safe(d, "requiredSkills", []):
+            required.add(s)
+
+    gaps = [s for s in required if s.lower() not in student_skills]
+
+    return {
+        "student_skills": _safe(profile, "skills", []),
+        "required_skills": list(required),
+        "gaps": gaps,
+    }
+
+
+# ────────────────────────────────────────────────────────────────
+#  Build a rule-based response when LLM is unavailable
+# ────────────────────────────────────────────────────────────────
+
+def _is_general_knowledge_query(query: str) -> bool:
+    """Detect if the query is a general knowledge question (not placement-specific)."""
+    q = query.lower().strip()
+    # General knowledge patterns
+    general_patterns = [
+        "what is ", "what are ", "explain ", "define ", "how does ",
+        "how do ", "tell me about ", "describe ", "difference between",
+        "meaning of ", "why is ", "when was ", "who is ", "who are ",
+    ]
+    # Placement-specific patterns
+    placement_patterns = [
+        "my placement", "my readiness", "my score", "my skills",
+        "my resume", "my project", "my cgpa", "my gpa",
+        "should i apply", "am i ready", "skill gap",
+        "placement drive", "interview prep", "how to prepare",
+    ]
+    is_general = any(q.startswith(p) or p in q for p in general_patterns)
+    is_placement = any(p in q for p in placement_patterns)
+    return is_general and not is_placement
+
+
+def _build_fallback_guidance(query: str, student_data: Optional[Dict], doc_context: str) -> str:
+    """Compose a helpful response purely from student data + doc context."""
+    parts: List[str] = []
+
+    # Greeting
+    name = "there"
+    if student_data:
+        profile = _safe(student_data, "profile", {})
+        name = _safe(profile, "name") or _safe(profile, "firstName", "there")
+
+    # Check if this is a general knowledge question
+    if _is_general_knowledge_query(query):
+        parts.append(
+            f"Hi **{name}**! You asked: *\"{query}\"*\n\n"
+            f"⚠️ I'm currently running without an LLM backend, so I can only answer "
+            f"**placement and career-related questions** using your student data.\n\n"
+            f"For general knowledge questions like this, please ensure an LLM API key "
+            f"(Groq, Gemini, or Azure OpenAI) is configured in the `.env` file.\n\n"
+            f"In the meantime, try asking me about:\n"
+            f"- Your **placement readiness** score\n"
+            f"- **Skill gaps** for upcoming drives\n"
+            f"- **Resume** tips\n"
+            f"- **Project ideas** to strengthen your profile"
+        )
+        parts.append("\n---\n*Configure an LLM API key to unlock full AI-powered responses.*")
+        return "\n".join(parts)
+
+    # Placement-related fallback: show student data
+    parts.append(f"Hi **{name}**! Here's what I found for your question: *\"{query}\"*\n")
+
+    if student_data:
+        prs = compute_placement_readiness(student_data)
+        parts.append(
+            f"### 📊 Your Placement Readiness: **{prs['score']}/100** ({prs['label']})\n"
+        )
+
+        gaps = analyze_skill_gaps(student_data)
+        if gaps["gaps"]:
+            parts.append(
+                f"### 🎯 Skill Gaps\n"
+                f"You're missing these skills that companies are asking for: **{', '.join(gaps['gaps'][:8])}**.\n"
+                f"Consider focusing on 1-2 of these to boost your placement readiness.\n"
+            )
+
+        projects = _safe(student_data, "skillProjects", [])
+        if len(projects) < 3:
+            parts.append(
+                f"### 🛠️ Projects\n"
+                f"You have **{len(projects)}** project{'s' if len(projects) != 1 else ''}. "
+                f"Try to reach at least 3 solid projects — it really strengthens your profile.\n"
+            )
+
+        records = _safe(student_data, "academicRecords", [])
+        if records:
+            cgpa = _safe(records[0], "cgpa", 0)
+            if cgpa and cgpa < 7.5:
+                parts.append(
+                    f"### 📚 Academics\n"
+                    f"Your CGPA is **{cgpa}**. Some top-tier companies have a 7.5+ cutoff — "
+                    f"focusing on your next semester exam scores can help.\n"
+                )
+
+    # Relevant docs from vector DB (only if they seem relevant, skip raw config snippets)
+    if doc_context and doc_context.strip():
+        # Filter out raw config/setup snippets that aren't useful to students
+        clean_lines = []
+        for line in doc_context.split("\n"):
+            skip_patterns = [".env", "npm install", "pip install", "API_KEY", "ENDPOINT", "DEPLOYMENT"]
+            if not any(p.lower() in line.lower() for p in skip_patterns):
+                clean_lines.append(line)
+        clean_context = "\n".join(clean_lines).strip()
+        if clean_context and len(clean_context) > 50:
+            parts.append(
+                f"### 📄 Relevant Information\n"
+                f"{clean_context[:1500]}\n"
+            )
+
+    parts.append("---\n*This is a rule-based response (no LLM configured). For richer, personalized guidance, "
+                 "configure an LLM API key (Groq, Gemini, or Azure OpenAI) in the `.env` file.*")
+
+    return "\n".join(parts)
+
+
+# ────────────────────────────────────────────────────────────────
+#  Main: Generate Guidance  (PRD §5.6 – Career Guidance Assistant)
+# ────────────────────────────────────────────────────────────────
+
+SYSTEM_PROMPT = """You are SkillSage AI, an expert Placement and Career Advisor for university students.
+
+You have access to two types of context:
+1. **Student Context**: The specific student's profile, skills, CGPA, projects, and placement opportunities.
+2. **Document Context**: General placement tips, roadmap information, and platform documentation.
+
+=== STUDENT CONTEXT ===
+{student_context}
+
+=== DOCUMENT CONTEXT ===
+{doc_context}
+
+The student's question is: {query}
+
+Guidelines:
+- **First, determine if the question is a general knowledge question** (e.g., "what is Azure?", "explain machine learning", "what is React?").
+  - If it IS a general knowledge question: Answer the question directly and clearly using your own knowledge. Then, if relevant, briefly connect it to the student's profile (e.g., "Learning Azure could complement your existing skills in X").
+  - If it IS a placement/career question: Provide helpful, actionable, and personalized guidance referencing their specific skills, CGPA, projects, and upcoming drives.
+- Do NOT dump raw student statistics for general knowledge questions.
+- Identify skill gaps only when relevant to the question.
+- Suggest concrete next steps (courses, projects, prep strategies) when appropriate.
+- Use markdown formatting for readability.
+- Be encouraging but honest.
+- Keep responses 200-400 words."""
+
+
+async def generate_guidance(
+    user_id: str,
+    query: str,
+    student_data: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Generate RAG-enhanced placement guidance."""
+
+    # 1. Build student context
+    student_context = format_student_context(student_data) if student_data else "No student data provided."
+
+    # 2. Retrieve docs from vector DB
+    try:
+        doc_context = await query_vector_db(query)
+    except Exception as e:
+        print(f"[RAG] Vector DB query error: {e}")
+        doc_context = ""
+
+    # 3. Try LLM
+    llm, provider_name = _get_llm()
+    if llm:
+        try:
+            prompt = ChatPromptTemplate.from_template(SYSTEM_PROMPT)
+            chain = prompt | llm
+            response = await chain.ainvoke({
+                "student_context": student_context,
+                "doc_context": doc_context,
+                "query": query,
+            })
+            # Prepend provider info to the response
+            return f"🟢 *Using {provider_name}*\n\n{response.content}"
+        except Exception as e:
+            print(f"[RAG] LLM call failed, falling back to rule-based: {e}")
+            traceback.print_exc()
+            # LLM key exists but call failed
+            return f"🔴 *LLM not working ({provider_name} call failed)*\n\n" + _build_fallback_guidance(query, student_data, doc_context)
+
+    # 4. Fallback: no LLM configured at all
+    return f"🔴 *LLM not working (no API key configured)*\n\n" + _build_fallback_guidance(query, student_data, doc_context)
+
+
+# ────────────────────────────────────────────────────────────────
+#  Recommendations  (PRD §5.7 – Eligibility + Guidance)
+# ────────────────────────────────────────────────────────────────
+
+async def generate_recommendations(
+    user_id: str,
+    student_data: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
+    """Generate actionable recommendations based on student status."""
     if not student_data:
         return []
-        
-    # Example logic matching the Node implementation
-    profile = student_data.get("profile", {})
-    records = student_data.get("academicRecords", [])
-    projects = student_data.get("skillProjects", [])
-    
-    # 1. Academic
+
+    recommendations: List[Dict[str, Any]] = []
+    profile = _safe(student_data, "profile", {})
+    records = _safe(student_data, "academicRecords", [])
+    projects = _safe(student_data, "skillProjects", [])
+    courses = _safe(student_data, "courses", [])
+    applications = _safe(student_data, "applications", [])
+
+    # ── Placement Readiness Score ──
+    prs = compute_placement_readiness(student_data)
+    recommendations.append({
+        "type": "readiness",
+        "priority": "high" if prs["score"] < 50 else "medium",
+        "title": f"Placement Readiness: {prs['score']}/100 ({prs['label']})",
+        "message": (
+            f"Your placement readiness score is {prs['score']}/100. "
+            f"Breakdown — Academic: {prs['breakdown'].get('academic', 0)}, "
+            f"Skills: {prs['breakdown'].get('skills', 0)}, "
+            f"Projects: {prs['breakdown'].get('projects', 0)}, "
+            f"Applications: {prs['breakdown'].get('applications', 0)}, "
+            f"Learning: {prs['breakdown'].get('learning', 0)}."
+        ),
+    })
+
+    # ── CGPA Check ──
     if records:
-        latest_cgpa = records[0].get("cgpa", 0)
-        if latest_cgpa < 7.0:
+        cgpa = _safe(records[0], "cgpa", 0) or 0
+        if cgpa < 7.5:
             recommendations.append({
                 "type": "academic",
                 "priority": "high",
-                "title": "Boost Academic Standing",
-                "message": "Focus on upcoming exams. Your current CGPA is below the typical cutoff for top-tier companies."
+                "title": "Improve Academic Performance",
+                "message": (
+                    f"Your current CGPA ({cgpa}) is below the 7.5 threshold "
+                    f"preferred by many tier-1 companies. Prioritise your upcoming exams."
+                ),
             })
-            
-    # 2. Projects
+        elif cgpa >= 8.5:
+            recommendations.append({
+                "type": "academic",
+                "priority": "low",
+                "title": "Strong Academics ✨",
+                "message": (
+                    f"Your CGPA of {cgpa} is excellent. "
+                    f"Consider applying for research opportunities or competitive programs."
+                ),
+            })
+
+    # ── Project Portfolio ──
     if len(projects) < 3:
         recommendations.append({
             "type": "project",
-            "priority": "medium",
-            "title": "Project Portfolio",
-            "message": "Consider adding 1-2 more specialized projects to showcase technical depth."
+            "priority": "high" if len(projects) < 2 else "medium",
+            "title": "Build Your Project Portfolio",
+            "message": (
+                f"You have {len(projects)} project{'s' if len(projects) != 1 else ''}. "
+                f"Aim for at least 3 strong projects — consider a full-stack app, "
+                f"a data/ML project, or an open-source contribution."
+            ),
         })
-        
-    # In production, this would use LLM to analyze gaps more deeply
+
+    # ── Skill Gap Analysis ──
+    gaps = analyze_skill_gaps(student_data)
+    if gaps["gaps"]:
+        recommendations.append({
+            "type": "skill",
+            "priority": "high" if len(gaps["gaps"]) > 3 else "medium",
+            "title": "Skill Gaps Detected",
+            "message": (
+                f"Upcoming placement drives require skills you haven't listed: "
+                f"**{', '.join(gaps['gaps'][:6])}**. "
+                f"Pick 1-2 to learn this month."
+            ),
+        })
+
+    # ── Application Activity ──
+    if not applications:
+        recommendations.append({
+            "type": "placement",
+            "priority": "medium",
+            "title": "Start Applying",
+            "message": "You haven't applied to any placement drives yet. Check the active drives and submit your applications.",
+        })
+
     return recommendations
+
+
+# ────────────────────────────────────────────────────────────────
+#  Resume Analysis Helper  (PRD §5.4)
+# ────────────────────────────────────────────────────────────────
+
+RESUME_PROMPT = """You are an expert resume reviewer and career coach. Analyze the following resume and provide a detailed evaluation.
+
+RESUME:
+\"\"\"
+{resume_text}
+\"\"\"
+
+Respond ONLY with valid JSON in this exact format (no markdown, no code blocks, just raw JSON):
+{{
+  "overallScore": <number 0-100>,
+  "scoreLabel": "<Excellent|Good|Average|Needs Improvement|Poor>",
+  "sections": [
+    {{
+      "name": "<section name like Contact Info, Summary, Experience, Education, Skills, Projects, Certifications>",
+      "score": <number 0-100>,
+      "status": "<complete|good|needs-work|missing>",
+      "feedback": "<one sentence feedback>"
+    }}
+  ],
+  "atsScore": <number 0-100>,
+  "suggestions": [
+    {{
+      "type": "<critical|warning|info>",
+      "title": "<short title>",
+      "description": "<actionable advice in 1-2 sentences>",
+      "impact": "<High|Medium|Low>"
+    }}
+  ],
+  "strengths": ["<strength 1>", "<strength 2>", "<strength 3>"],
+  "keywords": {{
+    "found": ["<keyword1>", "<keyword2>"],
+    "missing": ["<keyword1>", "<keyword2>"]
+  }},
+  "summary": "<2-3 sentence overall assessment>"
+}}
+
+Evaluate based on:
+1. ATS compatibility (keywords, formatting, standard sections)
+2. Content quality (action verbs, quantified achievements, relevance)
+3. Structure (clear sections, proper organization, length appropriateness)
+4. Skills presentation (technical skills, soft skills, certifications)
+5. Overall impression for a recruiter
+
+Be specific and actionable in your suggestions. Score honestly.
+"""
+
+async def analyze_resume_text(resume_text: str, student_data: Optional[Dict] = None) -> Dict[str, Any]:
+    """Analyze resume text and return structured feedback."""
+    llm, provider_name = _get_llm()
+    if llm:
+        try:
+            prompt = ChatPromptTemplate.from_template(RESUME_PROMPT)
+            chain = prompt | llm
+            response = await chain.ainvoke({"resume_text": resume_text})
+            
+            import json, re
+            content = response.content
+            match = re.search(r'\{[\s\S]*\}', content)
+            if match:
+                return json.loads(match.group(0))
+            return json.loads(content)
+        except Exception as e:
+            print(f"[RAG] LLM resume analysis failed, falling back to rule-based: {e}")
+
+    # Fallback to rule-based
+    from skill_extractor import extract_skills
+    extracted = await extract_skills(resume_text)
+    student_skills = []
+    if student_data:
+        profile = _safe(student_data, "profile", {})
+        student_skills = _safe(profile, "skills", [])
+
+    missing_vs_profile = [s for s in student_skills if s.lower() not in [e.lower() for e in extracted]]
+
+    score = 50
+    if len(extracted) >= 5: score += 15
+    if len(extracted) >= 10: score += 10
+    if len(resume_text) > 500: score += 10
+    if len(resume_text) > 1500: score += 5
+    score = min(score, 100)
+
+    label = "Needs Improvement"
+    if score >= 80: label = "Excellent"
+    elif score >= 60: label = "Good"
+
+    return {
+        "overallScore": score,
+        "scoreLabel": label,
+        "sections": [
+            {"name": "Content", "score": score, "status": "good" if score >= 60 else "needs-work", "feedback": "Consider expanding details."}
+        ],
+        "atsScore": score - 10,
+        "suggestions": [
+            {"type": "info", "title": "List Technical Skills", "description": "Ensure you list all technical skills prominently.", "impact": "High"}
+        ],
+        "strengths": [],
+        "keywords": {"found": extracted, "missing": missing_vs_profile},
+        "summary": "Rule-based analysis completed. For a richer summary, configure an LLM API key."
+    }

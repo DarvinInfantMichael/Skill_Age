@@ -26,7 +26,7 @@ export default function AIAssistant() {
   const [messages, setMessages] = useState([
     {
       type: "bot",
-      text: "Hello! 👋 I'm **SkillSage AI**, your personal academic and career assistant powered by Google Gemini.\n\nI can help you with:\n• 🎯 Career guidance & job market insights\n• 📚 Study plans & learning roadmaps\n• 💡 Project ideas & technical guidance\n• 📝 Resume improvement tips\n• 🎤 Interview preparation\n\nWhat would you like to know?",
+      text: "Hello! 👋 I'm **SkillSage AI**, your personal academic and career assistant powered by Azure OpenAI.\n\nI can help you with:\n• 🎯 Career guidance & job market insights\n• 📚 Study plans & learning roadmaps\n• 💡 Project ideas & technical guidance\n• 📝 Resume improvement tips\n• 🎤 Interview preparation\n\nWhat would you like to know?",
       time: new Date().toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
@@ -205,7 +205,7 @@ export default function AIAssistant() {
               <div>
                 <h1 className="text-3xl font-bold">SkillSage AI 🤖</h1>
                 <p className="text-gray-600">
-                  Powered by Google Gemini • Your personal career advisor
+                  Powered by Azure OpenAI • Your personal career advisor
                 </p>
               </div>
             </div>
