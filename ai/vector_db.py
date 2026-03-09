@@ -1,74 +1,77 @@
-import chromadb
 from typing import List, Dict, Any
 import os
 import glob
-from chromadb.api.types import Documents, EmbeddingFunction, Embeddings
+from pymongo import MongoClient
 import embedding_service
 
-class LocalEmbeddingFunction(EmbeddingFunction):
-    def __call__(self, input: Documents) -> Embeddings:
-        m = embedding_service.get_model()
-        return m.encode(input).tolist()
+# Initialize MongoDB Client
+mongo_uri = os.getenv("MONGODB_URI", "mongodb://localhost:27017/skillsage")
+client = MongoClient(mongo_uri)
+db = client.get_database()
+collection = db.get_collection("docs")
 
-# Initialize Chromadb (local ephemeral by default)
-client = chromadb.Client()
-emb_fn = LocalEmbeddingFunction()
-collection = client.get_or_create_collection("skillsage_docs", embedding_function=emb_fn)
-
-def index_docs_folder(docs_path: str):
-    """
-    Index all markdown files in the specified directory.
-    """
-    files = glob.glob(os.path.join(docs_path, "*.md"))
-    print(f"Indexing {len(files)} documents from {docs_path}...")
-    
-    documents = []
-    metadatas = []
-    ids = []
-    
-    for file_path in files:
-        file_name = os.path.basename(file_path)
-        try:
-            with open(file_path, "r", encoding="utf-8") as f:
-                content = f.read()
-                # Basic chunking: split by paragraphs
-                chunks = content.split("\n\n")
-                for i, chunk in enumerate(chunks):
-                    clean_chunk = chunk.strip()
-                    if len(clean_chunk) > 50:
-                        documents.append(clean_chunk)
-                        metadatas.append({"source": file_name, "chunk": i})
-                        ids.append(f"{file_name}_{i}")
-        except Exception as e:
-            print(f"Error reading {file_path}: {e}")
-    
-    if documents:
-        collection.add(
-            documents=documents,
-            metadatas=metadatas,
-            ids=ids
-        )
-        print(f"Successfully indexed {len(documents)} chunks.")
 
 async def add_document(text: str, metadata: Dict[str, Any], doc_id: str):
     """
-    Add a document to the vector store.
+    Add a single document to the vector store.
     """
-    collection.add(
-        documents=[text],
-        metadatas=[metadata],
-        ids=[doc_id]
+    embedding = await embedding_service.get_embeddings(text)
+    collection.update_one(
+        {"_id": doc_id},
+        {"$set": {"text": text, "metadata": metadata, "embedding": embedding}},
+        upsert=True
     )
 
 async def query_vector_db(query: str, n_results: int = 5) -> str:
     """
-    Search for similar documents in the vector store and return a combined context string.
+    Search for similar documents in MongoDB and return a combined context string.
+    Tries Atlas Vector Search first, falls back to keyword search.
     """
-    results = collection.query(
-        query_texts=[query],
-        n_results=n_results
-    )
+    try:
+        query_embedding = await embedding_service.get_embeddings(query)
+        
+        # Atlas Vector Search Pipeline
+        pipeline = [
+            {
+                "$vectorSearch": {
+                    "index": "vector_index", # Must be created in Atlas UI
+                    "path": "embedding",
+                    "queryVector": query_embedding,
+                    "numCandidates": 100,
+                    "limit": n_results
+                }
+            },
+            {
+                "$project": {
+                    "text": 1,
+                    "score": {"$meta": "vectorSearchScore"}
+                }
+            }
+        ]
+        
+        results = list(collection.aggregate(pipeline))
+        
+        if not results:
+            return await _keyword_search_fallback(query, n_results)
+            
+        context_list = [res["text"] for res in results]
+        return "\n---\n".join(context_list)
+        
+    except Exception as e:
+        print(f"[VectorDB] Vector search failed or not configured (Index missing?): {e}")
+        return await _keyword_search_fallback(query, n_results)
+
+async def _keyword_search_fallback(query: str, n_results: int = 5) -> str:
+    """Simple regex-based keyword search if vector search is unavailable."""
+    print(f"[VectorDB] Falling back to keyword search for: {query}")
+    # Search for any of the keywords in the query
+    keywords = query.split()
+    regex_pattern = "|".join(keywords)
     
-    context_list = results.get("documents", [[]])[0]
-    return "\n---\n".join(context_list)
+    results = collection.find(
+        {"text": {"$regex": regex_pattern, "$options": "i"}}
+    ).limit(n_results)
+    
+    context_list = [res["text"] for res in list(results)]
+    return "\n---\n".join(context_list) if context_list else "No relevant documents found."
 

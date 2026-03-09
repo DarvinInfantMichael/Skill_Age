@@ -31,7 +31,7 @@ from rag_pipeline import (
 )
 from skill_extractor import extract_skills
 from job_matcher import match_jobs
-from vector_db import index_docs_folder, query_vector_db
+from vector_db import query_vector_db
 
 load_dotenv()
 
@@ -52,6 +52,7 @@ class GuidanceRequest(BaseModel):
     user_id: str
     query: str = ""
     student_data: Optional[Dict[str, Any]] = None
+    messages: Optional[List[Dict[str, str]]] = None # List of {"role": "...", "content": "..."}
 
 class SkillExtractionRequest(BaseModel):
     text: str
@@ -64,16 +65,6 @@ class ResumeAnalysisRequest(BaseModel):
     resume_text: str
     student_data: Optional[Dict[str, Any]] = None
 
-# ───── Startup: index documentation ─────
-
-@app.on_event("startup")
-async def startup_event():
-    """Index @docs folder into the vector store on boot."""
-    docs_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "@docs")
-    if os.path.exists(docs_path):
-        index_docs_folder(docs_path)
-    else:
-        print(f"[startup] Warning: Docs folder not found at {docs_path}")
 
 # ───── Health ─────
 
@@ -90,7 +81,12 @@ async def root():
 @app.post("/placement-guidance")
 async def placement_guidance(request: GuidanceRequest):
     try:
-        result = await generate_guidance(request.user_id, request.query, request.student_data)
+        result = await generate_guidance(
+            request.user_id, 
+            request.query, 
+            request.student_data,
+            request.messages # Pass history to pipeline
+        )
         return {"success": True, "guidance": result}
     except Exception as e:
         print(f"[/placement-guidance] Error: {e}")

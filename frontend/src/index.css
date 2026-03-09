@@ -80,7 +80,8 @@
 
   /* Dashboard sidebar */
   .sidebar {
-    @apply fixed left-0 top-0 h-screen w-64 bg-white border-r border-gray-200 overflow-y-auto z-40 flex-shrink-0;
+    @apply fixed left-0 top-0 h-screen bg-white border-r border-gray-200 overflow-y-auto z-40 flex-shrink-0 transition-all duration-300;
+    width: var(--sidebar-width, 16rem);
   }
 
   .sidebar-link {
@@ -98,11 +99,11 @@
 
   /* Dashboard content - fills all remaining space after the sidebar */
   .dashboard-content {
-    @apply p-8 bg-gray-50 min-h-screen;
-    margin-left: 16rem; /* 256px = w-64 sidebar width */
+    @apply p-8 bg-gray-50 min-h-screen transition-all duration-300;
+    margin-left: var(--sidebar-width, 16rem);
     flex: 1 1 0%;
     min-width: 0;
-    width: calc(100% - 16rem);
+    width: calc(100% - var(--sidebar-width, 16rem));
     box-sizing: border-box;
   }
 }

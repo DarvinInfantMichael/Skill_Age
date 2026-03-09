@@ -133,6 +133,13 @@ curl -X POST http://localhost:3000/api/users \
   }'
 ```
 
+## AI Integration
+
+The backend acts as a bridge between the frontend and the AI service. It handles:
+- **Session Management**: Each chat session is stored in MongoDB.
+- **AI Requests**: Forwards chat queries to the Python AI service.
+- **Proxying**: Ensures secure and authorized communication with the AI models.
+
 ## Project Structure
 
 ```
@@ -141,15 +148,19 @@ backend/
 │   └── db.js              # Database connection
 ├── controllers/
 │   ├── authController.js  # Authentication logic
+│   ├── aiController.js    # AI Assistant logic
 │   ├── institutionController.js
 │   └── userController.js
 ├── middleware/
 │   └── auth.js            # JWT & role verification
 ├── models/
 │   ├── Institution.js
+│   ├── AIChatSession.js   # Chat sessions
+│   ├── AIChat.js          # Individual messages
 │   └── User.js
 ├── routes/
 │   ├── authRoutes.js
+│   ├── aiRoutes.js        # AI-related routes
 │   ├── institutionRoutes.js
 │   └── userRoutes.js
 ├── .env.example

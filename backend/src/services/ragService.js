@@ -65,32 +65,36 @@ class RAGService {
    */
   async getStudentProfile(userId) {
     try {
-      const profile = await StudentProfile.findOne({ user: userId })
-        .populate("department", "name code")
-        .populate("institution", "name type")
+      const profile = await StudentProfile.findOne({ student: userId })
+        .populate({
+          path: "student",
+          populate: { path: "institution", select: "name type" },
+        })
         .lean();
 
-      if (!profile) return null;
+      if (!profile || !profile.student) return null;
+
+      const user = profile.student;
 
       return {
-        name: profile.firstName + " " + profile.lastName,
-        email: profile.email,
-        phone: profile.phone,
-        department: profile.department?.name,
-        departmentCode: profile.department?.code,
-        institution: profile.institution?.name,
-        institutionType: profile.institution?.type,
-        currentYear: profile.currentYear,
-        currentSemester: profile.currentSemester,
+        name: user.firstName + " " + user.lastName,
+        email: user.email,
+        phone: user.phone || profile.phoneNumber,
+        department: user.department,
+        departmentCode: "", // User model has string department, no code field
+        institution: user.institution?.name,
+        institutionType: user.institution?.type,
+        currentYear: profile.currentYear || user.semester ? Math.ceil(user.semester / 2) : 1,
+        currentSemester: profile.currentSemester || user.semester,
         enrollmentYear: profile.enrollmentYear,
         graduationYear: profile.graduationYear,
-        skills: profile.skills || [],
+        skills: profile.skills?.map((s) => s.name) || [],
         certifications: profile.certifications || [],
         interests: profile.interests || [],
         careerGoals: profile.careerGoals,
-        linkedIn: profile.linkedIn,
-        github: profile.github,
-        portfolio: profile.portfolio,
+        linkedIn: profile.linkedinUrl,
+        github: profile.githubUrl,
+        portfolio: profile.portfolioUrl,
       };
     } catch (error) {
       console.error("Error fetching student profile:", error);
@@ -162,13 +166,18 @@ class RAGService {
         .lean();
 
       // Filter assignments relevant to student's department
-      const profile = await StudentProfile.findOne({ user: userId }).lean();
-      if (!profile) return [];
+      const profile = await StudentProfile.findOne({ student: userId })
+        .populate("student", "department")
+        .lean();
+      
+      if (!profile || !profile.student) return [];
 
-      const relevantAssignments = assignments.filter(
-        (a) =>
-          a.course?.department?.toString() === profile.department?.toString(),
-      );
+      const studentDepartment = profile.student.department;
+
+      const relevantAssignments = assignments.filter((a) => {
+        const courseDept = a.course?.department;
+        return courseDept && studentDepartment && courseDept.toString() === studentDepartment.toString();
+      });
 
       return relevantAssignments.map((a) => ({
         title: a.title,
@@ -222,12 +231,18 @@ class RAGService {
    */
   async getCourses(userId) {
     try {
-      const profile = await StudentProfile.findOne({ user: userId }).lean();
-      if (!profile) return [];
+      const profile = await StudentProfile.findOne({ student: userId })
+        .populate("student", "department semester")
+        .lean();
+        
+      if (!profile || !profile.student) return [];
+
+      const studentDepartment = profile.student.department;
+      const studentSemester = profile.currentSemester || profile.student.semester;
 
       const courses = await Course.find({
-        department: profile.department,
-        semester: { $lte: profile.currentSemester },
+        department: studentDepartment,
+        semester: { $lte: studentSemester },
       })
         .populate("faculty", "firstName lastName")
         .lean();
@@ -516,7 +531,7 @@ ${expList}`);
         // Rank projects by relevance to query
         const projectDocs = fullContext.skillProjects.map((p) => ({
           ...p,
-          text: `${p.title} ${p.description} ${p.technologies.join(" ")} ${p.skills.join(" ")}`,
+          text: `${p.title} ${p.description} ${(p.technologies || []).join(" ")} ${(p.skills || []).join(" ")}`,
         }));
         const rankedProjects = rankDocumentsBM25(query, projectDocs, 5);
         relevantContext.skillProjects = rankedProjects;
@@ -545,7 +560,7 @@ ${expList}`);
       if (fullContext.placementDrives.length > 5) {
         const driveDocs = fullContext.placementDrives.map((d) => ({
           ...d,
-          text: `${d.company} ${d.position} ${d.jobDescription} ${d.requiredSkills.join(" ")} ${d.preferredSkills.join(" ")}`,
+          text: `${d.company} ${d.position} ${d.jobDescription} ${(d.requiredSkills || []).join(" ")} ${(d.preferredSkills || []).join(" ")}`,
         }));
         const rankedDrives = rankDocumentsBM25(query, driveDocs, 5);
         relevantContext.placementDrives = rankedDrives;

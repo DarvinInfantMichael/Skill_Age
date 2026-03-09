@@ -1,15 +1,26 @@
 const { AzureOpenAI } = require("openai");
-const pdfParse = require("pdf-parse");
+const { PDFParse } = require("pdf-parse");
 const ragService = require("../services/ragService");
 const axios = require("axios");
+const AIChat = require("../models/AIChat");
+const AIChatSession = require("../models/AIChatSession");
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "http://localhost:8000";
 
 // Initialize Azure OpenAI
 const getOpenAIClient = () => {
+  let endpoint = process.env.AZURE_OPENAI_ENDPOINT;
+  // Langchain/OpenAI SDK Expects base URL for Azure, but users sometimes copy full URLs from portal
+  if (endpoint && endpoint.includes("/openai/v1/")) {
+    endpoint = endpoint.split("/openai/v1/")[0];
+  }
+  if (endpoint && !endpoint.endsWith("/")) {
+    endpoint += "/";
+  }
+
   return new AzureOpenAI({
     apiKey: process.env.AZURE_OPENAI_API_KEY,
-    endpoint: process.env.AZURE_OPENAI_ENDPOINT,
+    endpoint: endpoint,
     apiVersion: process.env.AZURE_OPENAI_API_VERSION || "2024-02-15-preview",
     deployment: process.env.AZURE_OPENAI_DEPLOYMENT || "gpt-4",
   });
@@ -317,8 +328,52 @@ Be specific and actionable in your suggestions. Score honestly.`;
  */
 exports.chat = async (req, res) => {
   try {
-    const { message, conversationHistory } = req.body;
-    const userId = req.user.id; // From auth middleware
+    const { message, sessionId: requestedSessionId } = req.body;
+    const userId = req.user.id;
+
+    if (!message || message.trim().length === 0) {
+      return res.status(400).json({ message: "Message is required" });
+    }
+
+    // Find or create session
+    let session;
+    if (requestedSessionId) {
+      session = await AIChatSession.findOne({ _id: requestedSessionId, user: userId });
+    }
+
+    if (!session) {
+      // Find the most recent current session or create new
+      session = await AIChatSession.findOne({ user: userId, isCurrent: true }).sort({ createdAt: -1 });
+      
+      if (!session) {
+        session = await AIChatSession.create({
+          user: userId,
+          title: message.substring(0, 30) + (message.length > 30 ? "..." : ""),
+          expiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000) // 4 hours
+        });
+      }
+    }
+
+    // Save user message to history
+    await AIChat.create({
+      user: userId,
+      session: session._id,
+      role: 'user',
+      content: message,
+      expiresAt: session.expiresAt
+    });
+
+    // Fetch conversation history for context replay from DB (last 15 messages)
+    const history = await AIChat.find({ session: session._id })
+      .sort({ createdAt: -1 })
+      .limit(15)
+      .lean();
+    
+    // Sort chronologically for the LLM context
+    const formattedHistory = history.reverse().map(msg => ({
+      role: msg.role === 'user' ? 'user' : 'assistant',
+      content: msg.content
+    }));
 
     if (!message || message.trim().length === 0) {
       return res.status(400).json({ message: "Message is required" });
@@ -337,15 +392,28 @@ exports.chat = async (req, res) => {
           user_id: userId,
           query: message,
           student_data: studentContext,
+          messages: formattedHistory // Pass structured history for context replay
         },
         { timeout: 30000 }
       );
 
       if (pythonResponse.data && pythonResponse.data.success) {
+        const responseText = pythonResponse.data.guidance;
+
+        // Save assistant message to database (linked to session)
+        await AIChat.create({
+          user: userId,
+          session: session._id,
+          role: 'assistant',
+          content: responseText,
+          expiresAt: session.expiresAt
+        });
+
         return res.json({
           success: true,
           data: {
-            message: pythonResponse.data.guidance,
+            message: responseText,
+            sessionId: session._id,
             timestamp: new Date().toISOString(),
             contextUsed: true,
             source: "Python AI Service (RAG)",
@@ -376,66 +444,58 @@ exports.chat = async (req, res) => {
       message,
     );
 
-    let conversationMessages = "";
-    if (conversationHistory && conversationHistory.length > 0) {
-      conversationMessages = conversationHistory
-        .slice(-8)
-        .map(
-          (msg) =>
-            `${msg.type === "user" ? "Student" : "Assistant"}: ${msg.text}`,
-        )
-        .join("\n");
-    }
+    // Convert formattedHistory to OpenAI message format
+    const historyMessages = formattedHistory.map(msg => ({
+      role: msg.role === "user" ? "user" : "assistant",
+      content: msg.content
+    }));
 
-    const systemPrompt = `You are SkillSage AI, a personalized academic and career assistant for college students.
+    const systemPrompt = `You are SkillSage AI, a highly intelligent and empathetic Career & Placement Mentor for university students. You provide responses that are conversational, insightful, and comprehensive—similar to the experience of interacting with a world-class advisor or a refined AI like ChatGPT.
 
-IMPORTANT: You have access to the student's actual data below. Use this data to provide highly personalized, specific, and actionable responses. Reference their actual projects, grades, skills, applications, and assignments when relevant.
+Your mission is to answer the student's query with precision, while seamlessly weaving in their personal data to make the response deeply personalized.
 
 === STUDENT'S DATA ===
 ${contextString}
 === END OF STUDENT'S DATA ===
 
-Your capabilities:
-1. **Personalized Career Guidance**: Use their actual skills, projects, and academic performance to suggest career paths and opportunities
-2. **Placement Preparation**: Reference their applications and available placement drives to provide specific interview prep advice
-3. **Academic Support**: Help with study plans based on their current courses and CGPA
-4. **Skill Development**: Recommend skills to learn based on their goals and current skill set
-5. **Project Ideas**: Suggest projects that build on their existing experience
-6. **Resume & Interview Prep**: Use their actual projects and achievements to help craft better resumes
-7. **Assignment Help**: Provide guidance on their pending assignments
-8. **Learning Roadmaps**: Create personalized learning paths based on their background
-
-Guidelines:
-- **Be Specific**: Always reference their actual data
-- **Be Actionable**: Provide concrete next steps
-- **Be Encouraging**: Acknowledge their achievements and progress
-- **Be Honest**: If they need improvement in areas, suggest it constructively
-- Use markdown formatting for better readability
-- Keep responses concise but informative (200-400 words)
-- If you don't have specific data about something they ask, say so and provide general guidance
-
-${conversationMessages ? `\nPrevious conversation:\n${conversationMessages}\n` : ""}
-
-Student's current question: ${message}
-
-Provide a personalized, helpful response based on their actual data:`;
+INTERACTION GUIDELINES:
+1. **Prioritize the User Message**: Address the specific question asked immediately and directly.
+2. **Seamless Personalization**: Use the student's data (skills, projects, grades) to tailor your answer. 
+3. **Natural & Engaging Tone**: Avoid robotic lists. Use a warm, professional tone.
+4. **Markdown Formatting**: Use headers (###), bold text, and bullet points for readability.
+5. **No "Meta" Talk**: Do not mention "contexts" or "data blocks".
+6. **Actionable Next Steps**: Conclude with 1-2 specific recommendations based on their profile.`;
 
     const completion = await client.chat.completions.create({
-      messages: [{ role: "user", content: systemPrompt }],
       model: process.env.AZURE_OPENAI_DEPLOYMENT || "gpt-4",
-      temperature: 0.8,
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...historyMessages,
+        { role: "user", content: message }
+      ],
+      temperature: 0.7,
       max_tokens: 1500,
     });
 
     const responseText = completion.choices[0].message.content;
 
-    res.json({
+    // Save assistant message to database (linked to session)
+    await AIChat.create({
+      user: userId,
+      session: session._id,
+      role: 'assistant',
+      content: responseText,
+      expiresAt: session.expiresAt
+    });
+
+    return res.json({
       success: true,
       data: {
         message: responseText,
+        sessionId: session._id,
         timestamp: new Date().toISOString(),
-        contextUsed: contextString.length > 0,
-        source: "Azure OpenAI Direct",
+        contextUsed: true,
+        source: "Azure OpenAI Fallback",
       },
     });
   } catch (error) {
@@ -480,7 +540,8 @@ exports.uploadResume = async (req, res) => {
       return res.status(400).json({ message: "Please upload a PDF file" });
     }
 
-    const pdfData = await pdfParse(req.file.buffer);
+    const parser = new PDFParse({ data: req.file.buffer });
+    const pdfData = await parser.getText();
     const text = pdfData.text;
 
     if (!text || text.trim().length < 10) {
@@ -568,3 +629,136 @@ exports.getRecommendations = async (req, res) => {
     });
   }
 };
+
+/**
+ * @desc    Get AI Chat History
+ * @route   GET /api/ai/chat-history
+ * @access  Private
+ */
+exports.getChatHistory = async (req, res) => {
+  try {
+    const { sessionId } = req.query;
+    const userId = req.user.id;
+
+    let query = { user: userId };
+    
+    if (sessionId) {
+      query.session = sessionId;
+    } else {
+      // Find the most recent session
+      const latestSession = await AIChatSession.findOne({ user: userId }).sort({ createdAt: -1 });
+      if (!latestSession) {
+        return res.json({ success: true, data: [] });
+      }
+      query.session = latestSession._id;
+    }
+
+    const history = await AIChat.find(query)
+      .sort({ createdAt: 1 })
+      .limit(100);
+
+    res.json({
+      success: true,
+      data: history.map(chat => ({
+        type: chat.role === 'user' ? 'user' : 'bot',
+        text: chat.content,
+        time: new Date(chat.timestamp).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        timestamp: chat.timestamp
+      }))
+    });
+  } catch (error) {
+    console.error("Chat history error:", error);
+    res.status(500).json({ message: "Failed to fetch chat history" });
+  }
+};
+
+/**
+ * @desc    Clear AI Chat History
+ * @route   DELETE /api/ai/chat-history
+ * @access  Private
+ */
+exports.clearChatHistory = async (req, res) => {
+  try {
+    const { sessionId } = req.body;
+    if (sessionId) {
+      await AIChat.deleteMany({ session: sessionId, user: req.user.id });
+      await AIChatSession.deleteOne({ _id: sessionId, user: req.user.id });
+    } else {
+      await AIChat.deleteMany({ user: req.user.id });
+      await AIChatSession.deleteMany({ user: req.user.id });
+    }
+    res.json({
+      success: true,
+      message: "History cleared successfully"
+    });
+  } catch (error) {
+    console.error("Clear chat history error:", error);
+    res.status(500).json({ message: "Failed to clear history" });
+  }
+};
+
+/**
+ * @desc    Start a New Chat session
+ * @route   POST /api/ai/new-chat
+ * @access  Private
+ */
+exports.newChat = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    
+    // Mark previous sessions as not current
+    await AIChatSession.updateMany({ user: userId, isCurrent: true }, { isCurrent: false });
+    
+    // Create new session
+    const session = await AIChatSession.create({
+      user: userId,
+      title: 'New Conversation',
+      expiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000), // 4 hours
+      isCurrent: true
+    });
+
+    res.json({
+      success: true,
+      data: {
+        sessionId: session._id,
+        title: session.title
+      }
+    });
+  } catch (error) {
+    console.error("New chat session error:", error);
+    res.status(500).json({ message: "Failed to start new conversation" });
+  }
+};
+
+/**
+ * @desc    Get AI Chat Sessions
+ * @route   GET /api/ai/sessions
+ * @access  Private
+ */
+exports.getSessions = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const sessions = await AIChatSession.find({ user: userId })
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .lean();
+
+    res.json({
+      success: true,
+      data: sessions.map(s => ({
+        id: s._id,
+        title: s.title,
+        isCurrent: s.isCurrent,
+        timestamp: s.createdAt,
+        expiresAt: s.expiresAt
+      }))
+    });
+  } catch (error) {
+    console.error("Get sessions error:", error);
+    res.status(500).json({ message: "Failed to fetch conversation history" });
+  }
+};
+

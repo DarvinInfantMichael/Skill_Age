@@ -1,8 +1,10 @@
-# SkillSage AI - Student Academic & Placement Platform
+# SkillSage AI - Frontend
+
+The frontend is a React-based web application built with **Vite** and **Tailwind CSS**. It provides a premium, responsive dashboard for students, faculty, and administrators.
 
 ## 🎓 Overview
 
-**SkillSage AI** is a production-ready, AI-powered SaaS platform for managing student academic performance and placement tracking. Built for colleges, universities, and individual students, it provides comprehensive tools for academic management, skill tracking, resume optimization, and placement analytics.
+SkillSage AI is designed to empower students with AI-driven insights. The frontend communicates with the Node.js backend to manage user profiles, track academics, and interact with the AI assistant.
 
 ## ✨ Features
 

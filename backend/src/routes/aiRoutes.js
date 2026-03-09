@@ -7,6 +7,10 @@ const {
   chat,
   uploadResume,
   getRecommendations,
+  getChatHistory,
+  clearChatHistory,
+  newChat,
+  getSessions,
 } = require("../controllers/aiController");
 
 // Configure multer for in-memory PDF storage
@@ -27,6 +31,10 @@ router.use(protect);
 
 router.post("/analyze-resume", analyzeResume);
 router.post("/chat", chat);
+router.post("/new-chat", newChat);
+router.get("/sessions", getSessions);
+router.get("/chat-history", getChatHistory);
+router.delete("/chat-history", clearChatHistory);
 router.get("/recommendations", getRecommendations);
 router.post(
   "/upload-resume",

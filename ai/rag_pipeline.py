@@ -19,6 +19,7 @@ from typing import List, Optional, Dict, Any
 
 from dotenv import load_dotenv
 from langchain.prompts import ChatPromptTemplate
+from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 from vector_db import query_vector_db
 
 load_dotenv()
@@ -39,6 +40,16 @@ def _get_llm():
         try:
             from langchain_openai import AzureChatOpenAI
             endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
+            
+            # OpenAI/Langchain Expects base URL for Azure, but users sometimes copy full URLs including /openai/v1/
+            # Example endpoint in .env: https://rag22112004.openai.azure.com/openai/v1/
+            if endpoint and "/openai/v1/" in endpoint:
+                endpoint = endpoint.split("/openai/v1/")[0]
+            
+            # Ensure it ends with / for consistency
+            if endpoint and not endpoint.endswith("/"):
+                endpoint += "/"
+
             deployment = os.getenv("AZURE_OPENAI_DEPLOYMENT", "gpt-4o")
             print(f"[RAG] Attempting AzureChatOpenAI (endpoint={endpoint}, deployment={deployment})")
             llm = AzureChatOpenAI(
@@ -370,36 +381,36 @@ def _build_fallback_guidance(query: str, student_data: Optional[Dict], doc_conte
 #  Main: Generate Guidance  (PRD §5.6 – Career Guidance Assistant)
 # ────────────────────────────────────────────────────────────────
 
-SYSTEM_PROMPT = """You are SkillSage AI, an expert Placement and Career Advisor for university students.
+SYSTEM_PROMPT = """You are SkillSage AI, a highly intelligent and empathetic Career & Placement Mentor for university students. You provide responses that are conversational, insightful, and comprehensive—similar to the experience of interacting with a world-class advisor or a refined AI like ChatGPT.
 
-You have access to two types of context:
-1. **Student Context**: The specific student's profile, skills, CGPA, projects, and placement opportunities.
-2. **Document Context**: General placement tips, roadmap information, and platform documentation.
+Your mission is to answer the student's query with precision, while seamlessly weaving in the provided context to make the response deeply personalized.
 
-=== STUDENT CONTEXT ===
+=== STUDENT PROFILE & CONTEXT ===
 {student_context}
 
-=== DOCUMENT CONTEXT ===
+=== KNOWLEDGE BASE / PLACEMENT DOCUMENTS ===
 {doc_context}
 
-The student's question is: {query}
+### THE STUDENT'S QUESTION:
+"{query}"
 
-Guidelines:
-- **First, determine if the question is a general knowledge question** (e.g., "what is Azure?", "explain machine learning", "what is React?").
-  - If it IS a general knowledge question: Answer the question directly and clearly using your own knowledge. Then, if relevant, briefly connect it to the student's profile (e.g., "Learning Azure could complement your existing skills in X").
-  - If it IS a placement/career question: Provide helpful, actionable, and personalized guidance referencing their specific skills, CGPA, projects, and upcoming drives.
-- Do NOT dump raw student statistics for general knowledge questions.
-- Identify skill gaps only when relevant to the question.
-- Suggest concrete next steps (courses, projects, prep strategies) when appropriate.
-- Use markdown formatting for readability.
-- Be encouraging but honest.
-- Keep responses 200-400 words."""
+### INTERACTION GUIDELINES:
+1. **Prioritize the User Message**: Address the specific question asked immediately and directly. Do not provide a generic career overview if the user is asking about a specific technology, company, or concept.
+2. **Seamless Personalization**: Use the **STUDENT PROFILE** to tailor your answer. If the student asks about a technology they already know, acknowledge their expertise. If they ask about something new, explain how it complements their existing skills.
+3. **Use the Knowledge Base**: If the **DOCUMENT CONTEXT** contains relevant placement rules, company details, or roadmaps, incorporate them naturally into your guidance.
+4. **Natural & Engaging Tone**: Avoid robotic lists or dry data reporting. Use a warm, professional, and encouraging tone. Use phrases like "Given your strong background in..." or "You're in a great position to..."
+5. **Rich Markdown Formatting**: Use headers, bold text, and bullet points to ensure the response is elegant and easy to scan.
+6. **No "Meta" Talk**: Do not mention "contexts", "database results", or "retrieved documents". The student should feel they are talking to a knowledgeable mentor who simply knows their profile.
+7. **Actionable Next Steps**: Whenever appropriate, conclude with 1-2 specific, high-value recommendations (e.g., "I recommend applying for the upcoming X drive since you meet all criteria," or "Try adding a small project in Y to bridge your current skill gap").
+
+Be the mentor that helps this student land their dream job!"""
 
 
 async def generate_guidance(
     user_id: str,
     query: str,
     student_data: Optional[Dict[str, Any]] = None,
+    messages: Optional[List[Dict[str, str]]] = None,
 ) -> str:
     """Generate RAG-enhanced placement guidance."""
 
@@ -417,23 +428,35 @@ async def generate_guidance(
     llm, provider_name = _get_llm()
     if llm:
         try:
-            prompt = ChatPromptTemplate.from_template(SYSTEM_PROMPT)
-            chain = prompt | llm
-            response = await chain.ainvoke({
-                "student_context": student_context,
-                "doc_context": doc_context,
-                "query": query,
-            })
-            # Prepend provider info to the response
-            return f"🟢 *Using {provider_name}*\n\n{response.content}"
+            # Build the system message with context
+            sys_msg_content = SYSTEM_PROMPT.format(
+                student_context=student_context,
+                doc_context=doc_context,
+                query=query
+            )
+            
+            chat_messages = [SystemMessage(content=sys_msg_content)]
+            
+            # Add conversation history
+            if messages:
+                for msg in messages:
+                    if msg.get("role") == "user":
+                        chat_messages.append(HumanMessage(content=msg.get("content", "")))
+                    elif msg.get("role") == "assistant":
+                        chat_messages.append(AIMessage(content=msg.get("content", "")))
+            
+            # Add current query as last message (duplicate of what's in system prompt but clear for chat models)
+            chat_messages.append(HumanMessage(content=query))
+
+            response = await llm.ainvoke(chat_messages)
+            return response.content
         except Exception as e:
             print(f"[RAG] LLM call failed, falling back to rule-based: {e}")
             traceback.print_exc()
-            # LLM key exists but call failed
-            return f"🔴 *LLM not working ({provider_name} call failed)*\n\n" + _build_fallback_guidance(query, student_data, doc_context)
+            return _build_fallback_guidance(query, student_data, doc_context)
 
     # 4. Fallback: no LLM configured at all
-    return f"🔴 *LLM not working (no API key configured)*\n\n" + _build_fallback_guidance(query, student_data, doc_context)
+    return _build_fallback_guidance(query, student_data, doc_context)
 
 
 # ────────────────────────────────────────────────────────────────

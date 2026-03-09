@@ -154,6 +154,12 @@ export const aiService = {
     axiosInstance.get(API_ENDPOINTS.AI.GET_RECOMMENDATIONS, {
       params: { studentId },
     }),
+  getChatHistory: (sessionId) =>
+    axiosInstance.get(API_ENDPOINTS.AI.GET_CHAT_HISTORY, { params: { sessionId } }),
+  clearHistory: (sessionId) =>
+    axiosInstance.delete(API_ENDPOINTS.AI.CLEAR_CHAT_HISTORY, { data: { sessionId } }),
+  newChat: () => axiosInstance.post(API_ENDPOINTS.AI.NEW_CHAT),
+  getSessions: () => axiosInstance.get(API_ENDPOINTS.AI.GET_SESSIONS),
 };
 
 /**

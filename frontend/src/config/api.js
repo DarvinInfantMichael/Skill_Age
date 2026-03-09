@@ -101,6 +101,10 @@ export const API_ENDPOINTS = {
     ANALYZE_RESUME: "/ai/analyze-resume",
     UPLOAD_RESUME: "/ai/upload-resume",
     GET_RECOMMENDATIONS: "/ai/recommendations",
+    GET_CHAT_HISTORY: "/ai/chat-history",
+    CLEAR_CHAT_HISTORY: "/ai/chat-history",
+    NEW_CHAT: "/ai/new-chat",
+    GET_SESSIONS: "/ai/sessions",
   },
 
   // Student Profile

@@ -1,82 +1,102 @@
 import { useState, useRef, useEffect } from "react";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
-import {
-  LayoutDashboard,
-  BookOpen,
-  Award,
-  Briefcase,
-  MessageSquare,
-  Settings,
-  FileText,
-  Send,
-  Bot,
-  User,
-  Sparkles,
-  TrendingUp,
-  Target,
-  Lightbulb,
-  Loader2,
-  Trash2,
-  Map,
-} from "lucide-react";
 import { studentMenuItems } from "../../../constants/studentMenu";
 import { aiService } from "../../../services";
+import { Loader2, Send, Trash2, Plus, MessageSquare, Clock } from "lucide-react";
 
 export default function AIAssistant() {
-  const [messages, setMessages] = useState([
-    {
-      type: "bot",
-      text: "Hello! 👋 I'm **SkillSage AI**, your personal academic and career assistant powered by Azure OpenAI.\n\nI can help you with:\n• 🎯 Career guidance & job market insights\n• 📚 Study plans & learning roadmaps\n• 💡 Project ideas & technical guidance\n• 📝 Resume improvement tips\n• 🎤 Interview preparation\n\nWhat would you like to know?",
-      time: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    },
-  ]);
+  const [messages, setMessages] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [currentSessionId, setCurrentSessionId] = useState(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [fetchingHistory, setFetchingHistory] = useState(false);
   const [error, setError] = useState("");
   const chatEndRef = useRef(null);
   const inputRef = useRef(null);
 
-  const quickActions = [
-    {
-      icon: TrendingUp,
-      label: "Career Guidance",
-      prompt:
-        "Give me career guidance for a computer science student. What are the top career paths in 2026?",
-      color: "bg-blue-500",
-    },
-    {
-      icon: Target,
-      label: "Skill Assessment",
-      prompt:
-        "As a student who knows JavaScript, React, and Node.js, what skills should I prioritize learning next for better job prospects?",
-      color: "bg-purple-500",
-    },
-    {
-      icon: Lightbulb,
-      label: "Project Ideas",
-      prompt:
-        "Suggest 5 impressive full-stack project ideas that would stand out on my resume and GitHub profile.",
-      color: "bg-orange-500",
-    },
-    {
-      icon: BookOpen,
-      label: "Study Plan",
-      prompt:
-        "Create a 30-day study plan for preparing for software engineering interviews, covering DSA, system design, and behavioral questions.",
-      color: "bg-green-500",
-    },
-  ];
+  useEffect(() => {
+    fetchSessions();
+  }, []);
 
-  const suggestions = [
-    "How can I improve my resume for tech companies?",
-    "What are the best companies hiring freshers in 2026?",
-    "Help me prepare for a React.js interview",
-    "Create a learning roadmap for full stack development",
-    "What soft skills should I develop as an engineer?",
-    "Compare MERN stack vs Next.js for new projects",
+  const fetchSessions = async () => {
+    try {
+      const res = await aiService.getSessions();
+      if (res.data.success) {
+        setSessions(res.data.data);
+        // If no session selected, select the current one
+        const current = res.data.data.find(s => s.isCurrent);
+        if (current && !currentSessionId) {
+          setCurrentSessionId(current.id);
+          fetchHistory(current.id);
+        } else if (res.data.data.length > 0 && !currentSessionId) {
+          setCurrentSessionId(res.data.data[0].id);
+          fetchHistory(res.data.data[0].id);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch sessions:", err);
+    }
+  };
+
+  const fetchHistory = async (sessionId) => {
+    try {
+      setFetchingHistory(true);
+      const res = await aiService.getChatHistory(sessionId);
+      if (res.data.success) {
+        if (res.data.data.length === 0) {
+          setMessages([
+            {
+              type: "bot",
+              text: "Hello. I am SkillSage AI, your personal academic and career assistant. How can I assist you today?",
+              time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            }
+          ]);
+        } else {
+          setMessages(res.data.data);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch chat history:", err);
+    } finally {
+      setFetchingHistory(false);
+    }
+  };
+
+  const startNewChat = async () => {
+    try {
+      setLoading(true);
+      const res = await aiService.newChat();
+      if (res.data.success) {
+        const newSession = res.data.data;
+        setCurrentSessionId(newSession.sessionId);
+        setMessages([
+          {
+            type: "bot",
+            text: "Started a new conversation. How can I help you?",
+            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          }
+        ]);
+        fetchSessions();
+      }
+    } catch (err) {
+      setError("Failed to start new chat");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const selectSession = (id) => {
+    setCurrentSessionId(id);
+    fetchHistory(id);
+  };
+
+  const recommendations = [
+    { label: "Career Guidance", prompt: "Give me career guidance for a computer science student." },
+    { label: "Skill Assessment", prompt: "What skills should I prioritize learning next?" },
+    { label: "Project Ideas", prompt: "Suggest full-stack project ideas for my resume." },
+    { label: "Study Plan", prompt: "Create a 30-day study plan for DSA." },
+    { label: "Resume Tips", prompt: "How can I improve my resume for tech companies?" }
   ];
 
   useEffect(() => {
@@ -89,10 +109,7 @@ export default function AIAssistant() {
     const userMessage = {
       type: "user",
       text: text.trim(),
-      time: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     };
 
     setMessages((prev) => [...prev, userMessage]);
@@ -101,45 +118,21 @@ export default function AIAssistant() {
     setError("");
 
     try {
-      // Send conversation history for context
-      const history = messages.map((m) => ({ type: m.type, text: m.text }));
-      const res = await aiService.chat(text.trim(), history);
-
+      const res = await aiService.chat(text.trim(), [], currentSessionId);
       const botMessage = {
         type: "bot",
         text: res.data.data.message,
-        time: new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
-
       setMessages((prev) => [...prev, botMessage]);
+      // Update session title if it was "New Conversation"
+      if (sessions.find(s => s.id === currentSessionId)?.title === "New Conversation") {
+        fetchSessions();
+      }
     } catch (err) {
-      const status = err.response?.status;
-      const apiMessage = err.response?.data?.message;
-      const friendlyMessage =
-        status === 429
-          ? "AI assistant is currently rate-limited. Please retry after a short wait."
-          : status === 503
-            ? "AI assistant is temporarily unavailable. Please try again shortly."
-            : apiMessage || "Failed to get AI response. Please try again.";
-
-      setError(friendlyMessage);
-      // Add error message to chat
-      const errorMessage = {
-        type: "bot",
-        text: "⚠️ Sorry, I encountered an error. " + friendlyMessage,
-        time: new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-        isError: true,
-      };
-      setMessages((prev) => [...prev, errorMessage]);
+      setError("Failed to get AI response. Please try again.");
     } finally {
       setLoading(false);
-      inputRef.current?.focus();
     }
   };
 
@@ -148,21 +141,15 @@ export default function AIAssistant() {
     sendMessage(input);
   };
 
-  const handleQuickAction = (prompt) => {
-    sendMessage(prompt);
-  };
-
-  const clearChat = () => {
-    setMessages([
-      {
-        type: "bot",
-        text: "Chat cleared! 🧹 How can I help you today?",
-        time: new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-      },
-    ]);
+  const clearChat = async () => {
+    if (confirm("Are you sure you want to delete this conversation history?")) {
+      try {
+        await aiService.clearHistory(currentSessionId);
+        startNewChat();
+      } catch (err) {
+        setError("Failed to clear chat history.");
+      }
+    }
   };
 
   const renderInlineBold = (line) => {
@@ -177,193 +164,176 @@ export default function AIAssistant() {
 
   const renderMessage = (text) => {
     return text.split("\n").map((line, i) => {
-      const isBullet = line.startsWith("• ") || line.startsWith("- ");
-      const isNumbered = /^\d+\.\s/.test(line);
-      return (
-        <span
-          key={i}
-          className={`block ${isBullet || isNumbered ? "ml-2" : ""}`}
-        >
-          {line.trim().length === 0 ? "\u00A0" : renderInlineBold(line)}
-        </span>
-      );
+      const trimmedLine = line.trim();
+      const headerMatch = trimmedLine.match(/^(#{1,6})\s+(.*)$/);
+      if (headerMatch) {
+        const level = headerMatch[1].length;
+        const content = headerMatch[2];
+        const headerClasses = ["", "text-xl font-semibold mb-3 mt-4", "text-lg font-semibold mb-2 mt-3", "text-base font-semibold mb-2 mt-2", "text-sm font-semibold mb-1", "text-xs font-semibold mb-1", "text-xs font-semibold mb-1"];
+        return <span key={i} className={`block ${headerClasses[level] || "font-semibold"}`}>{renderInlineBold(content)}</span>;
+      }
+      const isBullet = trimmedLine.startsWith("• ") || trimmedLine.startsWith("- ") || trimmedLine.startsWith("* ");
+      const isNumbered = /^\d+\.\s/.test(trimmedLine);
+      return <span key={i} className={`block ${isBullet || isNumbered ? "ml-4 mb-2" : "mb-3"} ${trimmedLine.length === 0 ? "h-3" : ""}`}>{trimmedLine.length === 0 ? "" : renderInlineBold(line)}</span>;
     });
   };
 
+  const getTimeRemaining = (expiresAt) => {
+    const remaining = new Date(expiresAt) - new Date();
+    const hours = Math.floor(remaining / (1000 * 60 * 60));
+    const mins = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+    return `${hours}h ${mins}m left`;
+  };
+
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex h-screen bg-white transition-all duration-300" style={{ marginLeft: "var(--sidebar-width, 16rem)" }}>
       <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
-      <div className="dashboard-content">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-500 rounded-xl flex items-center justify-center shadow-lg">
-                <Sparkles className="w-7 h-7 text-white" />
-              </div>
-              <div>
-                <h1 className="text-3xl font-bold">SkillSage AI 🤖</h1>
-                <p className="text-gray-600">
-                  Powered by Azure OpenAI • Your personal career advisor
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={clearChat}
-              className="btn btn-secondary text-sm"
-              title="Clear chat"
-            >
-              <Trash2 className="w-4 h-4" /> Clear
-            </button>
-          </div>
-          {error && <p className="text-sm text-red-600 mt-3">{error}</p>}
+      {/* History Sidebar */}
+      <aside className="w-72 flex-shrink-0 bg-gray-50 border-r border-gray-200 flex flex-col">
+        <div className="p-6 pb-4">
+          <button
+            onClick={startNewChat}
+            disabled={loading}
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-black transition-all shadow-sm disabled:opacity-50"
+          >
+            <Plus className="w-4 h-4" />
+            New Chat
+          </button>
         </div>
-
-        {/* Quick Actions */}
-        {messages.length <= 1 && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            {quickActions.map((action, index) => {
-              const Icon = action.icon;
-              return (
-                <button
-                  key={index}
-                  onClick={() => handleQuickAction(action.prompt)}
-                  className="card hover:shadow-lg transition-all duration-300 hover:scale-[1.02] text-center group"
-                >
-                  <div
-                    className={`w-12 h-12 ${action.color} rounded-lg flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform`}
-                  >
-                    <Icon className="w-6 h-6 text-white" />
-                  </div>
-                  <span className="font-semibold text-sm">{action.label}</span>
-                </button>
-              );
-            })}
+        
+        <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1">
+          <div className="px-2 mb-2">
+            <h2 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">History (Expiring)</h2>
           </div>
-        )}
-
-        {/* Chat Interface */}
-        <div
-          className="card flex flex-col"
-          style={{ height: messages.length <= 1 ? "500px" : "650px" }}
-        >
-          {/* Chat Messages */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-4">
-            {messages.map((message, index) => (
-              <div
-                key={index}
-                className={`flex ${message.type === "user" ? "justify-end" : "justify-start"}`}
-              >
-                <div
-                  className={`flex gap-3 max-w-[85%] ${message.type === "user" ? "flex-row-reverse" : ""}`}
-                >
-                  <div
-                    className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 shadow ${
-                      message.type === "bot"
-                        ? message.isError
-                          ? "bg-red-500"
-                          : "bg-gradient-to-br from-blue-500 to-purple-500"
-                        : "bg-gradient-to-br from-green-500 to-emerald-500"
-                    }`}
-                  >
-                    {message.type === "bot" ? (
-                      <Bot className="w-5 h-5 text-white" />
-                    ) : (
-                      <User className="w-5 h-5 text-white" />
-                    )}
-                  </div>
-                  <div>
-                    <div
-                      className={`p-4 rounded-2xl ${
-                        message.type === "bot"
-                          ? message.isError
-                            ? "bg-red-50 text-red-800 border border-red-200"
-                            : "bg-gray-100 text-gray-800"
-                          : "bg-gradient-to-br from-blue-500 to-purple-500 text-white"
-                      }`}
-                    >
-                      <div className="text-sm leading-relaxed">
-                        {renderMessage(message.text)}
-                      </div>
-                    </div>
-                    <p className="text-xs text-gray-400 mt-1 px-2">
-                      {message.time}
-                    </p>
+          {sessions.map((session) => (
+            <button
+              key={session.id}
+              onClick={() => selectSession(session.id)}
+              className={`w-full text-left p-3 rounded-xl transition-all group border border-transparent ${
+                currentSessionId === session.id 
+                  ? "bg-white border-gray-200 shadow-sm" 
+                  : "hover:bg-gray-100"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <MessageSquare className={`w-4 h-4 mt-0.5 flex-shrink-0 ${currentSessionId === session.id ? "text-gray-900" : "text-gray-400"}`} />
+                <div className="min-w-0">
+                  <p className={`text-xs font-semibold truncate ${currentSessionId === session.id ? "text-gray-900" : "text-gray-600"}`}>
+                    {session.title}
+                  </p>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <Clock className="w-3 h-3 text-gray-300" />
+                    <span className="text-[10px] text-gray-400 font-medium">
+                      {getTimeRemaining(session.expiresAt)}
+                    </span>
                   </div>
                 </div>
               </div>
-            ))}
+            </button>
+          ))}
+        </div>
+      </aside>
 
-            {/* Typing indicator */}
-            {loading && (
-              <div className="flex justify-start">
-                <div className="flex gap-3 max-w-[85%]">
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center flex-shrink-0 shadow">
-                    <Bot className="w-5 h-5 text-white" />
+      <div className="flex-1 flex flex-col min-w-0 bg-white">
+        {/* Fixed Header */}
+        <header className="flex-shrink-0 bg-white border-b border-gray-200 px-8 py-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-xl font-semibold text-gray-900">SkillSage AI</h1>
+              <p className="text-sm text-gray-500">Career & Placement Assistance</p>
+            </div>
+            <div className="flex items-center gap-4">
+              <button
+                onClick={clearChat}
+                className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                Delete Current
+              </button>
+            </div>
+          </div>
+          {error && <p className="text-xs text-red-500 mt-2">{error}</p>}
+        </header>
+
+        {/* Scrollable Chat Area */}
+        <main className="flex-1 overflow-y-auto px-8 py-6 bg-gray-50/30">
+          <div className="max-w-4xl mx-auto space-y-8">
+            {fetchingHistory ? (
+              <div className="flex flex-col items-center justify-center h-64 text-gray-400">
+                <Loader2 className="w-8 h-8 animate-spin mb-4" />
+                <span className="text-sm font-medium uppercase tracking-widest">Loading Conversation</span>
+              </div>
+            ) : (
+              messages.map((message, index) => (
+                <div key={index} className={`flex flex-col ${message.type === "user" ? "items-end" : "items-start"}`}>
+                  <div className="flex items-baseline gap-2 mb-1 px-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      {message.type === "user" ? "You" : "SkillSage AI"}
+                    </span>
+                    <span className="text-[10px] text-gray-300">{message.time}</span>
                   </div>
-                  <div className="p-4 bg-gray-100 rounded-2xl">
-                    <div className="flex items-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                      <span className="text-sm text-gray-600">Thinking...</span>
-                    </div>
+                  <div className={`p-5 rounded-2xl max-w-[85%] text-sm leading-relaxed shadow-sm ${
+                    message.type === "bot" ? (message.isError ? "bg-red-50 text-red-700 border border-red-100" : "bg-white text-gray-800 border border-gray-100") : "bg-gray-900 text-white"
+                  }`}>
+                    {renderMessage(message.text)}
                   </div>
                 </div>
+              ))
+            )}
+            {loading && !fetchingHistory && (
+              <div className="flex items-center gap-3 text-gray-400 px-1">
+                <Loader2 className="w-4 h-4 animate-spin text-gray-300" />
+                <span className="text-xs font-medium uppercase tracking-widest">Processing</span>
               </div>
             )}
-
             <div ref={chatEndRef} />
           </div>
+        </main>
 
-          {/* Suggestion chips */}
-          {messages.length <= 2 && (
-            <div className="px-6 py-3 border-t border-gray-100">
-              <p className="text-xs text-gray-500 mb-2">Try asking:</p>
-              <div className="flex flex-wrap gap-2">
-                {suggestions.map((suggestion, index) => (
-                  <button
-                    key={index}
-                    onClick={() => sendMessage(suggestion)}
-                    disabled={loading}
-                    className="px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-xs hover:bg-blue-100 transition-colors disabled:opacity-50"
-                  >
-                    {suggestion}
-                  </button>
-                ))}
-              </div>
+        {/* Fixed Input Area */}
+        <footer className="flex-shrink-0 bg-white border-t border-gray-200 p-6">
+          <div className="max-w-4xl mx-auto">
+            {/* Recommendations */}
+            <div className="flex flex-wrap gap-2 mb-4">
+              {recommendations.map((rec, index) => (
+                <button
+                  key={index}
+                  onClick={() => setInput(rec.prompt)}
+                  className="px-3 py-1.5 border border-gray-200 text-gray-600 rounded-full text-xs font-medium hover:border-gray-900 hover:text-gray-900 hover:bg-gray-50 transition-all"
+                >
+                  {rec.label}
+                </button>
+              ))}
             </div>
-          )}
 
-          {/* Input */}
-          <form
-            onSubmit={handleSubmit}
-            className="p-4 border-t border-gray-200"
-          >
-            <div className="flex gap-3">
+            {/* Input Field */}
+            <form onSubmit={handleSubmit} className="relative group">
               <input
                 ref={inputRef}
                 type="text"
-                placeholder="Ask me anything about academics or career..."
-                className="flex-1 form-input"
+                placeholder="Type your question here..."
+                className="w-full px-6 py-4 bg-gray-50 border border-transparent rounded-2xl focus:bg-white focus:border-gray-900 focus:outline-none transition-all pr-14 text-sm font-medium"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 disabled={loading}
               />
               <button
                 type="submit"
-                className="btn btn-primary"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-xl bg-gray-900 text-white hover:bg-black transition-colors disabled:opacity-30"
                 disabled={loading || !input.trim()}
               >
-                {loading ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  <Send className="w-5 h-5" />
-                )}
+                {loading ? <Loader2 className="w-5 h-5 animate-spin p-0.5" /> : <Send className="w-4 h-4" />}
               </button>
-            </div>
-          </form>
-        </div>
+            </form>
+            <p className="text-center text-[10px] text-gray-400 mt-4 uppercase tracking-widest">
+              Automated cleanup after 4 hours • Verified Career Data
+            </p>
+          </div>
+        </footer>
       </div>
     </div>
   );
 }
+
+

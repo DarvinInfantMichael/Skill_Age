@@ -1,101 +1,80 @@
 # SkillSage AI
 
-SkillSage AI is a personalized academic and career assistant for college students. It provides placement guidance, skill gap analysis, and resume intelligence using a powerful RAG (Retrieval-Augmented Generation) pipeline.
+SkillSage AI is a comprehensive, AI-powered academic and career assistant designed for students and educational institutions. It provides features like placement guidance, skill gap analysis, and resume intelligence through a sophisticated Retrieval-Augmented Generation (RAG) pipeline.
 
-## 🏗️ Architecture
+## 🏗️ System Architecture
 
-The project consists of three main components:
-1. **Frontend**: React application (built with Vite)
-2. **Backend**: Node.js / Express server for handling user data, authentication, and core API routing
-3. **AI Service**: Python / FastAPI backend powering the RAG pipeline, LLMs, Vector DB, and Embedding models.
+The project is organized into three core components, each with its own dedicated documentation:
+
+1.  **[Frontend](file:///Users/joe/Documents/GitHub/skillsage-ai/frontend/README.md)**: A modern React application (Vite + Tailwind CSS) providing a premium dashboard experience.
+2.  **[Backend](file:///Users/joe/Documents/GitHub/skillsage-ai/backend/README.md)**: A Node.js / Express server for authentication, user management, and AI request orchestration.
+3.  **[AI Service](file:///Users/joe/Documents/GitHub/skillsage-ai/ai/README.md)**: A Python / FastAPI service powering the RAG pipeline, LLMs (Azure OpenAI/Groq), and Vector DB (ChromaDB).
 
 ---
 
-## 🚀 How to Run Locally
+## 🚀 Getting Started
+
+To run the entire SkillSage AI platform locally, follow these steps:
 
 ### Prerequisites
 - Node.js (v18+)
 - Python 3.9+
 - MongoDB instance (local or Atlas)
 
-### 1. Set Up Environment Variables
+### 1. Environment Configuration
 
-You need to create a `.env` file in all three directories based on their respective `.env.example` configurations.
+Each component requires its own `.env` file. You can find `.env.example` files in each directory:
+- `backend/.env`
+- `frontend/.env`
+- `ai/.env`
 
-**`backend/.env`**
-```env
-PORT=3001
-MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-AI_SERVICE_URL=http://localhost:8000
+> [!TIP]
+> Ensure the `AI_SERVICE_URL` in the backend points to the AI service (default `http://localhost:8000`) and `VITE_API_BASE_URL` in the frontend points to the backend (default `http://localhost:3001/api`).
+
+### 2. Startup Sequence
+
+We recommend starting the services in the following order:
+
+#### A. AI Service (Python)
+```bash
+cd ai
+uv venv && source .venv/bin/activate
+uv pip install -r requirements.txt
+python main.py
 ```
 
-**`frontend/.env`**
-```env
-VITE_API_BASE_URL=http://localhost:3001/api
-```
-
-**`ai/.env`**
-```env
-# Required (Primary AI)
-AZURE_OPENAI_API_KEY=
-AZURE_OPENAI_ENDPOINT=
-AZURE_OPENAI_DEPLOYMENT=
-AZURE_OPENAI_API_VERSION=
-
-# Required (Fallback AI)
-GROQ_API_KEY=your_groq_api_key
-
-
-```
-
-### 2. Start the Node.js Backend
-
-Open a terminal and navigate to the project root:
-
+#### B. Backend (Node.js)
 ```bash
 cd backend
 npm install
 npm run dev
 ```
-*The backend will start running on `http://localhost:3001`*
 
-*(Note: If you encounter an `EADDRINUSE` error for port 3001, ensure you kill any existing node processes running on that port: `lsof -ti :3001 | xargs kill -9`)*
-
-### 3. Start the Frontend
-
-Open a new terminal and navigate to the project root:
-
+#### C. Frontend (React)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-*The frontend will start running on `http://localhost:5173` (or similar Vite port)*
-
-### 4. Start the Python AI Service
-
-Open a new terminal and navigate to the project root:
-
-```bash
-cd ai
-# Create and activate a virtual environment incredibly fast with uv
-uv venv
-source .venv/bin/activate
-
-# Install dependencies using uv
-uv pip install fastapi uvicorn pydantic python-dotenv langchain langchain-community langchain-groq chromadb sentence-transformers langchain-openai
-
-# Start the FastAPI server
-python3 main.py
-```
-*The AI service will index the `@docs` folder into the vector database upon startup, and then run on `http://localhost:8000`*
-
 
 ---
 
+## 📂 Project Structure
+
+```text
+skillsage-ai/
+├── ai/              # Python AI Service & RAG logic
+├── backend/         # Node.js API & Authentication
+├── frontend/        # React Web Application
+├── @docs/           # Knowledge base (unused in startup)
+└── README.md        # This master guide
+```
+
 ## 💡 Troubleshooting
 
-- **Backend Port Errors**: If the backend says `EADDRINUSE`, an older instance is likely running. Kill it using `kill -9 $(lsof -ti :3001)`.
-- **AI Service Issues**: Ensure your `@docs` folder exists in the root directory, as the AI service pulls markdown files from there to build the localized ChromaDB vector store.
-- **LLM API Errors**: The AI service gracefully falls back to Groq if Azure fails, and will fall back to rule-based responses if NO API keys reflect valid deployments. Verify your environment keys are pasted exactly as they appear in the provider dashoards.
+- **Port Conflicts**: Backend defaults to `3001`, Frontend to `5173`, and AI Service to `8000`.
+- **LLM Fallback**: The AI service is configured to fallback to Groq if Azure OpenAI is unavailable.
+
+---
+
+**Built with ❤️ for the future of EdTech**
