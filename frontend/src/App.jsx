@@ -24,6 +24,11 @@ import StudentSkills from "./pages/dashboards/student/SkillsProjects";
 import StudentResume from "./pages/dashboards/student/ResumeChecker";
 import StudentResumeReport from "./pages/dashboards/student/ResumeReport";
 import StudentAIAssistant from "./pages/dashboards/student/AIAssistant";
+import StudentCourses from "./pages/dashboards/student/Courses";
+import StudentCodingPractice from "./pages/dashboards/student/CodingPractice";
+import FacultyAIAssistant from "./pages/dashboards/faculty/AIAssistant";
+import PlacementOfficerAIAssistant from "./pages/dashboards/placement-officer/AIAssistant";
+import RecruiterAIAssistant from "./pages/dashboards/recruiter/AIAssistant";
 import StudentRoadmaps from "./pages/dashboards/student/Roadmaps";
 import StudentRoadmapDetail from "./pages/dashboards/student/RoadmapDetail";
 import StudentProfile from "./pages/dashboards/student/Profile";
@@ -78,6 +83,7 @@ import {
   UserCheck,
   BookOpen,
   Briefcase,
+  MessageSquare,
 } from "lucide-react";
 
 // Helper components for other dashboards
@@ -347,6 +353,10 @@ function App() {
             path="/dashboard/faculty/settings"
             element={<FacultySettings />}
           />
+          <Route
+            path="/dashboard/faculty/assistant"
+            element={<FacultyAIAssistant />}
+          />
 
           {/* Student Routes */}
           <Route path="/dashboard/student" element={<StudentDashboard />} />
@@ -355,6 +365,14 @@ function App() {
             element={<StudentAcademics />}
           />
           <Route path="/dashboard/student/skills" element={<StudentSkills />} />
+          <Route
+            path="/dashboard/student/courses"
+            element={<StudentCourses />}
+          />
+          <Route
+            path="/dashboard/student/coding"
+            element={<StudentCodingPractice />}
+          />
           <Route path="/dashboard/student/resume" element={<StudentResume />} />
           <Route
             path="/dashboard/student/resume-report"
@@ -419,6 +437,10 @@ function App() {
             element={<PlacementOfficerCompanyDetailsPage />}
           />
           <Route
+            path="/dashboard/placement-officer/assistant"
+            element={<PlacementOfficerAIAssistant />}
+          />
+          <Route
             path="/dashboard/placement-officer/settings"
             element={
               <ComingSoon
@@ -443,6 +465,11 @@ function App() {
                     icon: Building2,
                     label: "Companies",
                     path: "/dashboard/placement-officer/companies",
+                  },
+                  {
+                    icon: MessageSquare,
+                    label: "AI Assistant",
+                    path: "/dashboard/placement-officer/assistant",
                   },
                   {
                     icon: Settings,
@@ -474,6 +501,10 @@ function App() {
           <Route
             path="/dashboard/recruiter/settings"
             element={<RecruiterSettingsPage />}
+          />
+          <Route
+            path="/dashboard/recruiter/assistant"
+            element={<RecruiterAIAssistant />}
           />
         </Routes>
       </Router>

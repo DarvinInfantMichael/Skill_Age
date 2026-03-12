@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import {
   AlertCircle,

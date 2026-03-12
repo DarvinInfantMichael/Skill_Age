@@ -7,6 +7,7 @@ import {
   FileText,
   BarChart,
   Settings,
+  MessageSquare,
   Plus,
   Calendar,
   CheckCircle,
@@ -45,6 +46,11 @@ export default function FacultyAssignments() {
       icon: BarChart,
       label: "Performance",
       path: "/dashboard/faculty/performance",
+    },
+    {
+      icon: MessageSquare,
+      label: "AI Assistant",
+      path: "/dashboard/faculty/assistant",
     },
     { icon: Settings, label: "Settings", path: "/dashboard/faculty/settings" },
   ];

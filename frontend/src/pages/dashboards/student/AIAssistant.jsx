@@ -12,7 +12,6 @@ import {
   Edit3,
   Check,
   X,
-  ArrowRight,
 } from "lucide-react";
 
 const createBotGreeting = (text) => ({
@@ -34,7 +33,12 @@ const withClientIds = (items = []) =>
       `${item.type || "msg"}-${item.timestamp || item.time || Date.now()}-${index}`,
   }));
 
-export default function AIAssistant() {
+export default function AIAssistant({
+  sidebarRole = "student",
+  sidebarMenuItems = studentMenuItems,
+  greeting = "Hello. I am SkillSage AI, your personal academic and career assistant. How can I assist you today?",
+  recommendationPrompts,
+}) {
   const [messages, setMessages] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [currentSessionId, setCurrentSessionId] = useState(null);
@@ -97,7 +101,7 @@ export default function AIAssistant() {
           setCurrentSessionId(null);
           setMessages([
             createBotGreeting(
-              "Hello. I am SkillSage AI, your personal academic and career assistant. Start a new conversation to begin.",
+              "Hello. I am SkillSage AI, your role-aware assistant. Start a new conversation to begin.",
             ),
           ]);
         }
@@ -113,11 +117,7 @@ export default function AIAssistant() {
       const res = await aiService.getChatHistory(sessionId);
       if (res.data.success) {
         if (res.data.data.length === 0) {
-          setMessages([
-            createBotGreeting(
-              "Hello. I am SkillSage AI, your personal academic and career assistant. How can I assist you today?",
-            ),
-          ]);
+          setMessages([createBotGreeting(greeting)]);
         } else {
           setMessages(withClientIds(res.data.data));
         }
@@ -156,7 +156,7 @@ export default function AIAssistant() {
     fetchHistory(id);
   };
 
-  const recommendations = [
+  const defaultRecommendations = [
     {
       label: "Career Guidance",
       prompt: "Give me career guidance for a computer science student.",
@@ -175,6 +175,8 @@ export default function AIAssistant() {
       prompt: "How can I improve my resume for tech companies?",
     },
   ];
+
+  const recommendations = recommendationPrompts || defaultRecommendations;
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -346,7 +348,7 @@ export default function AIAssistant() {
       className="flex h-screen bg-white transition-all duration-300"
       style={{ marginLeft: "var(--sidebar-width, 16rem)" }}
     >
-      <DashboardSidebar role="student" menuItems={studentMenuItems} />
+      <DashboardSidebar role={sidebarRole} menuItems={sidebarMenuItems} />
 
       {/* History Sidebar */}
       <aside className="w-72 flex-shrink-0 bg-gray-50 border-r border-gray-200 flex flex-col">
@@ -472,10 +474,37 @@ export default function AIAssistant() {
           {error && <p className="text-xs text-red-500 mt-2">{error}</p>}
         </header>
 
-        <div className="flex-1 overflow-hidden bg-gray-50/30">
-          <div className="h-full grid grid-cols-1 xl:grid-cols-[1fr_240px]">
+        <div className="flex-1 overflow-hidden bg-gray-50/30 relative">
+          {/* Floating Request Timeline */}
+          {requestAnchors.length > 0 && (
+            <div className="absolute right-4 top-6 z-10 flex flex-col items-center gap-0 pointer-events-none">
+              <div className="relative flex flex-col items-center">
+                <div className="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-gray-300" />
+                {requestAnchors.map((anchor, index) => (
+                  <button
+                    key={anchor.clientId || `${anchor.timestamp}-${index}`}
+                    onClick={() => scrollToMessage(anchor.clientId)}
+                    title={anchor.text}
+                    className={`pointer-events-auto relative z-10 flex items-center gap-1.5 mb-4 group`}
+                  >
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded border transition-all ${
+                        activeAnchorId === anchor.clientId
+                          ? "bg-gray-900 text-white border-gray-900"
+                          : "bg-white text-gray-500 border-gray-300 group-hover:border-gray-900 group-hover:text-gray-900"
+                      }`}
+                    >
+                      Q{index + 1}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="h-full">
             {/* Scrollable Chat Area */}
-            <main className="overflow-y-auto px-8 py-6">
+            <main className="overflow-y-auto h-full px-8 py-6">
               <div className="max-w-4xl mx-auto space-y-8">
                 {fetchingHistory ? (
                   <div className="flex flex-col items-center justify-center h-64 text-gray-400">
@@ -528,48 +557,6 @@ export default function AIAssistant() {
                 <div ref={chatEndRef} />
               </div>
             </main>
-
-            {/* Request Timeline */}
-            <aside className="hidden xl:flex flex-col border-l border-gray-200 bg-white">
-              <div className="px-4 py-4 border-b border-gray-100">
-                <h3 className="text-xs font-bold tracking-wide text-gray-500 uppercase">
-                  Request Lines
-                </h3>
-                <p className="text-[11px] text-gray-400 mt-1">
-                  Click a request to jump to that point in chat
-                </p>
-              </div>
-              <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
-                {requestAnchors.length === 0 ? (
-                  <div className="text-[11px] text-gray-400 px-1 py-2">
-                    Send a request to build your timeline.
-                  </div>
-                ) : (
-                  requestAnchors.map((anchor, index) => (
-                    <button
-                      key={anchor.clientId || `${anchor.timestamp}-${index}`}
-                      onClick={() => scrollToMessage(anchor.clientId)}
-                      className={`w-full text-left rounded-lg px-2 py-2 transition-colors ${
-                        activeAnchorId === anchor.clientId
-                          ? "bg-gray-100"
-                          : "hover:bg-gray-50"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="h-px flex-1 bg-gray-300" />
-                        <span className="text-[10px] font-semibold text-gray-500">
-                          Q{index + 1}
-                        </span>
-                        <ArrowRight className="w-3 h-3 text-gray-300" />
-                      </div>
-                      <p className="text-[11px] text-gray-600 line-clamp-2">
-                        {anchor.text}
-                      </p>
-                    </button>
-                  ))
-                )}
-              </div>
-            </aside>
           </div>
         </div>
 

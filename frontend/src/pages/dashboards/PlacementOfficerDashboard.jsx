@@ -7,6 +7,7 @@ import {
   Briefcase,
   Building2,
   Settings,
+  MessageSquare,
   TrendingUp,
   UserCheck,
   Calendar,
@@ -51,6 +52,11 @@ export default function PlacementOfficerDashboard() {
       icon: Building2,
       label: "Companies",
       path: "/dashboard/placement-officer/companies",
+    },
+    {
+      icon: MessageSquare,
+      label: "AI Assistant",
+      path: "/dashboard/placement-officer/assistant",
     },
     {
       icon: Settings,

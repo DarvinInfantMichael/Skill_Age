@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Briefcase,
   Search,
+  MessageSquare,
   Settings,
   User,
   Building2,
@@ -21,6 +22,11 @@ const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard/recruiter" },
   { icon: Briefcase, label: "My Jobs", path: "/dashboard/recruiter/jobs" },
   { icon: Search, label: "Talent Pool", path: "/dashboard/recruiter/talent" },
+  {
+    icon: MessageSquare,
+    label: "AI Assistant",
+    path: "/dashboard/recruiter/assistant",
+  },
   { icon: Settings, label: "Settings", path: "/dashboard/recruiter/settings" },
 ];
 

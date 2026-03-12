@@ -8,6 +8,7 @@ import {
   FileText,
   BarChart,
   Settings,
+  MessageSquare,
   TrendingUp,
   Award,
   Clock,
@@ -44,6 +45,11 @@ export default function FacultyDashboard() {
       icon: BarChart,
       label: "Performance",
       path: "/dashboard/faculty/performance",
+    },
+    {
+      icon: MessageSquare,
+      label: "AI Assistant",
+      path: "/dashboard/faculty/assistant",
     },
     { icon: Settings, label: "Settings", path: "/dashboard/faculty/settings" },
   ];

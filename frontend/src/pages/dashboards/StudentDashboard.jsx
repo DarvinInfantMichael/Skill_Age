@@ -16,6 +16,8 @@ import {
   FileText,
   BookOpen,
   MessageSquare,
+  Info,
+  X,
 } from "lucide-react";
 import { studentMenuItems } from "../../constants/studentMenu";
 import {
@@ -160,11 +162,14 @@ const calculateReadinessFromData = (academicData, skillsData, profileData) => {
   const academicScore = Math.round(clamp((cgpa / 10) * 30, 0, 30));
   const technicalScore = Math.round(clamp((technicalAvg / 100) * 35, 0, 35));
 
-  const projectPoints = Math.min(projectsCount, 4) * 2.5;
-  const internshipPoints = Math.min(internshipsCount, 2) * 5;
-  const certificationPoints = Math.min(certificationsCount, 5) * 1.5;
+  const projectPoints = Math.min(projectsCount, 4) * 1;
+  const internshipPoints = Math.min(internshipsCount, 2) * 2;
+  const certificationPoints = Math.min(certificationsCount, 5) * 1;
+  const weightedExperienceUnits =
+    projectPoints + internshipPoints + certificationPoints;
+  const maxExperienceUnits = 4 + 4 + 5;
   const experienceScore = Math.round(
-    clamp(projectPoints + internshipPoints + certificationPoints, 0, 25),
+    clamp((weightedExperienceUnits / maxExperienceUnits) * 25, 0, 25),
   );
 
   const extracurricularScore = Math.round(
@@ -214,6 +219,7 @@ export default function StudentDashboard() {
   const [recalculating, setRecalculating] = useState(false);
   const [refreshingAi, setRefreshingAi] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [showReadinessInfo, setShowReadinessInfo] = useState(false);
 
   const fetchDashboardData = useCallback(
     async ({ refreshAi = false } = {}) => {
@@ -315,6 +321,14 @@ export default function StudentDashboard() {
     cgpa: r.cgpa,
   }));
 
+  const chartMinCgpa =
+    chartAcademicData.length > 0
+      ? Math.max(
+          0,
+          Math.min(...chartAcademicData.map((record) => record.cgpa || 0)) - 1,
+        )
+      : 0;
+
   const radarData = [
     { subject: "Academic", A: readiness?.academicScore || 0 },
     { subject: "Technical", A: readiness?.technicalScore || 0 },
@@ -332,6 +346,17 @@ export default function StudentDashboard() {
   const pendingAssignments = assignments.filter(
     (a) => a.status === "active",
   ).length;
+
+  const academicContribution = readiness?.academicScore || 0;
+  const technicalContribution = readiness?.technicalScore || 0;
+  const projectUnits = Math.min(readiness?.breakdown?.projects || 0, 4) * 1;
+  const internshipUnits =
+    Math.min(readiness?.breakdown?.internships || 0, 2) * 2;
+  const certificationUnits =
+    Math.min(readiness?.breakdown?.certifications || 0, 5) * 1;
+  const totalExperienceUnits =
+    projectUnits + internshipUnits + certificationUnits;
+  const extracurricularContribution = readiness?.extracurricularScore || 0;
 
   return (
     <div className="flex min-h-screen bg-gray-50">
@@ -355,6 +380,283 @@ export default function StudentDashboard() {
           </div>
         ) : (
           <>
+            {/* ── Placement Readiness Score Banner ── */}
+            <div className="mb-6 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 shadow-sm p-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  {/* Circular score */}
+                  <div className="relative flex items-center justify-center w-20 h-20 shrink-0">
+                    <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r="34"
+                        fill="none"
+                        stroke="#fde68a"
+                        strokeWidth="8"
+                      />
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r="34"
+                        fill="none"
+                        stroke="#f59e0b"
+                        strokeWidth="8"
+                        strokeLinecap="round"
+                        strokeDasharray={2 * Math.PI * 34}
+                        strokeDashoffset={
+                          2 *
+                          Math.PI *
+                          34 *
+                          (1 - (readiness?.overallScore || 0) / 100)
+                        }
+                        style={{ transition: "stroke-dashoffset 1s ease" }}
+                      />
+                    </svg>
+                    <span className="absolute text-lg font-black text-amber-700">
+                      {readiness?.overallScore || 0}
+                    </span>
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
+                        Placement Readiness Score
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setShowReadinessInfo(true)}
+                        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-amber-300 bg-white text-amber-700 transition-colors hover:bg-amber-100"
+                        aria-label="How placement readiness score is calculated"
+                        title="How this score is calculated"
+                      >
+                        <Info className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <p className="text-2xl font-extrabold text-slate-900">
+                      {readiness?.overallScore || 0}
+                      <span className="text-base font-medium text-slate-400">
+                        /100
+                      </span>
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Calculated from academic, technical, experience &amp;
+                      extra-curricular data
+                    </p>
+                  </div>
+                </div>
+                {/* Component bars */}
+                <div className="flex flex-wrap gap-4 text-xs">
+                  {[
+                    {
+                      label: "Academic",
+                      value: readiness?.academicScore || 0,
+                      max: 30,
+                      color: "bg-blue-400",
+                    },
+                    {
+                      label: "Technical",
+                      value: readiness?.technicalScore || 0,
+                      max: 35,
+                      color: "bg-violet-400",
+                    },
+                    {
+                      label: "Experience",
+                      value: readiness?.experienceScore || 0,
+                      max: 25,
+                      color: "bg-emerald-400",
+                    },
+                    {
+                      label: "Extra-curr",
+                      value: readiness?.extracurricularScore || 0,
+                      max: 10,
+                      color: "bg-pink-400",
+                    },
+                  ].map(({ label, value, max, color }) => (
+                    <div key={label} className="flex flex-col gap-1 w-28">
+                      <div className="flex justify-between text-[11px] text-slate-600 font-medium">
+                        <span>{label}</span>
+                        <span>
+                          {value}/{max}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full bg-amber-100 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${color}`}
+                          style={{
+                            width: `${Math.round((value / max) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  onClick={handleRecalculate}
+                  disabled={recalculating}
+                  className="shrink-0 flex items-center gap-1.5 text-xs font-semibold border border-amber-300 bg-white text-amber-700 px-3 py-2 rounded-lg hover:bg-amber-50 disabled:opacity-60 transition-colors"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${recalculating ? "animate-spin" : ""}`}
+                  />
+                  Recalculate
+                </button>
+              </div>
+            </div>
+
+            {showReadinessInfo && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
+                <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                  <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
+                        Placement Readiness
+                      </p>
+                      <h2 className="mt-1 text-xl font-bold text-slate-900">
+                        How your score is calculated
+                      </h2>
+                      <p className="mt-1 text-sm text-slate-500">
+                        This score is personalized using your current dashboard
+                        data.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowReadinessInfo(false)}
+                      className="rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800"
+                      aria-label="Close placement readiness info"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <div className="max-h-[75vh] overflow-y-auto px-6 py-5">
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm font-semibold text-blue-900">
+                            Academic
+                          </p>
+                          <span className="text-sm font-bold text-blue-700">
+                            {academicContribution}/30
+                          </span>
+                        </div>
+                        <p className="mt-2 text-sm text-blue-800">
+                          Formula:{" "}
+                          <span className="font-medium">(CGPA / 10) × 30</span>
+                        </p>
+                        <p className="mt-1 text-xs text-blue-700">
+                          Your CGPA:{" "}
+                          {Number(readiness?.breakdown?.cgpa || 0).toFixed(2)}
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl border border-violet-100 bg-violet-50 p-4">
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm font-semibold text-violet-900">
+                            Technical
+                          </p>
+                          <span className="text-sm font-bold text-violet-700">
+                            {technicalContribution}/35
+                          </span>
+                        </div>
+                        <p className="mt-2 text-sm text-violet-800">
+                          Formula:{" "}
+                          <span className="font-medium">
+                            (Average skill proficiency / 100) × 35
+                          </span>
+                        </p>
+                        <p className="mt-1 text-xs text-violet-700">
+                          Technical skills counted:{" "}
+                          {readiness?.breakdown?.technicalSkillsCount || 0}
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4 md:col-span-2">
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm font-semibold text-emerald-900">
+                            Experience
+                          </p>
+                          <span className="text-sm font-bold text-emerald-700">
+                            {readiness?.experienceScore || 0}/25
+                          </span>
+                        </div>
+                        <p className="mt-2 text-sm text-emerald-800">
+                          Weighting used:{" "}
+                          <span className="font-medium">
+                            Projects = 1, Internships = 2, Certifications = 1
+                          </span>
+                        </p>
+                        <div className="mt-3 grid gap-2 sm:grid-cols-3 text-xs text-emerald-800">
+                          <div className="rounded-lg border border-emerald-200 bg-white/70 px-3 py-2">
+                            Projects: {readiness?.breakdown?.projects || 0}
+                            <div className="text-emerald-600">
+                              Units = min(count, 4) × 1 = {projectUnits}
+                            </div>
+                          </div>
+                          <div className="rounded-lg border border-emerald-200 bg-white/70 px-3 py-2">
+                            Internships:{" "}
+                            {readiness?.breakdown?.internships || 0}
+                            <div className="text-emerald-600">
+                              Units = min(count, 2) × 2 = {internshipUnits}
+                            </div>
+                          </div>
+                          <div className="rounded-lg border border-emerald-200 bg-white/70 px-3 py-2">
+                            Certifications:{" "}
+                            {readiness?.breakdown?.certifications || 0}
+                            <div className="text-emerald-600">
+                              Units = min(count, 5) × 1 = {certificationUnits}
+                            </div>
+                          </div>
+                        </div>
+                        <p className="mt-3 text-xs text-emerald-700">
+                          Total experience units = {totalExperienceUnits} out of
+                          13, then scaled to 25.
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl border border-pink-100 bg-pink-50 p-4 md:col-span-2">
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm font-semibold text-pink-900">
+                            Extra-curricular
+                          </p>
+                          <span className="text-sm font-bold text-pink-700">
+                            {extracurricularContribution}/10
+                          </span>
+                        </div>
+                        <p className="mt-2 text-sm text-pink-800">
+                          Based on activities, hackathons, and publications with
+                          capped contribution.
+                        </p>
+                        <p className="mt-1 text-xs text-pink-700">
+                          Activities: {readiness?.breakdown?.activities || 0} |
+                          Hackathons: {readiness?.breakdown?.hackathons || 0} |
+                          Publications:{" "}
+                          {readiness?.breakdown?.publications || 0}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm font-semibold text-slate-900">
+                          Final Score
+                        </p>
+                        <span className="text-lg font-black text-slate-900">
+                          {readiness?.overallScore || 0}/100
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm text-slate-600">
+                        {academicContribution} + {technicalContribution} +{" "}
+                        {readiness?.experienceScore || 0} +{" "}
+                        {extracurricularContribution} ={" "}
+                        {readiness?.overallScore || 0}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               <StatCard
@@ -405,7 +707,7 @@ export default function StudentDashboard() {
                     <LineChart data={chartAcademicData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                       <XAxis dataKey="semester" stroke="#888" />
-                      <YAxis domain={[0, 10]} stroke="#888" />
+                      <YAxis domain={[chartMinCgpa, 10]} stroke="#888" />
                       <Tooltip />
                       <Line
                         type="monotone"
@@ -489,130 +791,6 @@ export default function StudentDashboard() {
             </div>
 
             {/* Readiness section */}
-            <div className="grid lg:grid-cols-2 gap-6 mb-8">
-              <div className="card">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold text-slate-800">
-                    Placement Readiness
-                  </h3>
-                  <button
-                    onClick={handleRecalculate}
-                    disabled={recalculating}
-                    className="btn btn-secondary text-xs px-3 py-1.5"
-                  >
-                    <RefreshCw
-                      className={`w-3.5 h-3.5 ${recalculating ? "animate-spin" : ""}`}
-                    />
-                    Recalculate
-                  </button>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-5">
-                  <div className="rounded-lg border border-amber-100 bg-amber-50 p-4">
-                    <p className="text-xs text-slate-500">Overall Score</p>
-                    <p className="text-3xl font-bold text-amber-600 mt-1">
-                      {readiness?.overallScore || 0}%
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Calculated from academic, technical, experience, and
-                      extracurricular data.
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="text-xs text-slate-500">Components</div>
-                    <div className="text-sm text-slate-700">
-                      Academic: {readiness?.academicScore || 0}/30
-                    </div>
-                    <div className="text-sm text-slate-700">
-                      Technical: {readiness?.technicalScore || 0}/35
-                    </div>
-                    <div className="text-sm text-slate-700">
-                      Experience: {readiness?.experienceScore || 0}/25
-                    </div>
-                    <div className="text-sm text-slate-700">
-                      Extra-curricular: {readiness?.extracurricularScore || 0}
-                      /10
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4">
-                  <ResponsiveContainer width="100%" height={220}>
-                    <RadarChart data={radarData}>
-                      <PolarGrid stroke="#e5e7eb" />
-                      <PolarAngleAxis dataKey="subject" stroke="#888" />
-                      <PolarRadiusAxis domain={[0, 35]} stroke="#888" />
-                      <Radar
-                        name="Score"
-                        dataKey="A"
-                        stroke="#f59e0b"
-                        fill="#f59e0b"
-                        fillOpacity={0.55}
-                      />
-                    </RadarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              <div className="card">
-                <h3 className="text-sm font-semibold text-slate-800 mb-4">
-                  How Percentage Is Calculated
-                </h3>
-                <div className="space-y-3 text-sm text-slate-600">
-                  <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
-                    <p className="font-medium text-slate-700 mb-1">
-                      Academic (max 30)
-                    </p>
-                    <p>Uses latest CGPA: (CGPA / 10) × 30</p>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Current CGPA:{" "}
-                      {readiness?.breakdown?.cgpa?.toFixed?.(2) || "0.00"}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
-                    <p className="font-medium text-slate-700 mb-1">
-                      Technical (max 35)
-                    </p>
-                    <p>
-                      Average proficiency of non-soft skills: (avg / 100) × 35
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Technical skills counted:{" "}
-                      {readiness?.breakdown?.technicalSkillsCount || 0}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
-                    <p className="font-medium text-slate-700 mb-1">
-                      Experience (max 25)
-                    </p>
-                    <p>
-                      Projects + internships + certifications (capped by weight)
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Projects: {readiness?.breakdown?.projects || 0},
-                      Internships: {readiness?.breakdown?.internships || 0},
-                      Certifications:{" "}
-                      {readiness?.breakdown?.certifications || 0}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
-                    <p className="font-medium text-slate-700 mb-1">
-                      Extra-curricular (max 10)
-                    </p>
-                    <p>
-                      Activities + hackathons + publications with capped
-                      contribution
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Activities: {readiness?.breakdown?.activities || 0},
-                      Hackathons: {readiness?.breakdown?.hackathons || 0},
-                      Publications: {readiness?.breakdown?.publications || 0}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
             {/* AI Recommendations */}
             <div className="card">
               <div className="flex items-center justify-between mb-4">

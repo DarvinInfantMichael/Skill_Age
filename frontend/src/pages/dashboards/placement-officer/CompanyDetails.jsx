@@ -7,6 +7,7 @@ import {
   Briefcase,
   Building2,
   Settings,
+  MessageSquare,
   ExternalLink,
   Globe,
   Send,
@@ -37,6 +38,11 @@ const menuItems = [
     icon: Building2,
     label: "Companies",
     path: "/dashboard/placement-officer/companies",
+  },
+  {
+    icon: MessageSquare,
+    label: "AI Assistant",
+    path: "/dashboard/placement-officer/assistant",
   },
   {
     icon: Settings,

@@ -5,6 +5,7 @@ import {
   Briefcase,
   Search,
   Settings,
+  MessageSquare,
   Award,
   X,
   GraduationCap,
@@ -30,6 +31,11 @@ export default function RecruiterTalentPool() {
     { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard/recruiter" },
     { icon: Briefcase, label: "My Jobs", path: "/dashboard/recruiter/jobs" },
     { icon: Search, label: "Talent Pool", path: "/dashboard/recruiter/talent" },
+    {
+      icon: MessageSquare,
+      label: "AI Assistant",
+      path: "/dashboard/recruiter/assistant",
+    },
     {
       icon: Settings,
       label: "Settings",

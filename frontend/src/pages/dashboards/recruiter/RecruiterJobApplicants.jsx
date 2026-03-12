@@ -6,6 +6,7 @@ import {
   Briefcase,
   Search,
   Settings,
+  MessageSquare,
   ArrowLeft,
   FileText,
   CheckCircle,
@@ -24,6 +25,11 @@ export default function RecruiterJobApplicants() {
     { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard/recruiter" },
     { icon: Briefcase, label: "My Jobs", path: "/dashboard/recruiter/jobs" },
     { icon: Search, label: "Talent Pool", path: "/dashboard/recruiter/talent" },
+    {
+      icon: MessageSquare,
+      label: "AI Assistant",
+      path: "/dashboard/recruiter/assistant",
+    },
     {
       icon: Settings,
       label: "Settings",
