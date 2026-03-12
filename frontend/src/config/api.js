@@ -1,6 +1,6 @@
 // API Configuration
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3001/api";
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:3005/api";
 
 export const API_ENDPOINTS = {
   // Auth
@@ -99,6 +99,7 @@ export const API_ENDPOINTS = {
   AI: {
     CHAT: "/ai/chat",
     ANALYZE_RESUME: "/ai/analyze-resume",
+    ANALYZE_RESUME_JD: "/ai/analyze-resume-jd",
     UPLOAD_RESUME: "/ai/upload-resume",
     GET_RECOMMENDATIONS: "/ai/recommendations",
     GET_CHAT_HISTORY: "/ai/chat-history",

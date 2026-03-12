@@ -1,9 +1,15 @@
 const express = require("express");
 const router = express.Router();
 const { protect, authorize } = require("../middleware/auth");
+const multer = require("multer");
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
 const {
   getMyProfile,
   updateBasicInfo,
+  uploadAvatar,
   addOrUpdateSemester,
   addSkill,
   deleteSkill,
@@ -36,6 +42,7 @@ router.use(authorize("student"));
 // Profile management
 router.get("/me", getMyProfile);
 router.put("/basic", updateBasicInfo);
+router.post("/upload-avatar", upload.single("avatar"), uploadAvatar);
 
 // Academic records
 router.post("/semester", addOrUpdateSemester);

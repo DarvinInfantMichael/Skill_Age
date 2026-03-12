@@ -1,5 +1,6 @@
-const { AzureOpenAI } = require("openai");
+const { AzureOpenAI, OpenAI } = require("openai");
 const { PDFParse } = require("pdf-parse");
+const mammoth = require("mammoth");
 const ragService = require("../services/ragService");
 const axios = require("axios");
 const AIChat = require("../models/AIChat");
@@ -25,6 +26,39 @@ const getOpenAIClient = () => {
     deployment: process.env.AZURE_OPENAI_DEPLOYMENT || "gpt-4",
   });
 };
+
+// Initialize standard OpenAI (fallback when Azure is not configured)
+const getStandardOpenAIClient = () => {
+  return new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+  });
+};
+
+// Returns true if Azure OpenAI is configured
+const hasAzureCredentials = () =>
+  !!(process.env.AZURE_OPENAI_API_KEY && process.env.AZURE_OPENAI_ENDPOINT);
+
+// Returns true if standard OpenAI is configured
+const hasOpenAICredentials = () => !!process.env.OPENAI_API_KEY;
+
+// Returns true if any LLM fallback is available
+const hasAnyLLMCredentials = () =>
+  hasAzureCredentials() || hasOpenAICredentials();
+
+// Get active LLM client (Azure preferred, then standard OpenAI)
+const getLLMClient = () => {
+  if (hasAzureCredentials())
+    return { client: getOpenAIClient(), isAzure: true };
+  if (hasOpenAICredentials())
+    return { client: getStandardOpenAIClient(), isAzure: false };
+  return null;
+};
+
+// Get model name depending on which client is used
+const getModelName = (isAzure) =>
+  isAzure
+    ? process.env.AZURE_OPENAI_DEPLOYMENT || "gpt-4"
+    : process.env.OPENAI_MODEL || "gpt-4o-mini";
 
 const DEFAULT_RESUME_ANALYSIS = {
   overallScore: 0,
@@ -162,19 +196,21 @@ exports.analyzeResume = async (req, res) => {
 
     // Try Python AI Service first (RAG model)
     try {
-      console.log(`Forwarding analyze-resume to Python AI service at ${AI_SERVICE_URL}...`);
+      console.log(
+        `Forwarding analyze-resume to Python AI service at ${AI_SERVICE_URL}...`,
+      );
       let studentContext = null;
       if (userId) {
         studentContext = await ragService.retrieveStudentContext(userId);
       }
-      
+
       const pythonResponse = await axios.post(
         `${AI_SERVICE_URL}/analyze-resume`,
         {
           resume_text: resumeText,
           student_data: studentContext,
         },
-        { timeout: 30000 }
+        { timeout: 30000 },
       );
 
       if (pythonResponse.data && pythonResponse.data.success) {
@@ -184,28 +220,26 @@ exports.analyzeResume = async (req, res) => {
           data: analysis,
           meta: {
             parsedSuccessfully: true,
-            source: "Python AI Service"
+            source: "Python AI Service",
           },
         });
       }
     } catch (pythonError) {
       console.warn(
         "Python AI Service unavailable for analyze-resume, falling back to local:",
-        pythonError.message
+        pythonError.message,
       );
     }
 
-    if (
-      !process.env.AZURE_OPENAI_API_KEY ||
-      !process.env.AZURE_OPENAI_ENDPOINT
-    ) {
-      return res.status(500).json({
+    const llm = getLLMClient();
+    if (!llm) {
+      return res.status(503).json({
         message:
-          "Azure OpenAI credentials are not configured. Please add AZURE_OPENAI_API_KEY and AZURE_OPENAI_ENDPOINT to your .env file.",
+          "AI service is not configured. Please add OPENAI_API_KEY (or AZURE_OPENAI_API_KEY + AZURE_OPENAI_ENDPOINT) to your .env file.",
       });
     }
 
-    const client = getOpenAIClient();
+    const { client, isAzure } = llm;
 
     const prompt = `You are an expert resume reviewer and career coach. Analyze the following resume and provide a detailed evaluation.
 
@@ -260,7 +294,7 @@ Be specific and actionable in your suggestions. Score honestly.`;
         },
         { role: "user", content: prompt },
       ],
-      model: process.env.AZURE_OPENAI_DEPLOYMENT || "gpt-4",
+      model: getModelName(isAzure),
       temperature: 0.7,
       max_tokens: 2000,
     });
@@ -322,6 +356,306 @@ Be specific and actionable in your suggestions. Score honestly.`;
 };
 
 /**
+ * @desc    Analyze resume against job description for ATS compatibility
+ * @route   POST /api/ai/analyze-resume-jd
+ * @access  Private
+ */
+exports.analyzeResumeWithJD = async (req, res) => {
+  try {
+    const { resumeText, jobDescription } = req.body;
+    const userId = req.user && req.user.id ? req.user.id : null;
+
+    if (!resumeText || resumeText.trim().length < 50) {
+      return res.status(400).json({
+        message: "Please provide resume text (minimum 50 characters)",
+      });
+    }
+
+    if (!jobDescription || jobDescription.trim().length < 50) {
+      return res.status(400).json({
+        message: "Please provide job description (minimum 50 characters)",
+      });
+    }
+
+    // Try Python AI Service first (RAG model)
+    try {
+      console.log(
+        `Forwarding JD analysis to Python AI service at ${AI_SERVICE_URL}...`,
+      );
+      let studentContext = null;
+      if (userId) {
+        studentContext = await ragService.retrieveStudentContext(userId);
+      }
+
+      const pythonResponse = await axios.post(
+        `${AI_SERVICE_URL}/analyze-resume-jd`,
+        {
+          resume_text: resumeText,
+          job_description: jobDescription,
+          student_data: studentContext,
+        },
+        { timeout: 30000 },
+      );
+
+      if (pythonResponse.data && pythonResponse.data.success) {
+        const analysis = normalizeJDAnalysis(pythonResponse.data.analysis);
+        return res.json({
+          success: true,
+          data: analysis,
+          meta: {
+            parsedSuccessfully: true,
+            source: "Python AI Service",
+          },
+        });
+      }
+    } catch (pythonError) {
+      console.warn(
+        "Python AI Service unavailable for JD analysis, falling back to local:",
+        pythonError.message,
+      );
+    }
+
+    const llm = getLLMClient();
+    if (!llm) {
+      return res.status(503).json({
+        message:
+          "AI service is not configured. Please add OPENAI_API_KEY (or AZURE_OPENAI_API_KEY + AZURE_OPENAI_ENDPOINT) to your .env file.",
+      });
+    }
+
+    const { client, isAzure } = llm;
+
+    const prompt = `You are an expert ATS (Applicant Tracking System) analyzer and recruitment specialist. Analyze how well this resume matches the given job description.
+
+RESUME:
+"""
+${resumeText}
+"""
+
+JOB DESCRIPTION:
+"""
+${jobDescription}
+"""
+
+Respond ONLY with valid JSON in this exact format (no markdown, no code blocks, just raw JSON):
+{
+  "overallMatch": <number 0-100>,
+  "atsScore": <number 0-100>,
+  "matchLabel": "<Excellent Match|Good Match|Moderate Match|Weak Match|Poor Match>",
+  "keywordMatch": {
+    "found": ["<keyword1>", "<keyword2>", "<keyword3>"],
+    "missing": ["<keyword1>", "<keyword2>", "<keyword3>"],
+    "matchPercentage": <number 0-100>
+  },
+  "skillsMatch": {
+    "matched": ["<skill1>", "<skill2>"],
+    "missing": ["<skill1>", "<skill2>"],
+    "recommended": ["<skill1>", "<skill2>"],
+    "matchPercentage": <number 0-100>
+  },
+  "experienceMatch": {
+    "score": <number 0-100>,
+    "feedback": "<1-2 sentences>"
+  },
+  "educationMatch": {
+    "score": <number 0-100>,
+    "feedback": "<1-2 sentences>"
+  },
+  "suggestions": [
+    {
+      "type": "<critical|warning|info>",
+      "title": "<short title>",
+      "description": "<actionable advice>",
+      "impact": "<High|Medium|Low>",
+      "priority": <number 1-10>
+    }
+  ],
+  "strengths": ["<strength 1>", "<strength 2>", "<strength 3>"],
+  "improvements": [
+    {
+      "section": "<Resume section>",
+      "current": "<What needs improvement>",
+      "suggested": "<How to improve it>",
+      "impact": "<High|Medium|Low>"
+    }
+  ],
+  "summary": "<2-3 sentence overall assessment comparing resume to JD>"
+}
+
+Evaluate based on:
+1. Keyword matching (job-specific terms, technical skills)
+2. Skills alignment (required vs. possessed)
+3. Experience relevance
+4. Education requirements
+5. ATS compatibility (formatting, keywords, structure)
+6. Overall fit for the role
+
+Be specific and actionable in your suggestions. Provide the exact keywords and phrases the resume should include.`;
+
+    const completion = await client.chat.completions.create({
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert ATS analyzer and recruitment specialist.",
+        },
+        { role: "user", content: prompt },
+      ],
+      model: getModelName(isAzure),
+      temperature: 0.7,
+      max_tokens: 2500,
+    });
+
+    const responseText = completion.choices[0].message.content;
+
+    const parsed = parseJsonCandidates(responseText);
+    const usedFallback = !parsed;
+    const analysis = normalizeJDAnalysis(
+      parsed,
+      usedFallback
+        ? "AI returned malformed JSON. Showing safe normalized fallback result."
+        : undefined,
+    );
+
+    res.json({
+      success: true,
+      data: analysis,
+      meta: {
+        parsedSuccessfully: !usedFallback,
+      },
+    });
+  } catch (error) {
+    console.error("Resume-JD analysis error:", error);
+
+    if (
+      error.status === 429 ||
+      error.message?.includes("quota") ||
+      error.message?.includes("rate limit")
+    ) {
+      return res.status(429).json({
+        message:
+          "AI service is currently rate limited. Please try again in a few moments or check your Azure OpenAI quota.",
+      });
+    }
+
+    if (
+      error.status === 503 ||
+      error.message?.toLowerCase().includes("unavailable")
+    ) {
+      return res.status(503).json({
+        message:
+          "AI service is temporarily unavailable. Please try again shortly.",
+      });
+    }
+
+    res.status(500).json({
+      message:
+        error.message || "Failed to analyze resume against job description",
+    });
+  }
+};
+
+const normalizeJDAnalysis = (rawAnalysis, fallbackSummary) => {
+  if (!rawAnalysis || typeof rawAnalysis !== "object") {
+    return {
+      overallMatch: 0,
+      atsScore: 0,
+      matchLabel: "Analysis Failed",
+      keywordMatch: { found: [], missing: [], matchPercentage: 0 },
+      skillsMatch: {
+        matched: [],
+        missing: [],
+        recommended: [],
+        matchPercentage: 0,
+      },
+      experienceMatch: { score: 0, feedback: "Unable to analyze" },
+      educationMatch: { score: 0, feedback: "Unable to analyze" },
+      suggestions: [],
+      strengths: [],
+      improvements: [],
+      summary: fallbackSummary || "Analysis could not be completed.",
+    };
+  }
+
+  return {
+    overallMatch: toNumberInRange(rawAnalysis.overallMatch, 0, 100, 0),
+    atsScore: toNumberInRange(rawAnalysis.atsScore, 0, 100, 0),
+    matchLabel: rawAnalysis.matchLabel || "Analysis Complete",
+    keywordMatch: {
+      found: Array.isArray(rawAnalysis.keywordMatch?.found)
+        ? rawAnalysis.keywordMatch.found.filter(Boolean)
+        : [],
+      missing: Array.isArray(rawAnalysis.keywordMatch?.missing)
+        ? rawAnalysis.keywordMatch.missing.filter(Boolean)
+        : [],
+      matchPercentage: toNumberInRange(
+        rawAnalysis.keywordMatch?.matchPercentage,
+        0,
+        100,
+        0,
+      ),
+    },
+    skillsMatch: {
+      matched: Array.isArray(rawAnalysis.skillsMatch?.matched)
+        ? rawAnalysis.skillsMatch.matched.filter(Boolean)
+        : [],
+      missing: Array.isArray(rawAnalysis.skillsMatch?.missing)
+        ? rawAnalysis.skillsMatch.missing.filter(Boolean)
+        : [],
+      recommended: Array.isArray(rawAnalysis.skillsMatch?.recommended)
+        ? rawAnalysis.skillsMatch.recommended.filter(Boolean)
+        : [],
+      matchPercentage: toNumberInRange(
+        rawAnalysis.skillsMatch?.matchPercentage,
+        0,
+        100,
+        0,
+      ),
+    },
+    experienceMatch: {
+      score: toNumberInRange(rawAnalysis.experienceMatch?.score, 0, 100, 0),
+      feedback:
+        rawAnalysis.experienceMatch?.feedback || "No feedback available",
+    },
+    educationMatch: {
+      score: toNumberInRange(rawAnalysis.educationMatch?.score, 0, 100, 0),
+      feedback: rawAnalysis.educationMatch?.feedback || "No feedback available",
+    },
+    suggestions: Array.isArray(rawAnalysis.suggestions)
+      ? rawAnalysis.suggestions
+          .filter((s) => s && typeof s === "object")
+          .map((s) => ({
+            type: ["critical", "warning", "info"].includes(s.type)
+              ? s.type
+              : "info",
+            title: s.title || "Suggestion",
+            description: s.description || "No details provided.",
+            impact: ["High", "Medium", "Low"].includes(s.impact)
+              ? s.impact
+              : "Medium",
+            priority: toNumberInRange(s.priority, 1, 10, 5),
+          }))
+          .sort((a, b) => b.priority - a.priority)
+      : [],
+    strengths: Array.isArray(rawAnalysis.strengths)
+      ? rawAnalysis.strengths.filter(Boolean).slice(0, 8)
+      : [],
+    improvements: Array.isArray(rawAnalysis.improvements)
+      ? rawAnalysis.improvements
+          .filter((i) => i && typeof i === "object")
+          .map((i) => ({
+            section: i.section || "General",
+            current: i.current || "Needs improvement",
+            suggested: i.suggested || "Follow best practices",
+            impact: ["High", "Medium", "Low"].includes(i.impact)
+              ? i.impact
+              : "Medium",
+          }))
+      : [],
+    summary: rawAnalysis.summary || fallbackSummary || "Analysis completed.",
+  };
+};
+
+/**
  * @desc    Chat with AI assistant using RAG (Retrieval-Augmented Generation)
  * @route   POST /api/ai/chat
  * @access  Private
@@ -338,18 +672,24 @@ exports.chat = async (req, res) => {
     // Find or create session
     let session;
     if (requestedSessionId) {
-      session = await AIChatSession.findOne({ _id: requestedSessionId, user: userId });
+      session = await AIChatSession.findOne({
+        _id: requestedSessionId,
+        user: userId,
+      });
     }
 
     if (!session) {
       // Find the most recent current session or create new
-      session = await AIChatSession.findOne({ user: userId, isCurrent: true }).sort({ createdAt: -1 });
-      
+      session = await AIChatSession.findOne({
+        user: userId,
+        isCurrent: true,
+      }).sort({ createdAt: -1 });
+
       if (!session) {
         session = await AIChatSession.create({
           user: userId,
           title: message.substring(0, 30) + (message.length > 30 ? "..." : ""),
-          expiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000) // 4 hours
+          expiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000), // 4 hours
         });
       }
     }
@@ -358,9 +698,9 @@ exports.chat = async (req, res) => {
     await AIChat.create({
       user: userId,
       session: session._id,
-      role: 'user',
+      role: "user",
       content: message,
-      expiresAt: session.expiresAt
+      expiresAt: session.expiresAt,
     });
 
     // Fetch conversation history for context replay from DB (last 15 messages)
@@ -368,11 +708,11 @@ exports.chat = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(15)
       .lean();
-    
+
     // Sort chronologically for the LLM context
-    const formattedHistory = history.reverse().map(msg => ({
-      role: msg.role === 'user' ? 'user' : 'assistant',
-      content: msg.content
+    const formattedHistory = history.reverse().map((msg) => ({
+      role: msg.role === "user" ? "user" : "assistant",
+      content: msg.content,
     }));
 
     if (!message || message.trim().length === 0) {
@@ -385,16 +725,18 @@ exports.chat = async (req, res) => {
 
     // ── 1) Try Python AI Service FIRST (has vector DB + RAG pipeline) ──
     try {
-      console.log(`Forwarding query to Python AI service at ${AI_SERVICE_URL}...`);
+      console.log(
+        `Forwarding query to Python AI service at ${AI_SERVICE_URL}...`,
+      );
       const pythonResponse = await axios.post(
         `${AI_SERVICE_URL}/placement-guidance`,
         {
           user_id: userId,
           query: message,
           student_data: studentContext,
-          messages: formattedHistory // Pass structured history for context replay
+          messages: formattedHistory, // Pass structured history for context replay
         },
-        { timeout: 30000 }
+        { timeout: 30000 },
       );
 
       if (pythonResponse.data && pythonResponse.data.success) {
@@ -404,9 +746,9 @@ exports.chat = async (req, res) => {
         await AIChat.create({
           user: userId,
           session: session._id,
-          role: 'assistant',
+          role: "assistant",
           content: responseText,
-          expiresAt: session.expiresAt
+          expiresAt: session.expiresAt,
         });
 
         return res.json({
@@ -423,31 +765,29 @@ exports.chat = async (req, res) => {
     } catch (pythonError) {
       console.warn(
         "Python AI Service unavailable, falling back to Azure OpenAI:",
-        pythonError.message
+        pythonError.message,
       );
     }
 
-    // ── 2) Fallback: Azure OpenAI direct call ──
-    if (
-      !process.env.AZURE_OPENAI_API_KEY ||
-      !process.env.AZURE_OPENAI_ENDPOINT
-    ) {
-      return res.status(500).json({
+    // ── 2) Fallback: Azure OpenAI or standard OpenAI direct call ──
+    const llm = getLLMClient();
+    if (!llm) {
+      return res.status(503).json({
         message:
-          "AI service is currently unavailable. Please try again later.",
+          "AI service is not configured. Please add OPENAI_API_KEY (or AZURE_OPENAI_API_KEY + AZURE_OPENAI_ENDPOINT) to your .env file.",
       });
     }
 
-    const client = getOpenAIClient();
+    const { client, isAzure } = llm;
     const contextString = ragService.generateContextString(
       studentContext,
       message,
     );
 
     // Convert formattedHistory to OpenAI message format
-    const historyMessages = formattedHistory.map(msg => ({
+    const historyMessages = formattedHistory.map((msg) => ({
       role: msg.role === "user" ? "user" : "assistant",
-      content: msg.content
+      content: msg.content,
     }));
 
     const systemPrompt = `You are SkillSage AI, a highly intelligent and empathetic Career & Placement Mentor for university students. You provide responses that are conversational, insightful, and comprehensive—similar to the experience of interacting with a world-class advisor or a refined AI like ChatGPT.
@@ -467,11 +807,11 @@ INTERACTION GUIDELINES:
 6. **Actionable Next Steps**: Conclude with 1-2 specific recommendations based on their profile.`;
 
     const completion = await client.chat.completions.create({
-      model: process.env.AZURE_OPENAI_DEPLOYMENT || "gpt-4",
+      model: getModelName(isAzure),
       messages: [
         { role: "system", content: systemPrompt },
         ...historyMessages,
-        { role: "user", content: message }
+        { role: "user", content: message },
       ],
       temperature: 0.7,
       max_tokens: 1500,
@@ -483,9 +823,9 @@ INTERACTION GUIDELINES:
     await AIChat.create({
       user: userId,
       session: session._id,
-      role: 'assistant',
+      role: "assistant",
       content: responseText,
-      expiresAt: session.expiresAt
+      expiresAt: session.expiresAt,
     });
 
     return res.json({
@@ -528,52 +868,107 @@ INTERACTION GUIDELINES:
   }
 };
 
-
 /**
- * @desc    Upload and extract text from PDF resume
+ * @desc    Upload and extract text from PDF/DOCX resume
  * @route   POST /api/ai/upload-resume
  * @access  Private
  */
 exports.uploadResume = async (req, res) => {
   try {
     if (!req.file) {
-      return res.status(400).json({ message: "Please upload a PDF file" });
+      return res.status(400).json({
+        success: false,
+        message: "Please upload a PDF or DOCX file",
+      });
     }
 
-    const parser = new PDFParse({ data: req.file.buffer });
-    const pdfData = await parser.getText();
-    const text = pdfData.text;
+    // Log for debugging
+    console.log(
+      `Processing PDF: ${req.file.originalname} (${req.file.size} bytes)`,
+    );
+
+    const isPdf =
+      req.file.mimetype === "application/pdf" ||
+      req.file.originalname.toLowerCase().endsWith(".pdf");
+
+    let text = "";
+    let pageCount = 1;
+
+    if (isPdf) {
+      // Parse PDF using pdf-parse v2 class API
+      const parser = new PDFParse({ data: req.file.buffer, verbosity: 0 });
+      const pdfData = await parser.getText();
+      await parser.destroy();
+      text = pdfData.text || "";
+      pageCount = pdfData.numpages || pdfData.total || 1;
+    } else {
+      // Parse DOCX files
+      const docxData = await mammoth.extractRawText({
+        buffer: req.file.buffer,
+      });
+      text = docxData.value || "";
+      pageCount = 1;
+    }
 
     if (!text || text.trim().length < 10) {
       return res.status(400).json({
+        success: false,
         message:
-          "Could not extract text from PDF. Make sure it is not an image-only PDF.",
+          "Could not extract text from PDF. Make sure it is not an image-only or scanned PDF.",
       });
     }
+
+    console.log(`Successfully extracted ${text.length} characters from PDF`);
 
     res.json({
       success: true,
       data: {
         text: text.trim(),
-        pages: pdfData.numpages,
-        info: pdfData.info,
+        pages: pageCount,
+        filename: req.file.originalname,
       },
     });
   } catch (error) {
     console.error("PDF upload error:", error);
 
-    if (
-      error.message?.toLowerCase().includes("invalid") ||
-      error.message?.toLowerCase().includes("format")
-    ) {
+    // Detailed error messages for different scenarios
+    if (error.message?.toLowerCase().includes("invalid pdf")) {
       return res.status(400).json({
+        success: false,
         message:
-          "Invalid or corrupted PDF file. Please upload a valid text-based PDF.",
+          "Invalid PDF format. Please ensure the file is a valid PDF document.",
+      });
+    }
+
+    if (error.message?.toLowerCase().includes("docx")) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Invalid DOCX format. Please ensure the file is a valid Word document.",
+      });
+    }
+
+    if (error.message?.toLowerCase().includes("encrypted")) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "This PDF is password-protected. Please upload an unencrypted PDF.",
+      });
+    }
+
+    if (error.code === "LIMIT_FILE_SIZE") {
+      return res.status(400).json({
+        success: false,
+        message:
+          "File size exceeds the 5MB limit. Please upload a smaller PDF.",
       });
     }
 
     res.status(500).json({
-      message: "Failed to process PDF file",
+      success: false,
+      message:
+        error.message ||
+        "Failed to process PDF file. Please try a different file or contact support.",
     });
   }
 };
@@ -589,13 +984,18 @@ exports.getRecommendations = async (req, res) => {
 
     // First try the Python AI service
     try {
-      console.log(`Fetching recommendations from Python AI service at ${AI_SERVICE_URL}...`);
+      console.log(
+        `Fetching recommendations from Python AI service at ${AI_SERVICE_URL}...`,
+      );
       const studentContext = await ragService.retrieveStudentContext(userId);
-      const pythonResponse = await axios.post(`${AI_SERVICE_URL}/recommendations`, {
-        user_id: userId,
-        query: "Generate recommendations", // Dummy query for context
-        student_data: studentContext
-      });
+      const pythonResponse = await axios.post(
+        `${AI_SERVICE_URL}/recommendations`,
+        {
+          user_id: userId,
+          query: "Generate recommendations", // Dummy query for context
+          student_data: studentContext,
+        },
+      );
 
       if (pythonResponse.data && pythonResponse.data.success) {
         return res.json({
@@ -603,12 +1003,15 @@ exports.getRecommendations = async (req, res) => {
           data: {
             recommendations: pythonResponse.data.recommendations,
             timestamp: new Date().toISOString(),
-            source: "Python AI Service"
+            source: "Python AI Service",
           },
         });
       }
     } catch (pythonError) {
-      console.warn("Python AI Service unavailable for recommendations:", pythonError.message);
+      console.warn(
+        "Python AI Service unavailable for recommendations:",
+        pythonError.message,
+      );
     }
 
     // Fallback to local Node logic
@@ -619,7 +1022,7 @@ exports.getRecommendations = async (req, res) => {
       data: {
         recommendations,
         timestamp: new Date().toISOString(),
-        source: "Local Node Service (Fallback)"
+        source: "Local Node Service (Fallback)",
       },
     });
   } catch (error) {
@@ -641,33 +1044,33 @@ exports.getChatHistory = async (req, res) => {
     const userId = req.user.id;
 
     let query = { user: userId };
-    
+
     if (sessionId) {
       query.session = sessionId;
     } else {
       // Find the most recent session
-      const latestSession = await AIChatSession.findOne({ user: userId }).sort({ createdAt: -1 });
+      const latestSession = await AIChatSession.findOne({ user: userId }).sort({
+        createdAt: -1,
+      });
       if (!latestSession) {
         return res.json({ success: true, data: [] });
       }
       query.session = latestSession._id;
     }
 
-    const history = await AIChat.find(query)
-      .sort({ createdAt: 1 })
-      .limit(100);
+    const history = await AIChat.find(query).sort({ createdAt: 1 }).limit(100);
 
     res.json({
       success: true,
-      data: history.map(chat => ({
-        type: chat.role === 'user' ? 'user' : 'bot',
+      data: history.map((chat) => ({
+        type: chat.role === "user" ? "user" : "bot",
         text: chat.content,
         time: new Date(chat.timestamp).toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
         }),
-        timestamp: chat.timestamp
-      }))
+        timestamp: chat.timestamp,
+      })),
     });
   } catch (error) {
     console.error("Chat history error:", error);
@@ -692,7 +1095,7 @@ exports.clearChatHistory = async (req, res) => {
     }
     res.json({
       success: true,
-      message: "History cleared successfully"
+      message: "History cleared successfully",
     });
   } catch (error) {
     console.error("Clear chat history error:", error);
@@ -708,24 +1111,27 @@ exports.clearChatHistory = async (req, res) => {
 exports.newChat = async (req, res) => {
   try {
     const userId = req.user.id;
-    
+
     // Mark previous sessions as not current
-    await AIChatSession.updateMany({ user: userId, isCurrent: true }, { isCurrent: false });
-    
+    await AIChatSession.updateMany(
+      { user: userId, isCurrent: true },
+      { isCurrent: false },
+    );
+
     // Create new session
     const session = await AIChatSession.create({
       user: userId,
-      title: 'New Conversation',
+      title: "New Conversation",
       expiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000), // 4 hours
-      isCurrent: true
+      isCurrent: true,
     });
 
     res.json({
       success: true,
       data: {
         sessionId: session._id,
-        title: session.title
-      }
+        title: session.title,
+      },
     });
   } catch (error) {
     console.error("New chat session error:", error);
@@ -748,17 +1154,16 @@ exports.getSessions = async (req, res) => {
 
     res.json({
       success: true,
-      data: sessions.map(s => ({
+      data: sessions.map((s) => ({
         id: s._id,
         title: s.title,
         isCurrent: s.isCurrent,
         timestamp: s.createdAt,
-        expiresAt: s.expiresAt
-      }))
+        expiresAt: s.expiresAt,
+      })),
     });
   } catch (error) {
     console.error("Get sessions error:", error);
     res.status(500).json({ message: "Failed to fetch conversation history" });
   }
 };
-

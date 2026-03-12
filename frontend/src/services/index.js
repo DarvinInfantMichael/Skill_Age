@@ -139,10 +139,19 @@ export const departmentService = {
  * AI Service
  */
 export const aiService = {
-  chat: (message, conversationHistory = []) =>
-    axiosInstance.post(API_ENDPOINTS.AI.CHAT, { message, conversationHistory }),
+  chat: (message, conversationHistory = [], sessionId = null) =>
+    axiosInstance.post(API_ENDPOINTS.AI.CHAT, {
+      message,
+      conversationHistory,
+      sessionId,
+    }),
   analyzeResume: (resumeText) =>
     axiosInstance.post(API_ENDPOINTS.AI.ANALYZE_RESUME, { resumeText }),
+  analyzeResumeWithJD: (resumeText, jobDescription) =>
+    axiosInstance.post(API_ENDPOINTS.AI.ANALYZE_RESUME_JD, {
+      resumeText,
+      jobDescription,
+    }),
   uploadResume: (file) => {
     const formData = new FormData();
     formData.append("resume", file);
@@ -155,9 +164,13 @@ export const aiService = {
       params: { studentId },
     }),
   getChatHistory: (sessionId) =>
-    axiosInstance.get(API_ENDPOINTS.AI.GET_CHAT_HISTORY, { params: { sessionId } }),
+    axiosInstance.get(API_ENDPOINTS.AI.GET_CHAT_HISTORY, {
+      params: { sessionId },
+    }),
   clearHistory: (sessionId) =>
-    axiosInstance.delete(API_ENDPOINTS.AI.CLEAR_CHAT_HISTORY, { data: { sessionId } }),
+    axiosInstance.delete(API_ENDPOINTS.AI.CLEAR_CHAT_HISTORY, {
+      data: { sessionId },
+    }),
   newChat: () => axiosInstance.post(API_ENDPOINTS.AI.NEW_CHAT),
   getSessions: () => axiosInstance.get(API_ENDPOINTS.AI.GET_SESSIONS),
 };
@@ -243,6 +256,15 @@ export const profileService = {
   // Placement status
   updatePlacementStatus: (data) =>
     axiosInstance.put(API_ENDPOINTS.PROFILE.UPDATE_PLACEMENT_STATUS, data),
+
+  // Upload profile picture
+  uploadAvatar: (file) => {
+    const fd = new FormData();
+    fd.append("avatar", file);
+    return axiosInstance.post("/profile/upload-avatar", fd, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
 };
 
 /**

@@ -9,11 +9,9 @@ import {
   Star,
   ExternalLink,
   Github,
-  Trophy,
   X,
   Trash2,
   Pencil,
-  Award,
 } from "lucide-react";
 import { studentMenuItems } from "../../../constants/studentMenu";
 import {
@@ -230,10 +228,12 @@ export default function SkillsProjects() {
       <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center justify-between mb-5">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Skills & Projects 🚀</h1>
-            <p className="text-gray-600">
+            <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+              Skills &amp; Projects
+            </h1>
+            <p className="text-sm text-slate-400">
               Track your skills and showcase your projects
             </p>
           </div>
@@ -242,13 +242,13 @@ export default function SkillsProjects() {
               onClick={() => setShowSkillModal(true)}
               className="btn btn-secondary"
             >
-              <Plus className="w-5 h-5" /> Add Skill
+              <Plus className="h-3.5 w-3.5" /> Add Skill
             </button>
             <button
               onClick={() => setShowProjectModal(true)}
               className="btn btn-primary"
             >
-              <Plus className="w-5 h-5" /> Add Project
+              <Plus className="h-3.5 w-3.5" /> Add Project
             </button>
           </div>
         </div>
@@ -261,46 +261,34 @@ export default function SkillsProjects() {
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <p className="mt-4 text-gray-600">Loading skills...</p>
+            <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent"></div>
+            <p className="mt-3 text-sm text-slate-400">Loading skills…</p>
           </div>
         ) : (
           <>
             {/* Stats */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
               <div className="card">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-gray-600 text-sm">Total Skills</span>
-                  <Award className="w-5 h-5 text-blue-600" />
-                </div>
-                <div className="text-3xl font-bold text-blue-600">
+                <span className="text-xs text-slate-400">Total Skills</span>
+                <div className="text-2xl font-bold text-slate-800 mt-1">
                   {skills.length}
                 </div>
               </div>
               <div className="card">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-gray-600 text-sm">Projects</span>
-                  <Code className="w-5 h-5 text-purple-600" />
-                </div>
-                <div className="text-3xl font-bold text-purple-600">
+                <span className="text-xs text-slate-400">Projects</span>
+                <div className="text-2xl font-bold text-slate-800 mt-1">
                   {projects.length}
                 </div>
               </div>
               <div className="card">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-gray-600 text-sm">Completed</span>
-                  <Trophy className="w-5 h-5 text-green-600" />
-                </div>
-                <div className="text-3xl font-bold text-green-600">
+                <span className="text-xs text-slate-400">Completed</span>
+                <div className="text-2xl font-bold text-slate-800 mt-1">
                   {projects.filter((p) => p.status === "completed").length}
                 </div>
               </div>
               <div className="card">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-gray-600 text-sm">Avg Proficiency</span>
-                  <Star className="w-5 h-5 text-orange-600" />
-                </div>
-                <div className="text-3xl font-bold text-orange-600">
+                <span className="text-xs text-slate-400">Avg Proficiency</span>
+                <div className="text-2xl font-bold text-slate-800 mt-1">
                   {skills.length > 0
                     ? Math.round(
                         skills.reduce((a, b) => a + b.proficiency, 0) /
@@ -315,7 +303,9 @@ export default function SkillsProjects() {
             {/* Charts */}
             <div className="grid lg:grid-cols-2 gap-6 mb-8">
               <div className="card">
-                <h3 className="text-xl font-bold mb-6">Skills Radar</h3>
+                <h3 className="text-sm font-semibold text-slate-800 mb-5">
+                  Skills Radar
+                </h3>
                 <ResponsiveContainer width="100%" height={280}>
                   <RadarChart data={radarData}>
                     <PolarGrid stroke="#e5e7eb" />
@@ -333,7 +323,9 @@ export default function SkillsProjects() {
               </div>
 
               <div className="card">
-                <h3 className="text-xl font-bold mb-6">Top Skills</h3>
+                <h3 className="text-sm font-semibold text-slate-800 mb-5">
+                  Top Skills
+                </h3>
                 {topSkills.length > 0 ? (
                   <ResponsiveContainer width="100%" height={280}>
                     <BarChart data={topSkills} layout="vertical">
@@ -363,16 +355,20 @@ export default function SkillsProjects() {
 
             {/* Skills by Category */}
             <div className="card mb-8">
-              <h3 className="text-xl font-bold mb-6">Skills by Category</h3>
+              <h3 className="text-sm font-semibold text-slate-800 mb-5">
+                Skills by Category
+              </h3>
               <div className="space-y-6">
                 {Object.entries(categories).map(
                   ([cat, items]) =>
                     items.length > 0 && (
                       <div key={cat}>
                         <div className="flex items-center gap-2 mb-3">
-                          {categoryIcons[cat]}
-                          <h4 className="font-semibold capitalize">{cat}</h4>
-                          <span className="text-sm text-gray-500">
+                          <Code className="h-4 w-4 text-slate-400" />
+                          <h4 className="text-sm font-medium text-slate-700 capitalize">
+                            {cat}
+                          </h4>
+                          <span className="text-xs text-slate-400">
                             ({items.length})
                           </span>
                         </div>
@@ -391,9 +387,9 @@ export default function SkillsProjects() {
                                     {skill.proficiency}%
                                   </span>
                                 </div>
-                                <div className="bg-gray-200 rounded-full h-2">
+                                <div className="bg-gray-100 rounded-full h-1.5">
                                   <div
-                                    className={`bg-gradient-to-r from-${categoryColors[cat]}-400 to-${categoryColors[cat]}-600 h-2 rounded-full`}
+                                    className="bg-indigo-500 h-1.5 rounded-full"
                                     style={{ width: `${skill.proficiency}%` }}
                                   ></div>
                                 </div>
@@ -401,17 +397,17 @@ export default function SkillsProjects() {
                               <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
                                 <button
                                   onClick={() => handleEditSkill(skill)}
-                                  className="p-1 hover:bg-blue-100 rounded"
+                                  className="p-1 hover:bg-gray-100 rounded text-slate-400 hover:text-slate-600"
                                   title="Edit"
                                 >
-                                  <Pencil className="w-4 h-4 text-blue-600" />
+                                  <Pencil className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   onClick={() => handleDeleteSkill(skill._id)}
-                                  className="p-1 hover:bg-red-100 rounded"
+                                  className="p-1 hover:bg-red-50 rounded text-slate-400 hover:text-red-500"
                                   title="Delete"
                                 >
-                                  <Trash2 className="w-4 h-4 text-red-600" />
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </div>
@@ -425,18 +421,20 @@ export default function SkillsProjects() {
 
             {/* Projects */}
             <div className="card">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold">My Projects</h3>
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="text-sm font-semibold text-slate-800">
+                  My Projects
+                </h3>
               </div>
               <div className="grid lg:grid-cols-2 gap-6">
                 {projects.map((project) => (
                   <div
                     key={project._id}
-                    className="p-5 border-2 border-gray-200 rounded-xl hover:border-blue-300 hover:shadow-lg transition-all group"
+                    className="p-5 border border-gray-200 rounded-xl hover:border-indigo-200 hover:shadow-sm transition-all group"
                   >
                     <div className="flex items-start justify-between mb-3">
                       <div>
-                        <h4 className="text-lg font-bold mb-1">
+                        <h4 className="font-medium text-slate-800 mb-1">
                           {project.title}
                         </h4>
                         <span
@@ -452,28 +450,28 @@ export default function SkillsProjects() {
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
                         <button
                           onClick={() => handleEditProject(project)}
-                          className="p-1 hover:bg-blue-100 rounded"
+                          className="p-1 hover:bg-gray-100 rounded text-slate-400 hover:text-slate-600"
                           title="Edit"
                         >
-                          <Pencil className="w-4 h-4 text-blue-600" />
+                          <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteProject(project._id)}
-                          className="p-1 hover:bg-red-100 rounded"
+                          className="p-1 hover:bg-red-50 rounded text-slate-400 hover:text-red-500"
                           title="Delete"
                         >
-                          <Trash2 className="w-4 h-4 text-red-600" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
                     <p className="text-sm text-gray-600 mb-3">
                       {project.description}
                     </p>
-                    <div className="flex flex-wrap gap-2 mb-3">
+                    <div className="flex flex-wrap gap-1.5 mb-3">
                       {(project.technologies || []).map((tech, i) => (
                         <span
                           key={i}
-                          className="px-2 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium"
+                          className="px-2 py-0.5 border border-gray-200 bg-gray-50 text-slate-600 rounded text-xs"
                         >
                           {tech}
                         </span>
@@ -506,9 +504,11 @@ export default function SkillsProjects() {
               </div>
 
               {projects.length === 0 && (
-                <div className="text-center py-12 text-gray-500">
-                  <Code className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                  <p>No projects yet. Add your first project!</p>
+                <div className="text-center py-12">
+                  <Code className="h-8 w-8 text-gray-200 mx-auto mb-3" />
+                  <p className="text-sm text-slate-400">
+                    No projects yet. Add your first project!
+                  </p>
                 </div>
               )}
             </div>
@@ -517,10 +517,10 @@ export default function SkillsProjects() {
 
         {/* Add / Edit Skill Modal */}
         {showSkillModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-xl shadow-2xl max-w-md w-full">
-              <div className="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-                <h2 className="text-2xl font-bold">
+          <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
+              <div className="border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-slate-800">
                   {editingSkill ? "Edit Skill" : "Add Skill"}
                 </h2>
                 <button
@@ -612,10 +612,10 @@ export default function SkillsProjects() {
 
         {/* Add / Edit Project Modal */}
         {showProjectModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full">
-              <div className="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-                <h2 className="text-2xl font-bold">
+          <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-xl max-w-lg w-full">
+              <div className="border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-slate-800">
                   {editingProject ? "Edit Project" : "Add Project"}
                 </h2>
                 <button

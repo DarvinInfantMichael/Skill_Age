@@ -1,21 +1,47 @@
 import { useContext } from "react";
 import { AuthContext } from "../../../context/AuthContext";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
-import {
-  User,
-  Mail,
-  Phone,
-  MapPin,
-  Calendar,
-  Lock,
-  Bell,
-  Eye,
-  LogOut,
-  Save,
-  MessageSquare,
-  Briefcase,
-} from "lucide-react";
+import { LogOut } from "lucide-react";
 import { studentMenuItems } from "../../../constants/studentMenu";
+
+const inputCls =
+  "w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-slate-800 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100";
+
+function SectionCard({ title, description, children, action }) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white mb-5">
+      <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
+          {description && (
+            <p className="mt-0.5 text-xs text-slate-400">{description}</p>
+          )}
+        </div>
+        {action}
+      </div>
+      <div className="p-6">{children}</div>
+    </div>
+  );
+}
+
+function ToggleRow({ label, description, defaultChecked }) {
+  return (
+    <div className="flex items-center justify-between py-3.5 border-b border-gray-100 last:border-0">
+      <div>
+        <p className="text-sm font-medium text-slate-700">{label}</p>
+        <p className="text-xs text-slate-400 mt-0.5">{description}</p>
+      </div>
+      <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
+        <input
+          type="checkbox"
+          className="sr-only peer"
+          defaultChecked={defaultChecked}
+        />
+        <div className="w-9 h-5 bg-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-slate-800" />
+      </label>
+    </div>
+  );
+}
 
 export default function StudentSettings() {
   const { user } = useContext(AuthContext);
@@ -29,259 +55,199 @@ export default function StudentSettings() {
       <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Settings ⚙️</h1>
-          <p className="text-gray-600">Manage your profile and preferences</p>
+        <div className="mb-5">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Settings
+          </h1>
+          <p className="text-sm text-slate-400">
+            Manage your profile and preferences
+          </p>
         </div>
 
-        {/* Profile Settings */}
-        <div className="card mb-6">
-          <h3 className="text-xl font-bold mb-6">Profile Information</h3>
-          <div className="flex items-center gap-6 mb-6">
-            <div className="w-24 h-24 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white text-3xl font-bold">
+        {/* Profile Information */}
+        <SectionCard
+          title="Profile Information"
+          description="Update your personal details"
+          action={
+            <button className="px-3 py-1.5 text-xs font-semibold bg-slate-800 text-white rounded-lg hover:bg-black transition-colors">
+              Save Changes
+            </button>
+          }
+        >
+          <div className="flex items-center gap-4 mb-6">
+            <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-slate-600 text-sm font-semibold flex-shrink-0">
               {user
                 ? `${user.firstName?.[0] || ""}${user.lastName?.[0] || ""}`
                 : "?"}
             </div>
             <div>
-              <button className="btn btn-secondary text-sm mb-2">
+              <button className="px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-lg text-slate-600 hover:bg-gray-50 transition-colors">
                 Upload Photo
               </button>
-              <p className="text-xs text-gray-600">
-                JPG, PNG or GIF. Max size 2MB
+              <p className="text-xs text-slate-400 mt-1">
+                JPG, PNG or GIF. Max 2 MB
               </p>
             </div>
           </div>
-
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <label className="form-label">Full Name</label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
-                  className="form-input pl-11"
-                  defaultValue={
-                    user
-                      ? `${user.firstName || ""} ${user.lastName || ""}`.trim()
-                      : ""
-                  }
-                />
-              </div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                Full Name
+              </label>
+              <input
+                type="text"
+                className={inputCls}
+                defaultValue={
+                  user
+                    ? `${user.firstName || ""} ${user.lastName || ""}`.trim()
+                    : ""
+                }
+              />
             </div>
-
             <div>
-              <label className="form-label">Email Address</label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="email"
-                  className="form-input pl-11"
-                  defaultValue={user?.email || ""}
-                />
-              </div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                Email Address
+              </label>
+              <input
+                type="email"
+                className={inputCls}
+                defaultValue={user?.email || ""}
+              />
             </div>
-
             <div>
-              <label className="form-label">Phone Number</label>
-              <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="tel"
-                  className="form-input pl-11"
-                  defaultValue={user?.phone || ""}
-                />
-              </div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                Phone Number
+              </label>
+              <input
+                type="tel"
+                className={inputCls}
+                defaultValue={user?.phone || ""}
+              />
             </div>
-
             <div>
-              <label className="form-label">Date of Birth</label>
-              <div className="relative">
-                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="date"
-                  className="form-input pl-11"
-                  defaultValue={user?.dateOfBirth || ""}
-                />
-              </div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                Date of Birth
+              </label>
+              <input
+                type="date"
+                className={inputCls}
+                defaultValue={user?.dateOfBirth || ""}
+              />
             </div>
-
             <div className="md:col-span-2">
-              <label className="form-label">Address</label>
-              <div className="relative">
-                <MapPin className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
-                <textarea
-                  className="form-input pl-11"
-                  rows="3"
-                  defaultValue={user?.address || ""}
-                ></textarea>
-              </div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                Address
+              </label>
+              <textarea
+                className={inputCls}
+                rows="3"
+                defaultValue={user?.address || ""}
+              />
             </div>
           </div>
+        </SectionCard>
 
-          <div className="flex justify-end mt-6">
-            <button className="btn btn-primary">
-              <Save className="w-5 h-5" />
-              Save Changes
+        {/* Security */}
+        <SectionCard
+          title="Security"
+          description="Update your password"
+          action={
+            <button className="px-3 py-1.5 text-xs font-semibold border border-gray-200 rounded-lg text-slate-600 hover:bg-gray-50 transition-colors">
+              Update Password
             </button>
-          </div>
-        </div>
-
-        {/* Security Settings */}
-        <div className="card mb-6">
-          <h3 className="text-xl font-bold mb-6">Security</h3>
+          }
+        >
           <div className="space-y-4">
             <div>
-              <label className="form-label">Current Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                Current Password
+              </label>
+              <input
+                type="password"
+                className={inputCls}
+                placeholder="Enter current password"
+              />
+            </div>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                  New Password
+                </label>
                 <input
                   type="password"
-                  className="form-input pl-11"
-                  placeholder="Enter current password"
+                  className={inputCls}
+                  placeholder="Enter new password"
                 />
               </div>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-6">
               <div>
-                <label className="form-label">New Password</label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input
-                    type="password"
-                    className="form-input pl-11"
-                    placeholder="Enter new password"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="form-label">Confirm Password</label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input
-                    type="password"
-                    className="form-input pl-11"
-                    placeholder="Confirm new password"
-                  />
-                </div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                  Confirm Password
+                </label>
+                <input
+                  type="password"
+                  className={inputCls}
+                  placeholder="Confirm new password"
+                />
               </div>
             </div>
           </div>
+        </SectionCard>
 
-          <div className="flex justify-end mt-6">
-            <button className="btn btn-secondary">Update Password</button>
+        {/* Notifications */}
+        <SectionCard
+          title="Notifications"
+          description="Choose what you want to be notified about"
+        >
+          <ToggleRow
+            label="Email Notifications"
+            description="Receive updates via email"
+            defaultChecked
+          />
+          <ToggleRow
+            label="Push Notifications"
+            description="Get notified about important updates"
+            defaultChecked
+          />
+          <ToggleRow
+            label="Placement Updates"
+            description="New job postings and interview schedules"
+            defaultChecked
+          />
+        </SectionCard>
+
+        {/* Privacy */}
+        <SectionCard
+          title="Privacy"
+          description="Control your profile visibility"
+        >
+          <ToggleRow
+            label="Profile Visibility"
+            description="Make your profile visible to recruiters"
+            defaultChecked
+          />
+        </SectionCard>
+
+        {/* Account / Logout */}
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <div className="border-b border-gray-100 px-6 py-4">
+            <h2 className="text-sm font-semibold text-slate-800">Account</h2>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Manage your account session
+            </p>
           </div>
-        </div>
-
-        {/* Notification Settings */}
-        <div className="card mb-6">
-          <h3 className="text-xl font-bold mb-6">Notifications</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div className="flex items-center gap-3">
-                <Bell className="w-5 h-5 text-blue-600" />
-                <div>
-                  <h4 className="font-semibold">Email Notifications</h4>
-                  <p className="text-sm text-gray-600">
-                    Receive updates via email
-                  </p>
-                </div>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="sr-only peer"
-                  defaultChecked
-                />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div className="flex items-center gap-3">
-                <MessageSquare className="w-5 h-5 text-purple-600" />
-                <div>
-                  <h4 className="font-semibold">Push Notifications</h4>
-                  <p className="text-sm text-gray-600">
-                    Get notified about important updates
-                  </p>
-                </div>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="sr-only peer"
-                  defaultChecked
-                />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div className="flex items-center gap-3">
-                <Briefcase className="w-5 h-5 text-green-600" />
-                <div>
-                  <h4 className="font-semibold">Placement Updates</h4>
-                  <p className="text-sm text-gray-600">
-                    New job postings and interview schedules
-                  </p>
-                </div>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="sr-only peer"
-                  defaultChecked
-                />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        {/* Privacy Settings */}
-        <div className="card mb-6">
-          <h3 className="text-xl font-bold mb-6">Privacy</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div className="flex items-center gap-3">
-                <Eye className="w-5 h-5 text-orange-600" />
-                <div>
-                  <h4 className="font-semibold">Profile Visibility</h4>
-                  <p className="text-sm text-gray-600">
-                    Make profile visible to recruiters
-                  </p>
-                </div>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="sr-only peer"
-                  defaultChecked
-                />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        {/* Danger Zone */}
-        <div className="card border-2 border-red-200 bg-red-50">
-          <h3 className="text-xl font-bold mb-4 text-red-700">Danger Zone</h3>
-          <div className="flex items-center justify-between">
+          <div className="p-6 flex items-center justify-between">
             <div>
-              <h4 className="font-semibold">Logout</h4>
-              <p className="text-sm text-gray-600">Sign out of your account</p>
+              <p className="text-sm font-medium text-slate-800">Sign Out</p>
+              <p className="text-xs text-slate-400 mt-0.5">
+                You&apos;ll be signed out of your current session
+              </p>
             </div>
             <button
               onClick={handleLogout}
-              className="btn bg-red-600 hover:bg-red-700 text-white"
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors"
             >
-              <LogOut className="w-5 h-5" />
-              Logout
+              <LogOut className="w-3.5 h-3.5" />
+              Sign Out
             </button>
           </div>
         </div>

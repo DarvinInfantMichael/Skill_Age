@@ -17,6 +17,7 @@ The project is organized into three core components, each with its own dedicated
 To run the entire SkillSage AI platform locally, follow these steps:
 
 ### Prerequisites
+
 - Node.js (v18+)
 - Python 3.9+
 - MongoDB instance (local or Atlas)
@@ -24,18 +25,20 @@ To run the entire SkillSage AI platform locally, follow these steps:
 ### 1. Environment Configuration
 
 Each component requires its own `.env` file. You can find `.env.example` files in each directory:
+
 - `backend/.env`
 - `frontend/.env`
 - `ai/.env`
 
 > [!TIP]
-> Ensure the `AI_SERVICE_URL` in the backend points to the AI service (default `http://localhost:8000`) and `VITE_API_BASE_URL` in the frontend points to the backend (default `http://localhost:3001/api`).
+> Ensure the `AI_SERVICE_URL` in the backend points to the AI service (default `http://localhost:8000`) and `VITE_API_BASE_URL` in the frontend points to the backend (default `http://localhost:3005/api`).
 
 ### 2. Startup Sequence
 
 We recommend starting the services in the following order:
 
 #### A. AI Service (Python)
+
 ```bash
 cd ai
 uv venv && source .venv/bin/activate
@@ -44,6 +47,7 @@ python main.py
 ```
 
 #### B. Backend (Node.js)
+
 ```bash
 cd backend
 npm install
@@ -51,6 +55,7 @@ npm run dev
 ```
 
 #### C. Frontend (React)
+
 ```bash
 cd frontend
 npm install
@@ -72,7 +77,7 @@ skillsage-ai/
 
 ## 💡 Troubleshooting
 
-- **Port Conflicts**: Backend defaults to `3001`, Frontend to `5173`, and AI Service to `8000`.
+- **Port Conflicts**: Backend defaults to `3005`, Frontend to `5173`, and AI Service to `8000`.
 - **LLM Fallback**: The AI service is configured to fallback to Groq if Azure OpenAI is unavailable.
 
 ---

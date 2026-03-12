@@ -354,7 +354,7 @@ Get personalized recommendations based on student data.
 npm run dev
 
 # Test chat with context
-curl -X POST http://localhost:3001/api/ai/chat \
+curl -X POST http://localhost:3005/api/ai/chat \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -362,7 +362,7 @@ curl -X POST http://localhost:3001/api/ai/chat \
   }'
 
 # Test recommendations
-curl -X GET http://localhost:3001/api/ai/recommendations \
+curl -X GET http://localhost:3005/api/ai/recommendations \
   -H "Authorization: Bearer <token>"
 ```
 

@@ -17,9 +17,11 @@ import PlacementOfficerDashboard from "./pages/dashboards/PlacementOfficerDashbo
 // Student Sub-pages
 import StudentAcademics from "./pages/dashboards/student/Academics";
 import StudentSkills from "./pages/dashboards/student/SkillsProjects";
-import StudentResume from "./pages/dashboards/student/Resume";
+import StudentResume from "./pages/dashboards/student/ResumeChecker";
+import StudentResumeReport from "./pages/dashboards/student/ResumeReport";
 import StudentAIAssistant from "./pages/dashboards/student/AIAssistant";
 import StudentRoadmaps from "./pages/dashboards/student/Roadmaps";
+import StudentRoadmapDetail from "./pages/dashboards/student/RoadmapDetail";
 import StudentProfile from "./pages/dashboards/student/Profile";
 import StudentSettings from "./pages/dashboards/student/StudentSettings";
 import PlacementDrives from "./pages/dashboards/student/PlacementDrives";
@@ -399,6 +401,10 @@ function App() {
           <Route path="/dashboard/student/skills" element={<StudentSkills />} />
           <Route path="/dashboard/student/resume" element={<StudentResume />} />
           <Route
+            path="/dashboard/student/resume-report"
+            element={<StudentResumeReport />}
+          />
+          <Route
             path="/dashboard/student/placements"
             element={<PlacementDrives />}
           />
@@ -413,6 +419,10 @@ function App() {
           <Route
             path="/dashboard/student/roadmaps"
             element={<StudentRoadmaps />}
+          />
+          <Route
+            path="/dashboard/student/roadmaps/:track"
+            element={<StudentRoadmapDetail />}
           />
           <Route
             path="/dashboard/student/assistant"

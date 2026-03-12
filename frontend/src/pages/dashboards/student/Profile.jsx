@@ -1,86 +1,223 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import {
-  User,
-  GraduationCap,
-  BookOpen,
-  Code,
-  Briefcase,
-  FolderGit2,
-  Trophy,
+  AlertCircle,
   Award,
+  BookOpen,
+  Briefcase,
+  Calendar,
+  Camera,
+  CheckCircle2,
+  ChevronRight,
+  Code,
+  Edit2,
+  ExternalLink,
   FileText,
-  Target,
-  Linkedin,
   Github,
   Globe,
-  Mail,
-  Phone,
+  GraduationCap,
+  Linkedin,
   MapPin,
-  TrendingUp,
+  Phone,
   Plus,
-  X,
-  Edit2,
-  Save,
-  Calendar,
-  ExternalLink,
+  Target,
   Trash2,
-  AlertCircle,
-  CheckCircle2,
-  BarChart3,
-  PieChart,
-  Map,
-  Lightbulb,
+  Trophy,
+  User,
+  X,
 } from "lucide-react";
 import { profileService } from "../../../services";
 import { studentMenuItems } from "../../../constants/studentMenu";
-import {
-  PieChart as RechartsPie,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-} from "recharts";
+
+// ─── constants ────────────────────────────────────────────────────────────────
+
+const SECTIONS = [
+  { id: "overview", label: "Overview" },
+  { id: "personal", label: "Personal Info" },
+  { id: "academic", label: "Academic History" },
+  { id: "skills", label: "Skills & Certs" },
+  { id: "projects", label: "Projects" },
+  { id: "experience", label: "Experience" },
+  { id: "achievements", label: "Achievements" },
+  { id: "placements", label: "Placements" },
+  { id: "preferences", label: "Career Preferences" },
+];
+
+const inputCls =
+  "w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-slate-800 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100";
+
+// ─── micro components ─────────────────────────────────────────────────────────
+
+function SectionCard({ id, sectionRef, title, description, action, children }) {
+  return (
+    <section ref={sectionRef} id={id} className="scroll-mt-6">
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
+            {description && (
+              <p className="mt-0.5 text-xs text-slate-400">{description}</p>
+            )}
+          </div>
+          {action}
+        </div>
+        <div className="p-6">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+function FormField({ label, required, children }) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-sm font-medium text-slate-700">
+        {label}
+        {required && <span className="ml-0.5 text-red-400">*</span>}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function EmptySlate({ message, action }) {
+  return (
+    <div className="py-8 text-center">
+      <p className="text-sm text-slate-400">{message}</p>
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  );
+}
+
+function ScoreBar({ label, value, max }) {
+  const pct = Math.min(100, Math.round((value / Math.max(1, max)) * 100));
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between text-sm">
+        <span className="text-slate-600">{label}</span>
+        <span className="font-medium text-slate-700">
+          {value}/{max}
+        </span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+        <div
+          className="h-1.5 rounded-full bg-indigo-500 transition-all duration-700"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function InfoRow({ icon: Icon, label, value }) {
+  if (!value) return null;
+  return (
+    <div className="flex items-start gap-3">
+      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+      <div>
+        <p className="text-xs text-slate-400">{label}</p>
+        <p className="text-sm text-slate-700">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+function StatusBadge({ status }) {
+  const map = {
+    Applied: "bg-blue-50 text-blue-700",
+    "Under Review": "bg-yellow-50 text-yellow-700",
+    Shortlisted: "bg-emerald-50 text-emerald-700",
+    "Interview Scheduled": "bg-violet-50 text-violet-700",
+    "Technical Round": "bg-indigo-50 text-indigo-700",
+    "HR Round": "bg-cyan-50 text-cyan-700",
+    "Final Round": "bg-purple-50 text-purple-700",
+    "Offer Received": "bg-emerald-50 text-emerald-700",
+    "Offer Accepted": "bg-green-50 text-green-700",
+    "Offer Rejected": "bg-slate-50 text-slate-600",
+    Rejected: "bg-red-50 text-red-600",
+    Withdrawn: "bg-gray-50 text-gray-500",
+  };
+  return (
+    <span
+      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${map[status] ?? "bg-gray-50 text-gray-600"}`}
+    >
+      {status}
+    </span>
+  );
+}
+
+// ─── main ─────────────────────────────────────────────────────────────────────
 
 export default function Profile() {
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeSection, setActiveSection] = useState("overview");
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-
-  // Modal states
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState("");
-
-  // Form data
   const [formData, setFormData] = useState({});
+  const avatarInputRef = useRef(null);
 
-  const tabs = [
-    { id: "overview", label: "Overview", icon: BarChart3 },
-    { id: "academic", label: "Academic", icon: GraduationCap },
-    { id: "skills", label: "Skills & Certifications", icon: Award },
-    { id: "experience", label: "Projects & Internships", icon: Briefcase },
-    { id: "achievements", label: "Achievements", icon: Trophy },
-    { id: "placements", label: "Placements & Jobs", icon: Briefcase },
-    { id: "preferences", label: "Career Preferences", icon: Target },
-  ];
+  // Section refs (rules of hooks — must be declared unconditionally)
+  const overviewRef = useRef(null);
+  const personalRef = useRef(null);
+  const academicRef = useRef(null);
+  const skillsRef = useRef(null);
+  const projectsRef = useRef(null);
+  const experienceRef = useRef(null);
+  const achievementsRef = useRef(null);
+  const placementsRef = useRef(null);
+  const preferencesRef = useRef(null);
+
+  const sectionRefs = {
+    overview: overviewRef,
+    personal: personalRef,
+    academic: academicRef,
+    skills: skillsRef,
+    projects: projectsRef,
+    experience: experienceRef,
+    achievements: achievementsRef,
+    placements: placementsRef,
+    preferences: preferencesRef,
+  };
 
   useEffect(() => {
     fetchProfile();
   }, []);
 
+  // Intersection observer — track which section is in view
+  useEffect(() => {
+    if (!profile) return;
+    const observers = SECTIONS.map(({ id }) => {
+      const el = sectionRefs[id]?.current;
+      if (!el) return null;
+      const obs = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) setActiveSection(id);
+        },
+        { rootMargin: "-30% 0px -60% 0px" },
+      );
+      obs.observe(el);
+      return obs;
+    });
+    return () => observers.forEach((o) => o?.disconnect());
+  }, [profile]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const scrollTo = (id) => {
+    sectionRefs[id]?.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+    setActiveSection(id);
+  };
+
   const fetchProfile = async () => {
     try {
       setLoading(true);
-      const response = await profileService.getMe();
-      setProfile(response.data.data);
+      const res = await profileService.getMe();
+      setProfile(res.data.data);
     } catch (err) {
       setError("Failed to load profile");
       console.error(err);
@@ -89,9 +226,36 @@ export default function Profile() {
     }
   };
 
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image must be smaller than 5 MB");
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      setError("Please select a valid image file");
+      return;
+    }
+    try {
+      setAvatarUploading(true);
+      setError("");
+      const res = await profileService.uploadAvatar(file);
+      setProfile((p) => ({ ...p, profilePicture: res.data.url }));
+      setSuccess("Profile picture updated");
+      setTimeout(() => setSuccess(""), 3000);
+    } catch {
+      setError("Failed to upload image. Check your Cloudinary configuration.");
+    } finally {
+      setAvatarUploading(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+    }
+  };
+
   const handleOpenModal = (type, data = {}) => {
     setModalType(type);
     setFormData(data);
+    setError("");
     setShowModal(true);
   };
 
@@ -103,44 +267,26 @@ export default function Profile() {
   };
 
   const handleDelete = async (type, id) => {
-    if (!window.confirm("Are you sure you want to delete this item?")) return;
-
+    if (!window.confirm("Delete this item?")) return;
     try {
       setSaving(true);
       setError("");
-
-      switch (type) {
-        case "skill":
-          await profileService.deleteSkill(id);
-          break;
-        case "project":
-          await profileService.deleteProject(id);
-          break;
-        case "internship":
-          await profileService.deleteInternship(id);
-          break;
-        case "activity":
-          await profileService.deleteActivity(id);
-          break;
-        case "hackathon":
-          await profileService.deleteHackathon(id);
-          break;
-        case "publication":
-          await profileService.deletePublication(id);
-          break;
-        case "certification":
-          await profileService.deleteCertification(id);
-          break;
-        case "jobApplication":
-          await profileService.deleteJobApplication(id);
-          break;
-      }
-
+      const map = {
+        skill: profileService.deleteSkill,
+        project: profileService.deleteProject,
+        internship: profileService.deleteInternship,
+        activity: profileService.deleteActivity,
+        hackathon: profileService.deleteHackathon,
+        publication: profileService.deletePublication,
+        certification: profileService.deleteCertification,
+        jobApplication: profileService.deleteJobApplication,
+      };
+      await map[type]?.(id);
       await fetchProfile();
-      setSuccess("Item deleted successfully");
+      setSuccess("Deleted successfully");
       setTimeout(() => setSuccess(""), 3000);
     } catch {
-      setError("Failed to delete item");
+      setError("Failed to delete");
     } finally {
       setSaving(false);
     }
@@ -151,7 +297,6 @@ export default function Profile() {
     try {
       setSaving(true);
       setError("");
-
       switch (modalType) {
         case "basic":
           await profileService.updateBasic(formData);
@@ -184,2130 +329,2146 @@ export default function Profile() {
           await profileService.updateCareerPreferences(formData);
           break;
         case "jobApplication":
-          if (formData._id) {
-            await profileService.updateJobApplication(formData._id, formData);
-          } else {
-            await profileService.addJobApplication(formData);
-          }
+          formData._id
+            ? await profileService.updateJobApplication(formData._id, formData)
+            : await profileService.addJobApplication(formData);
           break;
         case "placementStatus":
           await profileService.updatePlacementStatus(formData);
           break;
       }
-
       await fetchProfile();
       handleCloseModal();
-      setSuccess("Profile updated successfully");
+      setSuccess("Saved successfully");
       setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to update profile");
+      setError(err.response?.data?.message || "Failed to save");
     } finally {
       setSaving(false);
     }
   };
 
-  const getScoreColor = (score) => {
-    if (score >= 80) return "text-green-600";
-    if (score >= 60) return "text-blue-600";
-    if (score >= 40) return "text-yellow-600";
-    return "text-red-600";
-  };
-
-  const getScoreBgColor = (score) => {
-    if (score >= 80) return "from-green-500 to-emerald-500";
-    if (score >= 60) return "from-blue-500 to-cyan-500";
-    if (score >= 40) return "from-yellow-500 to-orange-500";
-    return "from-red-500 to-pink-500";
-  };
-
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading profile...</p>
+      <div className="flex min-h-screen bg-gray-50">
+        <DashboardSidebar role="student" menuItems={studentMenuItems} />
+        <div className="dashboard-content flex items-center justify-center">
+          <div className="text-center">
+            <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+            <p className="mt-3 text-sm text-slate-400">Loading profile…</p>
+          </div>
         </div>
       </div>
     );
   }
+
+  const student = profile?.student ?? {};
+  const readiness = profile?.placementReadiness ?? {};
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
-        {/* Header with Gradient Background */}
-        <div className="relative mb-8 -mx-8 -mt-8 px-8 pt-8 pb-24 bg-gradient-to-br from-blue-600 via-purple-600 to-fuchsia-600 overflow-hidden">
-          <div className="absolute inset-0 bg-grid-white/10"></div>
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h1 className="text-3xl font-bold text-white mb-2">
-                  My Profile
-                </h1>
-                <p className="text-blue-100">
-                  Manage your academic and professional journey
-                </p>
-              </div>
-              <div className="flex items-center gap-2 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-lg border border-white/30">
-                <span className="text-sm font-medium text-white">
-                  Public Profile
-                </span>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={profile?.isPublic || false}
-                    onChange={async () => {
-                      const newStatus = !profile.isPublic;
-                      setProfile((prev) => ({ ...prev, isPublic: newStatus }));
-                      try {
-                        await profileService.updateBasic({
-                          isPublic: newStatus,
-                        });
-                        setSuccess(
-                          `Profile is now ${newStatus ? "Public" : "Private"}`,
-                        );
-                        setTimeout(() => setSuccess(""), 3000);
-                      } catch {
-                        setProfile((prev) => ({
-                          ...prev,
-                          isPublic: !newStatus,
-                        }));
-                        setError("Failed to update visibility");
-                      }
-                    }}
-                    className="sr-only peer"
-                  />
-                  <div className="w-9 h-5 bg-white/30 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-white/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-white/40"></div>
-                </label>
-              </div>
-            </div>
+        {/* ── page title ── */}
+        <div className="mb-5 flex items-start justify-between">
+          <div>
+            <h1 className="text-lg font-semibold text-slate-900">My Profile</h1>
+            <p className="text-sm text-slate-400">
+              Manage your academic and professional information
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-slate-500">
+            <span>Public</span>
+            <button
+              role="switch"
+              aria-checked={!!profile?.isPublic}
+              onClick={async () => {
+                const next = !profile.isPublic;
+                setProfile((p) => ({ ...p, isPublic: next }));
+                try {
+                  await profileService.updateBasic({ isPublic: next });
+                } catch {
+                  setProfile((p) => ({ ...p, isPublic: !next }));
+                }
+              }}
+              className={`relative inline-flex h-5 w-9 cursor-pointer items-center rounded-full transition-colors ${
+                profile?.isPublic ? "bg-indigo-500" : "bg-gray-200"
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                  profile?.isPublic ? "translate-x-4" : "translate-x-0.5"
+                }`}
+              />
+            </button>
           </div>
         </div>
 
-        {/* Status Messages */}
+        {/* ── alerts ── */}
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-center gap-3 shadow-sm">
-            <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
-              <AlertCircle className="w-5 h-5 text-red-600" />
-            </div>
-            <p className="text-red-800 font-medium">{error}</p>
+          <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {error}
           </div>
         )}
         {success && (
-          <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-xl flex items-center gap-3 shadow-sm">
-            <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-              <CheckCircle2 className="w-5 h-5 text-green-600" />
-            </div>
-            <p className="text-green-800 font-medium">{success}</p>
+          <div className="mb-4 flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            {success}
           </div>
         )}
 
-        {/* Profile Header Card */}
-        <div className="relative -mt-16 mb-8">
-          <div className="card">
-            <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
-              <div className="flex items-center gap-6">
-                <div className="relative">
-                  <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white text-3xl font-bold shadow-xl">
-                    {profile?.student?.firstName?.[0]}
-                    {profile?.student?.lastName?.[0]}
-                  </div>
-                  <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-green-500 rounded-full border-4 border-white"></div>
-                </div>
-                <div>
-                  <h2 className="text-2xl font-bold mb-1">
-                    {profile?.student?.firstName} {profile?.student?.lastName}
-                  </h2>
-                  <p className="text-gray-600 mb-3">
-                    {profile?.student?.email}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-3">
-                    {profile?.linkedinUrl && (
-                      <a
-                        href={profile.linkedinUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors text-sm font-medium"
-                      >
-                        <Linkedin className="w-4 h-4" />
-                        LinkedIn
-                      </a>
-                    )}
-                    {profile?.githubUrl && (
-                      <a
-                        href={profile.githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors text-sm font-medium"
-                      >
-                        <Github className="w-4 h-4" />
-                        GitHub
-                      </a>
-                    )}
-                    {profile?.portfolioUrl && (
-                      <a
-                        href={profile.portfolioUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 text-purple-600 hover:bg-purple-100 rounded-lg transition-colors text-sm font-medium"
-                      >
-                        <Globe className="w-4 h-4" />
-                        Portfolio
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </div>
+        {/* ── identity card ── */}
+        <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-200 bg-white px-5 py-4">
+          <div className="flex items-center gap-4">
+            {/* Avatar with upload overlay */}
+            <div className="relative shrink-0">
               <button
-                onClick={() =>
-                  handleOpenModal("basic", {
-                    bio: profile?.bio || "",
-                    linkedinUrl: profile?.linkedinUrl || "",
-                    githubUrl: profile?.githubUrl || "",
-                    portfolioUrl: profile?.portfolioUrl || "",
-                    phoneNumber: profile?.phoneNumber || "",
-                    alternateEmail: profile?.alternateEmail || "",
-                  })
-                }
-                className="btn btn-primary shrink-0"
+                onClick={() => avatarInputRef.current?.click()}
+                disabled={avatarUploading}
+                className="group relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-indigo-50"
+                title="Change profile picture"
               >
-                <Edit2 className="w-4 h-4" />
-                Edit Profile
+                {profile?.profilePicture ? (
+                  <img
+                    src={profile.profilePicture}
+                    alt="Profile"
+                    className="h-14 w-14 rounded-xl object-cover"
+                  />
+                ) : (
+                  <span className="text-sm font-bold text-indigo-600">
+                    {student.firstName?.[0]}
+                    {student.lastName?.[0]}
+                  </span>
+                )}
+                {/* Upload overlay */}
+                <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+                  {avatarUploading ? (
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  ) : (
+                    <Camera className="h-4 w-4 text-white" />
+                  )}
+                </span>
               </button>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleAvatarChange}
+              />
             </div>
-            {profile?.bio && (
-              <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <p className="text-gray-700 leading-relaxed">{profile.bio}</p>
+
+            <div>
+              <p className="font-semibold text-slate-800">
+                {student.firstName} {student.lastName}
+              </p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                <span className="text-sm text-slate-500">{student.email}</span>
+                {profile?.phoneNumber && (
+                  <span className="flex items-center gap-1 text-sm text-slate-500">
+                    <Phone className="h-3 w-3" />
+                    {profile.phoneNumber}
+                  </span>
+                )}
               </div>
-            )}
+              {profile?.bio && (
+                <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-400 line-clamp-2">
+                  {profile.bio}
+                </p>
+              )}
+              <div className="mt-1.5 flex items-center gap-3">
+                {profile?.linkedinUrl && (
+                  <a
+                    href={profile.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-xs text-indigo-600 hover:underline"
+                  >
+                    <Linkedin className="h-3 w-3" /> LinkedIn
+                  </a>
+                )}
+                {profile?.githubUrl && (
+                  <a
+                    href={profile.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-xs text-slate-500 hover:underline"
+                  >
+                    <Github className="h-3 w-3" /> GitHub
+                  </a>
+                )}
+                {profile?.portfolioUrl && (
+                  <a
+                    href={profile.portfolioUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-xs text-slate-500 hover:underline"
+                  >
+                    <Globe className="h-3 w-3" /> Portfolio
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
+          <button
+            onClick={() =>
+              handleOpenModal("basic", {
+                bio: profile?.bio ?? "",
+                linkedinUrl: profile?.linkedinUrl ?? "",
+                githubUrl: profile?.githubUrl ?? "",
+                portfolioUrl: profile?.portfolioUrl ?? "",
+                phoneNumber: profile?.phoneNumber ?? "",
+                alternateEmail: profile?.alternateEmail ?? "",
+              })
+            }
+            className="btn btn-secondary"
+          >
+            <Edit2 className="h-3.5 w-3.5" />
+            Edit
+          </button>
         </div>
 
-        {/* Quick Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white rounded-xl p-4 border border-gray-200 hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center">
-                <GraduationCap className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">
-                  {profile?.overallCGPA?.toFixed(2) || "N/A"}
-                </p>
-                <p className="text-xs text-gray-600">CGPA</p>
-              </div>
-            </div>
-          </div>
-          <div className="bg-white rounded-xl p-4 border border-gray-200 hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center">
-                <Award className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">
-                  {profile?.skills?.length || 0}
-                </p>
-                <p className="text-xs text-gray-600">Skills</p>
-              </div>
-            </div>
-          </div>
-          <div className="bg-white rounded-xl p-4 border border-gray-200 hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center">
-                <FolderGit2 className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">
-                  {profile?.projects?.length || 0}
-                </p>
-                <p className="text-xs text-gray-600">Projects</p>
-              </div>
-            </div>
-          </div>
-          <div className="bg-white rounded-xl p-4 border border-gray-200 hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center">
-                <Target className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">
-                  {profile?.readinessScore?.overallScore || 0}%
-                </p>
-                <p className="text-xs text-gray-600">Readiness</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="mb-8 bg-white rounded-xl p-2 border border-gray-200 shadow-sm">
-          <div className="flex gap-1 overflow-x-auto">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
+        {/* ── two-column: left nav + sections ── */}
+        <div className="flex gap-6">
+          {/* Left sticky nav */}
+          <aside className="hidden lg:block w-44 shrink-0">
+            <nav className="sticky top-6 space-y-0.5 rounded-xl border border-gray-200 bg-white p-2">
+              {SECTIONS.map(({ id, label }) => (
                 <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-lg whitespace-nowrap transition-all font-medium text-sm ${
-                    activeTab === tab.id
-                      ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md"
-                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                  key={id}
+                  onClick={() => scrollTo(id)}
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors ${
+                    activeSection === id
+                      ? "bg-indigo-50 font-medium text-indigo-700"
+                      : "text-slate-500 hover:bg-gray-50 hover:text-slate-700"
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
-                  {tab.label}
+                  <span>{label}</span>
+                  {activeSection === id && (
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  )}
                 </button>
-              );
-            })}
-          </div>
-        </div>
+              ))}
+            </nav>
+          </aside>
 
-        {/* Tab Content */}
-        {activeTab === "overview" && (
-          <OverviewTab
-            profile={profile}
-            getScoreColor={getScoreColor}
-            getScoreBgColor={getScoreBgColor}
-          />
-        )}
-        {activeTab === "academic" && (
-          <AcademicTab
-            profile={profile}
-            onAdd={() => handleOpenModal("semester")}
-          />
-        )}
-        {activeTab === "skills" && (
-          <SkillsTab
-            profile={profile}
-            onAdd={handleOpenModal}
-            onDelete={handleDelete}
-          />
-        )}
-        {activeTab === "experience" && (
-          <ExperienceTab
-            profile={profile}
-            onAdd={handleOpenModal}
-            onDelete={handleDelete}
-          />
-        )}
-        {activeTab === "achievements" && (
-          <AchievementsTab
-            profile={profile}
-            onAdd={handleOpenModal}
-            onDelete={handleDelete}
-          />
-        )}
-        {activeTab === "placements" && (
-          <PlacementsTab
-            profile={profile}
-            onAdd={handleOpenModal}
-            onDelete={handleDelete}
-          />
-        )}
-        {activeTab === "preferences" && (
-          <PreferencesTab
-            profile={profile}
-            onAdd={() =>
-              handleOpenModal("preferences", profile?.careerPreferences || {})
-            }
-          />
-        )}
+          {/* ── scrollable sections ── */}
+          <main className="min-w-0 flex-1 space-y-6 pb-20">
+            {/* ─────────── Overview ─────────── */}
+            <SectionCard
+              id="overview"
+              sectionRef={overviewRef}
+              title="Placement Readiness"
+              description="AI-computed score based on your academic and professional profile"
+            >
+              {/* Score + bars */}
+              <div className="grid gap-8 sm:grid-cols-2">
+                <div>
+                  <div className="mb-2 flex items-baseline gap-2">
+                    <span className="text-4xl font-bold text-slate-800">
+                      {readiness.overallScore ?? 0}
+                    </span>
+                    <span className="text-sm text-slate-400">/ 100</span>
+                  </div>
+                  <p className="mb-4 text-sm text-slate-500">
+                    {(readiness.overallScore ?? 0) >= 80
+                      ? "Excellent — well-prepared for placements"
+                      : (readiness.overallScore ?? 0) >= 60
+                        ? "Good — continue building your portfolio"
+                        : (readiness.overallScore ?? 0) >= 40
+                          ? "Average — focus on the recommendations below"
+                          : "Needs attention — start adding your records"}
+                  </p>
+                  <div className="space-y-3">
+                    <ScoreBar
+                      label="Academic"
+                      value={readiness.academicScore ?? 0}
+                      max={30}
+                    />
+                    <ScoreBar
+                      label="Technical"
+                      value={readiness.technicalScore ?? 0}
+                      max={35}
+                    />
+                    <ScoreBar
+                      label="Experience"
+                      value={readiness.experienceScore ?? 0}
+                      max={25}
+                    />
+                    <ScoreBar
+                      label="Extra-curricular"
+                      value={readiness.extracurricularScore ?? 0}
+                      max={10}
+                    />
+                  </div>
+                </div>
+
+                {/* Quick stats */}
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    {
+                      label: "CGPA",
+                      value: profile?.overallCGPA?.toFixed(2) ?? "—",
+                    },
+                    {
+                      label: "Skills",
+                      value: profile?.skills?.length ?? 0,
+                    },
+                    {
+                      label: "Projects",
+                      value: profile?.projects?.length ?? 0,
+                    },
+                    {
+                      label: "Internships",
+                      value: profile?.internships?.length ?? 0,
+                    },
+                    {
+                      label: "Certifications",
+                      value: profile?.certifications?.length ?? 0,
+                    },
+                    {
+                      label: "Hackathons",
+                      value: profile?.hackathons?.length ?? 0,
+                    },
+                  ].map(({ label, value }) => (
+                    <div
+                      key={label}
+                      className="rounded-lg border border-gray-100 bg-gray-50 p-3"
+                    >
+                      <p className="text-xl font-bold text-slate-800">
+                        {value}
+                      </p>
+                      <p className="text-xs text-slate-400">{label}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Recommendations */}
+              {(readiness.overallScore ?? 0) < 80 && (
+                <div className="mt-6 border-t border-gray-100 pt-5">
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    Recommendations
+                  </p>
+                  <ul className="space-y-2 text-sm text-slate-600">
+                    {(readiness.academicScore ?? 0) < 22 && (
+                      <li className="flex items-start gap-2">
+                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+                        Maintain attendance above 90% and clear any backlogs to
+                        improve your academic score.
+                      </li>
+                    )}
+                    {(readiness.breakdown?.projects ?? 0) < 3 && (
+                      <li className="flex items-start gap-2">
+                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+                        Build at least 3 projects to demonstrate your technical
+                        skills to recruiters.
+                      </li>
+                    )}
+                    {(readiness.breakdown?.internships ?? 0) < 1 && (
+                      <li className="flex items-start gap-2">
+                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+                        Apply for internships to gain practical industry
+                        exposure.
+                      </li>
+                    )}
+                    {(readiness.breakdown?.certifications ?? 0) < 3 && (
+                      <li className="flex items-start gap-2">
+                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+                        Complete relevant online certifications to validate your
+                        skills.
+                      </li>
+                    )}
+                    {(readiness.breakdown?.hackathons ?? 0) < 1 && (
+                      <li className="flex items-start gap-2">
+                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+                        Participate in hackathons to strengthen extra-curricular
+                        activity scores.
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              )}
+            </SectionCard>
+
+            {/* ─────────── Personal Info ─────────── */}
+            <SectionCard
+              id="personal"
+              sectionRef={personalRef}
+              title="Personal Information"
+              description="Contact details, bio, and social profiles"
+              action={
+                <button
+                  onClick={() =>
+                    handleOpenModal("basic", {
+                      bio: profile?.bio ?? "",
+                      linkedinUrl: profile?.linkedinUrl ?? "",
+                      githubUrl: profile?.githubUrl ?? "",
+                      portfolioUrl: profile?.portfolioUrl ?? "",
+                      phoneNumber: profile?.phoneNumber ?? "",
+                      alternateEmail: profile?.alternateEmail ?? "",
+                    })
+                  }
+                  className="btn btn-secondary"
+                >
+                  <Edit2 className="h-3.5 w-3.5" />
+                  Edit
+                </button>
+              }
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <InfoRow
+                  icon={User}
+                  label="Full Name"
+                  value={`${student.firstName ?? ""} ${student.lastName ?? ""}`.trim()}
+                />
+                <InfoRow
+                  icon={Phone}
+                  label="Phone"
+                  value={profile?.phoneNumber}
+                />
+                <InfoRow
+                  icon={User}
+                  label="Primary Email"
+                  value={student.email}
+                />
+                <InfoRow
+                  icon={User}
+                  label="Alternate Email"
+                  value={profile?.alternateEmail}
+                />
+                <InfoRow
+                  icon={Linkedin}
+                  label="LinkedIn"
+                  value={profile?.linkedinUrl}
+                />
+                <InfoRow
+                  icon={Github}
+                  label="GitHub"
+                  value={profile?.githubUrl}
+                />
+                <InfoRow
+                  icon={Globe}
+                  label="Portfolio"
+                  value={profile?.portfolioUrl}
+                />
+              </div>
+              {profile?.bio && (
+                <div className="mt-4 border-t border-gray-100 pt-4">
+                  <p className="mb-1 text-xs font-medium text-slate-400">Bio</p>
+                  <p className="text-sm leading-relaxed text-slate-600">
+                    {profile.bio}
+                  </p>
+                </div>
+              )}
+              {!profile?.bio &&
+                !profile?.phoneNumber &&
+                !profile?.linkedinUrl && (
+                  <EmptySlate
+                    message="No personal details added yet"
+                    action={
+                      <button
+                        onClick={() => handleOpenModal("basic", {})}
+                        className="btn btn-secondary"
+                      >
+                        <Edit2 className="h-3.5 w-3.5" />
+                        Add Details
+                      </button>
+                    }
+                  />
+                )}
+            </SectionCard>
+
+            {/* ─────────── Academic History ─────────── */}
+            <SectionCard
+              id="academic"
+              sectionRef={academicRef}
+              title="Academic History"
+              description="Semester-wise grades and attendance"
+              action={
+                <button
+                  onClick={() => handleOpenModal("semester", {})}
+                  className="btn btn-secondary"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Semester
+                </button>
+              }
+            >
+              {/* CGPA summary */}
+              <div className="mb-5 flex items-baseline gap-2">
+                <span className="text-3xl font-bold text-slate-800">
+                  {(profile?.overallCGPA ?? 0).toFixed(2)}
+                </span>
+                <span className="text-sm text-slate-400">Overall CGPA</span>
+                <span className="ml-auto text-sm text-slate-500">
+                  {profile?.totalBacklogs ?? 0} backlog
+                  {(profile?.totalBacklogs ?? 0) !== 1 ? "s" : ""}
+                </span>
+              </div>
+
+              {(profile?.semesters ?? []).length > 0 ? (
+                <div className="space-y-4">
+                  {[...(profile?.semesters ?? [])]
+                    .sort((a, b) => a.semester - b.semester)
+                    .map((sem) => (
+                      <div
+                        key={sem._id}
+                        className="rounded-lg border border-gray-100"
+                      >
+                        {/* Semester header */}
+                        <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <BookOpen className="h-4 w-4 text-slate-400" />
+                            <span className="font-medium text-slate-700">
+                              Semester {sem.semester}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-4 text-sm">
+                            <span className="text-slate-400">
+                              SGPA:{" "}
+                              <span className="font-semibold text-slate-700">
+                                {sem.sgpa?.toFixed(2) ?? "—"}
+                              </span>
+                            </span>
+                            <span className="text-slate-400">
+                              Attendance:{" "}
+                              <span
+                                className={`font-semibold ${(sem.attendance ?? 0) >= 75 ? "text-emerald-600" : "text-red-500"}`}
+                              >
+                                {sem.attendance ?? 0}%
+                              </span>
+                            </span>
+                            <span className="text-slate-400">
+                              Backlogs:{" "}
+                              <span
+                                className={`font-semibold ${(sem.backlogs ?? 0) > 0 ? "text-red-500" : "text-slate-600"}`}
+                              >
+                                {sem.backlogs ?? 0}
+                              </span>
+                            </span>
+                          </div>
+                        </div>
+                        {/* Subjects */}
+                        {sem.subjects?.length > 0 && (
+                          <div className="divide-y divide-gray-50">
+                            {sem.subjects.map((sub, i) => (
+                              <div
+                                key={i}
+                                className="flex items-center justify-between px-4 py-2 text-sm"
+                              >
+                                <span className="text-slate-600">
+                                  {sub.name}
+                                </span>
+                                <span className="font-medium text-slate-700">
+                                  {sub.grade}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                </div>
+              ) : (
+                <EmptySlate
+                  message="No semesters added yet"
+                  action={
+                    <button
+                      onClick={() => handleOpenModal("semester", {})}
+                      className="btn btn-secondary"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add Semester
+                    </button>
+                  }
+                />
+              )}
+            </SectionCard>
+
+            {/* ─────────── Skills & Certifications ─────────── */}
+            <SectionCard
+              id="skills"
+              sectionRef={skillsRef}
+              title="Skills & Certifications"
+              description="Technical skills and professional certifications"
+              action={
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleOpenModal("skill", {})}
+                    className="btn btn-secondary"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Skill
+                  </button>
+                  <button
+                    onClick={() => handleOpenModal("certification", {})}
+                    className="btn btn-secondary"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Certification
+                  </button>
+                </div>
+              }
+            >
+              {/* Skills */}
+              {(profile?.skills ?? []).length > 0 ? (
+                <div className="mb-6">
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    Technical Skills
+                  </p>
+                  {[
+                    "Programming",
+                    "Framework",
+                    "Database",
+                    "Tool",
+                    "Other",
+                  ].map((cat) => {
+                    const catSkills = (profile?.skills ?? []).filter(
+                      (s) => s.category === cat,
+                    );
+                    if (!catSkills.length) return null;
+                    return (
+                      <div key={cat} className="mb-4">
+                        <p className="mb-2 text-xs font-medium text-slate-400">
+                          {cat}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {catSkills.map((sk) => (
+                            <div
+                              key={sk._id}
+                              className="group flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-slate-600"
+                            >
+                              <span>{sk.name}</span>
+                              <span className="text-xs text-slate-300">
+                                {sk.proficiency}/5
+                              </span>
+                              <button
+                                onClick={() => handleDelete("skill", sk._id)}
+                                className="hidden group-hover:inline-flex text-slate-300 hover:text-red-400"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <EmptySlate message="No skills added yet" />
+              )}
+
+              {/* Certifications */}
+              {(profile?.certifications ?? []).length > 0 && (
+                <div>
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    Certifications
+                  </p>
+                  <div className="space-y-3">
+                    {(profile?.certifications ?? []).map((cert) => (
+                      <div
+                        key={cert._id}
+                        className="flex items-start justify-between rounded-lg border border-gray-100 p-3"
+                      >
+                        <div className="flex items-start gap-3">
+                          <Award className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                          <div>
+                            <p className="text-sm font-medium text-slate-700">
+                              {cert.name}
+                            </p>
+                            <p className="text-xs text-slate-400">
+                              {cert.issuingOrganization}
+                              {cert.issuedDate &&
+                                ` · ${new Date(cert.issuedDate).toLocaleDateString()}`}
+                            </p>
+                            {cert.credentialUrl && (
+                              <a
+                                href={cert.credentialUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-1 flex items-center gap-1 text-xs text-indigo-600 hover:underline"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                                View credential
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          onClick={() =>
+                            handleDelete("certification", cert._id)
+                          }
+                          className="text-slate-300 hover:text-red-400"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </SectionCard>
+
+            {/* ─────────── Projects ─────────── */}
+            <SectionCard
+              id="projects"
+              sectionRef={projectsRef}
+              title="Projects"
+              description="Personal and academic projects you have built"
+              action={
+                <button
+                  onClick={() => handleOpenModal("project", {})}
+                  className="btn btn-secondary"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Project
+                </button>
+              }
+            >
+              {(profile?.projects ?? []).length > 0 ? (
+                <div className="space-y-3">
+                  {(profile?.projects ?? []).map((proj) => (
+                    <div
+                      key={proj._id}
+                      className="group rounded-lg border border-gray-100 p-4"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <p className="font-medium text-slate-800">
+                            {proj.title}
+                          </p>
+                          {proj.role && (
+                            <p className="text-xs text-slate-400">
+                              {proj.role}
+                            </p>
+                          )}
+                          {proj.description && (
+                            <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+                              {proj.description}
+                            </p>
+                          )}
+                          {(proj.techStack ?? []).length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {proj.techStack.map((t, i) => (
+                                <span
+                                  key={i}
+                                  className="rounded-full border border-gray-200 px-2 py-0.5 text-xs text-slate-500"
+                                >
+                                  {t}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          <div className="mt-2 flex gap-3">
+                            {proj.githubLink && (
+                              <a
+                                href={proj.githubLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1 text-xs text-slate-500 hover:text-indigo-600"
+                              >
+                                <Github className="h-3 w-3" />
+                                Code
+                              </a>
+                            )}
+                            {proj.liveLink && (
+                              <a
+                                href={proj.liveLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1 text-xs text-slate-500 hover:text-indigo-600"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                                Live
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleDelete("project", proj._id)}
+                          className="ml-3 hidden text-slate-300 group-hover:block hover:text-red-400"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptySlate
+                  message="No projects added yet"
+                  action={
+                    <button
+                      onClick={() => handleOpenModal("project", {})}
+                      className="btn btn-secondary"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add Project
+                    </button>
+                  }
+                />
+              )}
+            </SectionCard>
+
+            {/* ─────────── Experience (Internships) ─────────── */}
+            <SectionCard
+              id="experience"
+              sectionRef={experienceRef}
+              title="Experience"
+              description="Internships and professional experience"
+              action={
+                <button
+                  onClick={() => handleOpenModal("internship", {})}
+                  className="btn btn-secondary"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Internship
+                </button>
+              }
+            >
+              {(profile?.internships ?? []).length > 0 ? (
+                <div className="space-y-3">
+                  {(profile?.internships ?? []).map((intern) => (
+                    <div
+                      key={intern._id}
+                      className="group rounded-lg border border-gray-100 p-4"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <p className="font-medium text-slate-800">
+                            {intern.role}
+                            <span className="ml-2 text-sm font-normal text-slate-400">
+                              @ {intern.company}
+                            </span>
+                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                            {intern.duration && (
+                              <span className="flex items-center gap-1">
+                                <Calendar className="h-3 w-3" />
+                                {intern.duration}
+                              </span>
+                            )}
+                            {intern.mode && <span>{intern.mode}</span>}
+                            {intern.location && (
+                              <span className="flex items-center gap-1">
+                                <MapPin className="h-3 w-3" />
+                                {intern.location}
+                              </span>
+                            )}
+                          </div>
+                          {intern.description && (
+                            <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+                              {intern.description}
+                            </p>
+                          )}
+                          {(intern.techStack ?? []).length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {intern.techStack.map((t, i) => (
+                                <span
+                                  key={i}
+                                  className="rounded-full border border-gray-200 px-2 py-0.5 text-xs text-slate-500"
+                                >
+                                  {t}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          onClick={() => handleDelete("internship", intern._id)}
+                          className="ml-3 hidden text-slate-300 group-hover:block hover:text-red-400"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptySlate
+                  message="No internships added yet"
+                  action={
+                    <button
+                      onClick={() => handleOpenModal("internship", {})}
+                      className="btn btn-secondary"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add Internship
+                    </button>
+                  }
+                />
+              )}
+            </SectionCard>
+
+            {/* ─────────── Achievements ─────────── */}
+            <SectionCard
+              id="achievements"
+              sectionRef={achievementsRef}
+              title="Achievements"
+              description="Hackathons, research publications, and activities"
+              action={
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleOpenModal("hackathon", {})}
+                    className="btn btn-secondary"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Hackathon
+                  </button>
+                  <button
+                    onClick={() => handleOpenModal("publication", {})}
+                    className="btn btn-secondary"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Publication
+                  </button>
+                  <button
+                    onClick={() => handleOpenModal("activity", {})}
+                    className="btn btn-secondary"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Activity
+                  </button>
+                </div>
+              }
+            >
+              {/* Hackathons */}
+              {(profile?.hackathons ?? []).length > 0 && (
+                <div className="mb-5">
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    Hackathons &amp; Competitions
+                  </p>
+                  <div className="space-y-2">
+                    {(profile?.hackathons ?? []).map((hack) => (
+                      <div
+                        key={hack._id}
+                        className="group flex items-start justify-between rounded-lg border border-gray-100 p-3"
+                      >
+                        <div>
+                          <p className="text-sm font-medium text-slate-700">
+                            {hack.name}
+                          </p>
+                          {hack.organizer && (
+                            <p className="text-xs text-slate-400">
+                              {hack.organizer}
+                            </p>
+                          )}
+                          {hack.achievement && (
+                            <p className="mt-1 text-xs font-medium text-amber-600">
+                              {hack.achievement}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          onClick={() => handleDelete("hackathon", hack._id)}
+                          className="hidden text-slate-300 group-hover:block hover:text-red-400"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Publications */}
+              {(profile?.publications ?? []).length > 0 && (
+                <div className="mb-5">
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    Research Publications
+                  </p>
+                  <div className="space-y-2">
+                    {(profile?.publications ?? []).map((pub) => (
+                      <div
+                        key={pub._id}
+                        className="group flex items-start justify-between rounded-lg border border-gray-100 p-3"
+                      >
+                        <div>
+                          <p className="text-sm font-medium text-slate-700">
+                            {pub.title}
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            {pub.publicationType}
+                            {pub.journal ? ` · ${pub.journal}` : ""}
+                            {pub.conference ? ` · ${pub.conference}` : ""}
+                          </p>
+                          {pub.publicationLink && (
+                            <a
+                              href={pub.publicationLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-1 flex items-center gap-1 text-xs text-indigo-600 hover:underline"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              View
+                            </a>
+                          )}
+                        </div>
+                        <button
+                          onClick={() => handleDelete("publication", pub._id)}
+                          className="hidden text-slate-300 group-hover:block hover:text-red-400"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Activities */}
+              {(profile?.activities ?? []).length > 0 && (
+                <div>
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    Extra-curricular Activities
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {(profile?.activities ?? []).map((act) => (
+                      <div
+                        key={act._id}
+                        className="group flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5"
+                      >
+                        <span className="text-sm text-slate-600">
+                          {act.name}
+                        </span>
+                        {act.achievement && (
+                          <span className="text-xs text-amber-500">
+                            · {act.achievement}
+                          </span>
+                        )}
+                        <button
+                          onClick={() => handleDelete("activity", act._id)}
+                          className="hidden text-slate-300 group-hover:inline-flex hover:text-red-400"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!(profile?.hackathons ?? []).length &&
+                !(profile?.publications ?? []).length &&
+                !(profile?.activities ?? []).length && (
+                  <EmptySlate message="No achievements added yet" />
+                )}
+            </SectionCard>
+
+            {/* ─────────── Placements ─────────── */}
+            <SectionCard
+              id="placements"
+              sectionRef={placementsRef}
+              title="Placements & Job Applications"
+              description="Track your placement status and application history"
+              action={
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleOpenModal("jobApplication", {})}
+                    className="btn btn-secondary"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Application
+                  </button>
+                  <button
+                    onClick={() =>
+                      handleOpenModal(
+                        "placementStatus",
+                        profile?.currentPlacement ?? {},
+                      )
+                    }
+                    className="btn btn-secondary"
+                  >
+                    <Edit2 className="h-3.5 w-3.5" />
+                    Status
+                  </button>
+                </div>
+              }
+            >
+              {/* Placed banner */}
+              {profile?.currentPlacement?.isPlaced && (
+                <div className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                  <div className="flex items-center gap-2 mb-1">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <span className="text-xs font-semibold text-emerald-700 uppercase tracking-wide">
+                      Currently Placed
+                    </span>
+                  </div>
+                  <p className="font-semibold text-slate-800">
+                    {profile.currentPlacement.companyName}
+                  </p>
+                  <p className="text-sm text-slate-500">
+                    {profile.currentPlacement.designation}
+                    {profile.currentPlacement.ctc
+                      ? ` · ${profile.currentPlacement.ctc}`
+                      : ""}
+                  </p>
+                </div>
+              )}
+
+              {/* Quick stats */}
+              <div className="mb-5 grid grid-cols-3 gap-3">
+                {[
+                  {
+                    label: "Total Applications",
+                    value: (profile?.jobApplications ?? []).length,
+                  },
+                  {
+                    label: "Interviews",
+                    value: (profile?.jobApplications ?? []).filter((a) =>
+                      [
+                        "Interview Scheduled",
+                        "Technical Round",
+                        "HR Round",
+                        "Final Round",
+                      ].includes(a.applicationStatus),
+                    ).length,
+                  },
+                  {
+                    label: "Offers",
+                    value: (profile?.jobApplications ?? []).filter((a) =>
+                      ["Offer Received", "Offer Accepted"].includes(
+                        a.applicationStatus,
+                      ),
+                    ).length,
+                  },
+                ].map(({ label, value }) => (
+                  <div
+                    key={label}
+                    className="rounded-lg border border-gray-100 bg-gray-50 p-3 text-center"
+                  >
+                    <p className="text-xl font-bold text-slate-800">{value}</p>
+                    <p className="text-xs text-slate-400">{label}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Applications list */}
+              {(profile?.jobApplications ?? []).length > 0 ? (
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    Application History
+                  </p>
+                  {(profile?.jobApplications ?? []).map((app) => (
+                    <div
+                      key={app._id}
+                      className="group flex items-start justify-between rounded-lg border border-gray-100 p-4"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-slate-800">
+                            {app.companyName}
+                          </p>
+                          <StatusBadge status={app.applicationStatus} />
+                        </div>
+                        <p className="mt-0.5 text-sm text-slate-500">
+                          {app.jobTitle}
+                          {app.jobType ? ` · ${app.jobType}` : ""}
+                          {app.location ? ` · ${app.location}` : ""}
+                          {app.salary ? ` · ${app.salary}` : ""}
+                        </p>
+                        {app.appliedDate && (
+                          <p className="mt-1 text-xs text-slate-400">
+                            Applied{" "}
+                            {new Date(app.appliedDate).toLocaleDateString()}
+                          </p>
+                        )}
+                        {app.offerDetails?.offered && (
+                          <p className="mt-1 text-xs font-medium text-emerald-600">
+                            Offer: {app.offerDetails.ctc}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => handleDelete("jobApplication", app._id)}
+                        className="hidden text-slate-300 group-hover:block hover:text-red-400"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptySlate message="No applications added yet" />
+              )}
+            </SectionCard>
+
+            {/* ─────────── Career Preferences ─────────── */}
+            <SectionCard
+              id="preferences"
+              sectionRef={preferencesRef}
+              title="Career Preferences"
+              description="Target roles, locations, and salary expectations"
+              action={
+                <button
+                  onClick={() =>
+                    handleOpenModal(
+                      "preferences",
+                      profile?.careerPreferences ?? {},
+                    )
+                  }
+                  className="btn btn-secondary"
+                >
+                  <Edit2 className="h-3.5 w-3.5" />
+                  Edit
+                </button>
+              }
+            >
+              {profile?.careerPreferences ? (
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      Target Roles
+                    </p>
+                    {(profile.careerPreferences.targetRoles ?? []).length >
+                    0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {profile.careerPreferences.targetRoles.map((r, i) => (
+                          <span
+                            key={i}
+                            className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-slate-600"
+                          >
+                            {r}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-slate-400">Not specified</p>
+                    )}
+                  </div>
+                  <div>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      Preferred Locations
+                    </p>
+                    {(profile.careerPreferences.preferredLocations ?? [])
+                      .length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {profile.careerPreferences.preferredLocations.map(
+                          (l, i) => (
+                            <span
+                              key={i}
+                              className="flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-slate-600"
+                            >
+                              <MapPin className="h-3 w-3" />
+                              {l}
+                            </span>
+                          ),
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-slate-400">Not specified</p>
+                    )}
+                  </div>
+                  <div>
+                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      Expected Salary
+                    </p>
+                    <p className="text-sm text-slate-700">
+                      {profile.careerPreferences.expectedSalary ||
+                        "Not specified"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      Willing to Relocate
+                    </p>
+                    <p className="text-sm text-slate-700">
+                      {profile.careerPreferences.willingToRelocate
+                        ? "Yes"
+                        : "No"}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <EmptySlate message="No career preferences set yet" />
+              )}
+            </SectionCard>
+          </main>
+        </div>
       </div>
 
-      {/* Modal */}
+      {/* ─── Modal ─── */}
       {showModal && (
-        <Modal
+        <ProfileModal
           type={modalType}
           data={formData}
           setData={setFormData}
           onSubmit={handleSubmitForm}
           onClose={handleCloseModal}
           saving={saving}
+          error={error}
         />
       )}
     </div>
   );
 }
 
-// Overview Tab Component
-function OverviewTab({ profile, _getScoreColor, _getScoreBgColor }) {
-  const readiness = profile?.placementReadiness || {};
-  const overallScore = readiness.overallScore || 0;
+// ─── Modal ────────────────────────────────────────────────────────────────────
 
-  const categoryData = [
-    {
-      name: "Academic",
-      value: readiness.academicScore || 0,
-      max: 30,
-      color: "#3b82f6",
-      icon: GraduationCap,
-    },
-    {
-      name: "Technical",
-      value: readiness.technicalScore || 0,
-      max: 35,
-      color: "#8b5cf6",
-      icon: Code,
-    },
-    {
-      name: "Experience",
-      value: readiness.experienceScore || 0,
-      max: 25,
-      color: "#10b981",
-      icon: Briefcase,
-    },
-    {
-      name: "Extra-curr",
-      value: readiness.extracurricularScore || 0,
-      max: 10,
-      color: "#f59e0b",
-      icon: Trophy,
-    },
-  ];
+const MODAL_TITLES = {
+  basic: "Edit Personal Info",
+  semester: "Add Semester",
+  skill: "Add Skill",
+  project: "Add Project",
+  internship: "Add Internship",
+  activity: "Add Activity",
+  hackathon: "Add Hackathon",
+  publication: "Add Publication",
+  certification: "Add Certification",
+  preferences: "Update Career Preferences",
+  jobApplication: "Job Application",
+  placementStatus: "Update Placement Status",
+};
+
+function ProfileModal({
+  type,
+  data,
+  setData,
+  onSubmit,
+  onClose,
+  saving,
+  error,
+}) {
+  const set = (field, val) => setData((d) => ({ ...d, [field]: val }));
 
   return (
-    <div className="space-y-6">
-      {/* Placement Readiness Score */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-purple-600 to-fuchsia-600 p-8 shadow-2xl">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full -mr-48 -mt-48"></div>
-        <div className="absolute bottom-0 left-0 w-64 h-64 bg-white/10 rounded-full -ml-32 -mb-32"></div>
-
-        <div className="relative z-10">
-          <h3 className="text-2xl font-bold text-white mb-8 flex items-center gap-2">
-            <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center border border-white/30">
-              <Target className="w-6 h-6 text-white" />
-            </div>
-            Placement Readiness Score
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-xl">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+          <h3 className="text-sm font-semibold text-slate-800">
+            {MODAL_TITLES[type] ?? "Edit"}
           </h3>
-
-          <div className="grid md:grid-cols-2 gap-8">
-            {/* Overall Score Gauge */}
-            <div className="flex flex-col items-center">
-              <div className="relative w-56 h-56 mb-6">
-                <svg className="transform -rotate-90 w-56 h-56">
-                  <circle
-                    cx="112"
-                    cy="112"
-                    r="100"
-                    stroke="rgba(255,255,255,0.2)"
-                    strokeWidth="16"
-                    fill="none"
-                  />
-                  <circle
-                    cx="112"
-                    cy="112"
-                    r="100"
-                    stroke="white"
-                    strokeWidth="16"
-                    fill="none"
-                    strokeDasharray={`${(overallScore / 100) * 628} 628`}
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-6xl font-bold text-white">
-                    {overallScore}
-                  </span>
-                  <span className="text-white/80 text-sm font-medium">
-                    out of 100
-                  </span>
-                </div>
-              </div>
-              <div className="text-center bg-white/20 backdrop-blur-sm rounded-xl px-6 py-3 border border-white/30">
-                <p className="text-xl font-bold text-white">
-                  {overallScore >= 80
-                    ? "🎉 Excellent!"
-                    : overallScore >= 60
-                      ? "👍 Good Progress"
-                      : overallScore >= 40
-                        ? "📈 Keep Improving"
-                        : "⚠️ Needs Attention"}
-                </p>
-                <p className="text-sm text-white/80 mt-1">
-                  Placement Readiness Level
-                </p>
-              </div>
-            </div>
-
-            {/* Category Breakdown */}
-            <div>
-              <h4 className="font-bold text-white mb-6 text-lg">
-                Score Breakdown
-              </h4>
-              <div className="space-y-4">
-                {categoryData.map((cat) => {
-                  const Icon = cat.icon;
-                  return (
-                    <div
-                      key={cat.name}
-                      className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20"
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <Icon className="w-5 h-5 text-white" />
-                          <span className="font-semibold text-white">
-                            {cat.name}
-                          </span>
-                        </div>
-                        <span className="text-white font-bold">
-                          {cat.value}/{cat.max}
-                        </span>
-                      </div>
-                      <div className="h-2 bg-white/20 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-white rounded-full transition-all duration-500 shadow-lg"
-                          style={{
-                            width: `${(cat.value / cat.max) * 100}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl p-6 border border-gray-200 hover:shadow-lg transition-shadow">
-          <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center mb-3 shadow-md">
-            <GraduationCap className="w-6 h-6 text-white" />
-          </div>
-          <p className="text-3xl font-bold">
-            {readiness.breakdown?.cgpa?.toFixed(2) || "-"}
-          </p>
-          <p className="text-sm text-gray-600 mt-1">Current CGPA</p>
-        </div>
-        <div className="bg-white rounded-xl p-6 border border-gray-200 hover:shadow-lg transition-shadow">
-          <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center mb-3 shadow-md">
-            <Code className="w-6 h-6 text-white" />
-          </div>
-          <p className="text-3xl font-bold">
-            {readiness.breakdown?.projects || 0}
-          </p>
-          <p className="text-sm text-gray-600 mt-1">Projects</p>
-        </div>
-        <div className="bg-white rounded-xl p-6 border border-gray-200 hover:shadow-lg transition-shadow">
-          <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center mb-3 shadow-md">
-            <Briefcase className="w-6 h-6 text-white" />
-          </div>
-          <p className="text-3xl font-bold">
-            {readiness.breakdown?.internships || 0}
-          </p>
-          <p className="text-sm text-gray-600 mt-1">Internships</p>
-        </div>
-        <div className="bg-white rounded-xl p-6 border border-gray-200 hover:shadow-lg transition-shadow">
-          <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center mb-3 shadow-md">
-            <Trophy className="w-6 h-6 text-white" />
-          </div>
-          <p className="text-3xl font-bold">
-            {readiness.breakdown?.hackathons || 0}
-          </p>
-          <p className="text-sm text-gray-600 mt-1">Hackathons</p>
-        </div>
-      </div>
-
-      {/* Recommendations */}
-      {overallScore < 80 && (
-        <div className="card">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 bg-gradient-to-br from-yellow-500 to-orange-500 rounded-xl flex items-center justify-center shadow-md">
-              <Lightbulb className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h4 className="text-xl font-bold">Recommendations to Improve</h4>
-              <p className="text-sm text-gray-600">
-                Personalized suggestions for your profile
-              </p>
-            </div>
-          </div>
-          <div className="grid md:grid-cols-2 gap-4">
-            {overallScore < 80 && readiness.academicScore < 25 && (
-              <div className="p-4 bg-blue-50 border-l-4 border-blue-500 rounded-lg">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center shrink-0 mt-1">
-                    <TrendingUp className="w-5 h-5 text-blue-600" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-blue-900 mb-1">
-                      Improve Academic Performance
-                    </p>
-                    <p className="text-sm text-blue-700">
-                      Focus on maintaining attendance above 90% and clearing any
-                      backlogs
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-            {readiness.breakdown?.projects < 3 && (
-              <div className="p-4 bg-purple-50 border-l-4 border-purple-500 rounded-lg">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center shrink-0 mt-1">
-                    <Code className="w-5 h-5 text-purple-600" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-purple-900 mb-1">
-                      Build More Projects
-                    </p>
-                    <p className="text-sm text-purple-700">
-                      Add at least 3 quality projects to demonstrate your skills
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-            {readiness.breakdown?.internships < 1 && (
-              <div className="p-4 bg-green-50 border-l-4 border-green-500 rounded-lg">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center shrink-0 mt-1">
-                    <Briefcase className="w-5 h-5 text-green-600" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-green-900 mb-1">
-                      Gain Internship Experience
-                    </p>
-                    <p className="text-sm text-green-700">
-                      Apply for internships to get real-world industry exposure
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-            {readiness.breakdown?.certifications < 3 && (
-              <div className="p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded-lg">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 bg-yellow-100 rounded-lg flex items-center justify-center shrink-0 mt-1">
-                    <Award className="w-5 h-5 text-yellow-600" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-yellow-900 mb-1">
-                      Earn Certifications
-                    </p>
-                    <p className="text-sm text-yellow-700">
-                      Complete relevant online certifications to validate your
-                      skills
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function StatCard({ icon: Icon, label, value, color }) {
-  const colors = {
-    blue: "from-blue-500 to-blue-600",
-    purple: "from-purple-500 to-purple-600",
-    green: "from-green-500 to-green-600",
-    yellow: "from-yellow-500 to-yellow-600",
-  };
-
-  return (
-    <div className="bg-white p-4 rounded-lg border border-gray-200">
-      <div
-        className={`w-10 h-10 rounded-lg bg-gradient-to-br ${colors[color]} flex items-center justify-center mb-2`}
-      >
-        <Icon className="w-5 h-5 text-white" />
-      </div>
-      <p className="text-2xl font-bold">{value}</p>
-      <p className="text-sm text-gray-600">{label}</p>
-    </div>
-  );
-}
-
-// Academic Tab Component
-function AcademicTab({ profile, onAdd }) {
-  const semesters = profile?.semesters || [];
-  const cgpa = profile?.overallCGPA || 0;
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-        <div>
-          <h3 className="text-2xl font-bold">Academic Performance</h3>
-          <p className="text-gray-600">
-            Track your semester-wise grades and CGPA
-          </p>
-        </div>
-        <button onClick={onAdd} className="btn btn-primary shrink-0">
-          <Plus className="w-4 h-4" />
-          Add Semester
-        </button>
-      </div>
-
-      {/* CGPA Card */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-blue-500 to-purple-600 p-8 shadow-xl">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-32 -mt-32"></div>
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/10 rounded-full -ml-24 -mb-24"></div>
-        <div className="relative z-10 flex items-center justify-between">
-          <div>
-            <p className="text-blue-100 mb-2 font-medium">Overall CGPA</p>
-            <p className="text-6xl font-bold text-white mb-2">
-              {cgpa.toFixed(2)}
-            </p>
-            <div className="flex items-center gap-2">
-              <div className="h-1 w-24 bg-white/30 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-white rounded-full"
-                  style={{ width: `${(cgpa / 10) * 100}%` }}
-                ></div>
-              </div>
-              <span className="text-white/90 text-sm">out of 10</span>
-            </div>
-          </div>
-          <div className="text-right">
-            <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4 border border-white/30">
-              <p className="text-white/90 text-sm mb-1">Total Backlogs</p>
-              <p className="text-4xl font-bold text-white">
-                {profile?.totalBacklogs || 0}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Semester Cards */}
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {semesters
-          .sort((a, b) => a.semester - b.semester)
-          .map((sem) => (
-            <div
-              key={sem._id}
-              className="group relative bg-white rounded-xl border border-gray-200 hover:border-blue-300 hover:shadow-lg transition-all duration-300"
-            >
-              <div className="p-6">
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <div className="inline-flex items-center gap-2 mb-2">
-                      <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg flex items-center justify-center">
-                        <BookOpen className="w-4 h-4 text-white" />
-                      </div>
-                      <h4 className="font-bold text-lg">
-                        Semester {sem.semester}
-                      </h4>
-                    </div>
-                    <p className="text-sm text-gray-600">
-                      {sem.subjects?.length || 0} subjects
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                      {sem.sgpa?.toFixed(2) || "-"}
-                    </p>
-                    <p className="text-xs text-gray-600">SGPA</p>
-                  </div>
-                </div>
-
-                <div className="space-y-3 mb-4">
-                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Attendance</span>
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-20 bg-gray-200 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${sem.attendance >= 75 ? "bg-green-500" : "bg-red-500"}`}
-                          style={{ width: `${sem.attendance || 0}%` }}
-                        ></div>
-                      </div>
-                      <span className="font-semibold text-sm">
-                        {sem.attendance || 0}%
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Backlogs</span>
-                    <span
-                      className={`font-semibold text-sm px-3 py-1 rounded-full ${
-                        sem.backlogs > 0
-                          ? "bg-red-100 text-red-700"
-                          : "bg-green-100 text-green-700"
-                      }`}
-                    >
-                      {sem.backlogs || 0}
-                    </span>
-                  </div>
-                </div>
-
-                {sem.subjects && sem.subjects.length > 0 && (
-                  <div className="border-t pt-4">
-                    <p className="text-xs uppercase text-gray-500 font-semibold mb-3">
-                      Subject Grades
-                    </p>
-                    <div className="space-y-2 max-h-40 overflow-y-auto pr-2">
-                      {sem.subjects.map((subj, idx) => (
-                        <div
-                          key={idx}
-                          className="flex justify-between items-center text-sm p-2 hover:bg-gray-50 rounded-lg transition-colors"
-                        >
-                          <span className="text-gray-700">{subj.name}</span>
-                          <span className="font-semibold px-2 py-1 bg-blue-50 text-blue-700 rounded">
-                            {subj.grade}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-      </div>
-
-      {semesters.length === 0 && (
-        <div className="card text-center py-16 bg-gradient-to-br from-blue-50 to-purple-50">
-          <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-            <GraduationCap className="w-10 h-10 text-white" />
-          </div>
-          <h4 className="text-xl font-bold mb-2">No Academic Records Yet</h4>
-          <p className="text-gray-600 mb-6">
-            Start tracking your semester performance
-          </p>
-          <button onClick={onAdd} className="btn btn-primary">
-            <Plus className="w-5 h-5" />
-            Add Your First Semester
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// Skills Tab Component
-function SkillsTab({ profile, onAdd, onDelete }) {
-  const skills = profile?.skills || [];
-  const certifications = profile?.certifications || [];
-
-  const skillCategories = [
-    { id: "Programming", icon: Code, color: "blue" },
-    { id: "Framework", icon: Code, color: "purple" },
-    { id: "Database", icon: Code, color: "green" },
-    { id: "Tool", icon: Code, color: "orange" },
-    { id: "Other", icon: Code, color: "gray" },
-  ];
-
-  const categoryColors = {
-    blue: {
-      bg: "bg-blue-50",
-      border: "border-blue-200",
-      text: "text-blue-700",
-    },
-    purple: {
-      bg: "bg-purple-50",
-      border: "border-purple-200",
-      text: "text-purple-700",
-    },
-    green: {
-      bg: "bg-green-50",
-      border: "border-green-200",
-      text: "text-green-700",
-    },
-    orange: {
-      bg: "bg-orange-50",
-      border: "border-orange-200",
-      text: "text-orange-700",
-    },
-    gray: {
-      bg: "bg-gray-50",
-      border: "border-gray-200",
-      text: "text-gray-700",
-    },
-  };
-
-  const groupedSkills = skillCategories.reduce((acc, cat) => {
-    acc[cat.id] = skills.filter((s) => s.category === cat.id);
-    return acc;
-  }, {});
-
-  return (
-    <div className="space-y-8">
-      {/* Skills Section */}
-      <div>
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
-          <div>
-            <h3 className="text-2xl font-bold">Technical Skills</h3>
-            <p className="text-gray-600">Showcase your technical expertise</p>
-          </div>
           <button
-            onClick={() => onAdd("skill")}
-            className="btn btn-primary shrink-0"
+            onClick={onClose}
+            className="text-slate-400 hover:text-slate-600"
           >
-            <Plus className="w-4 h-4" />
-            Add Skill
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="space-y-6">
-          {skillCategories.map((category) => {
-            const catSkills = groupedSkills[category.id];
-            if (catSkills.length === 0) return null;
-
-            const colors = categoryColors[category.color];
-
-            return (
-              <div key={category.id}>
-                <div className="flex items-center gap-2 mb-3">
-                  <div
-                    className={`w-8 h-8 ${colors.bg} ${colors.border} border rounded-lg flex items-center justify-center`}
-                  >
-                    <category.icon className={`w-4 h-4 ${colors.text}`} />
-                  </div>
-                  <p className="text-sm uppercase font-bold text-gray-900">
-                    {category.id}
-                  </p>
-                  <div className="h-px flex-1 bg-gray-200"></div>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                  {catSkills.map((skill) => (
-                    <div
-                      key={skill._id}
-                      className="group relative bg-white hover:bg-gray-50 border border-gray-200 hover:border-gray-300 rounded-xl px-4 py-3 transition-all hover:shadow-md"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="font-semibold text-gray-900">
-                          {skill.name}
-                        </span>
-                        <div className="flex items-center gap-1">
-                          {[...Array(5)].map((_, i) => (
-                            <div
-                              key={i}
-                              className={`w-2 h-2 rounded-full ${
-                                i < skill.proficiency
-                                  ? `${colors.bg.replace("50", "500")}`
-                                  : "bg-gray-200"
-                              }`}
-                            />
-                          ))}
-                        </div>
-                        <button
-                          onClick={() => onDelete("skill", skill._id)}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity ml-2"
-                        >
-                          <Trash2 className="w-4 h-4 text-red-600 hover:text-red-700" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {skills.length === 0 && (
-          <div className="card text-center py-16 bg-gradient-to-br from-purple-50 to-blue-50">
-            <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-blue-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-              <Code className="w-10 h-10 text-white" />
+        {/* Body */}
+        <div className="max-h-[75vh] overflow-y-auto p-6">
+          {error && (
+            <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              {error}
             </div>
-            <h4 className="text-xl font-bold mb-2">No Skills Added Yet</h4>
-            <p className="text-gray-600 mb-6">
-              Start building your technical skillset
-            </p>
-            <button onClick={() => onAdd("skill")} className="btn btn-primary">
-              <Plus className="w-5 h-5" />
-              Add Your First Skill
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Certifications Section */}
-      <div>
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
-          <div>
-            <h3 className="text-2xl font-bold">Certifications</h3>
-            <p className="text-gray-600">Validate your expertise</p>
-          </div>
-          <button
-            onClick={() => onAdd("certification")}
-            className="btn btn-primary shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            Add Certification
-          </button>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          {certifications.map((cert) => (
-            <div
-              key={cert._id}
-              className="group relative bg-white rounded-xl border border-gray-200 hover:border-orange-300 hover:shadow-lg transition-all duration-300 overflow-hidden"
-            >
-              <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-orange-500 to-yellow-500 opacity-10 rounded-full -mr-12 -mt-12"></div>
-              <div className="relative p-6">
-                <div className="flex justify-between items-start mb-3">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-yellow-500 rounded-lg flex items-center justify-center shadow-md">
-                        <Award className="w-5 h-5 text-white" />
-                      </div>
-                      <h4 className="font-bold text-lg">{cert.name}</h4>
-                    </div>
-                    <p className="text-sm text-gray-600 font-medium">
-                      {cert.issuingOrganization}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => onDelete("certification", cert._id)}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity p-2 hover:bg-red-50 rounded-lg"
-                  >
-                    <Trash2 className="w-4 h-4 text-red-600" />
-                  </button>
-                </div>
-                <div className="flex items-center gap-4 mt-4">
-                  {cert.issuedDate && (
-                    <div className="flex items-center gap-1.5 text-sm text-gray-600">
-                      <Calendar className="w-4 h-4" />
-                      {new Date(cert.issuedDate).toLocaleDateString()}
-                    </div>
-                  )}
-                  {cert.credentialUrl && (
-                    <a
-                      href={cert.credentialUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                      View Credential
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {certifications.length === 0 && (
-          <div className="card text-center py-16 bg-gradient-to-br from-orange-50 to-yellow-50">
-            <div className="w-20 h-20 bg-gradient-to-br from-orange-500 to-yellow-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-              <Award className="w-10 h-10 text-white" />
-            </div>
-            <h4 className="text-xl font-bold mb-2">No Certifications Yet</h4>
-            <p className="text-gray-600 mb-6">
-              Add certifications to boost your profile
-            </p>
-            <button
-              onClick={() => onAdd("certification")}
-              className="btn btn-primary"
-            >
-              <Plus className="w-5 h-5" />
-              Add Your First Certification
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// Experience Tab Component
-function ExperienceTab({ profile, onAdd, onDelete }) {
-  const projects = profile?.projects || [];
-  const internships = profile?.internships || [];
-
-  return (
-    <div className="space-y-8">
-      {/* Projects Section */}
-      <div>
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
-          <div>
-            <h3 className="text-2xl font-bold">Projects</h3>
-            <p className="text-gray-600">Showcase your technical work</p>
-          </div>
-          <button
-            onClick={() => onAdd("project")}
-            className="btn btn-primary shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            Add Project
-          </button>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          {projects.map((proj) => (
-            <div
-              key={proj._id}
-              className="group relative bg-white rounded-xl border border-gray-200 hover:border-purple-300 hover:shadow-xl transition-all duration-300 overflow-hidden"
-            >
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-purple-500 to-blue-500 opacity-5 rounded-full -mr-16 -mt-16"></div>
-              <div className="relative p-6">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-500 rounded-lg flex items-center justify-center shadow-md">
-                        <FolderGit2 className="w-5 h-5 text-white" />
-                      </div>
-                      <h4 className="font-bold text-lg">{proj.title}</h4>
-                    </div>
-                    {proj.role && (
-                      <p className="text-sm text-gray-600 font-medium">
-                        {proj.role}
-                      </p>
-                    )}
-                  </div>
-                  <button
-                    onClick={() => onDelete("project", proj._id)}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity p-2 hover:bg-red-50 rounded-lg"
-                  >
-                    <Trash2 className="w-4 h-4 text-red-600" />
-                  </button>
-                </div>
-
-                {proj.description && (
-                  <p className="text-gray-700 text-sm mb-4 leading-relaxed">
-                    {proj.description}
-                  </p>
-                )}
-
-                {proj.techStack && proj.techStack.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    {proj.techStack.map((tech, idx) => (
-                      <span
-                        key={idx}
-                        className="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded-full border border-blue-200"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <div className="flex gap-3 pt-3 border-t border-gray-100">
-                  {proj.githubLink && (
-                    <a
-                      href={proj.githubLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors text-sm font-medium"
-                    >
-                      <Github className="w-4 h-4" />
-                      Code
-                    </a>
-                  )}
-                  {proj.liveLink && (
-                    <a
-                      href={proj.liveLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg transition-colors text-sm font-medium"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                      Live Demo
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {projects.length === 0 && (
-          <div className="card text-center py-16 bg-gradient-to-br from-purple-50 to-blue-50">
-            <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-blue-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-              <FolderGit2 className="w-10 h-10 text-white" />
-            </div>
-            <h4 className="text-xl font-bold mb-2">No Projects Yet</h4>
-            <p className="text-gray-600 mb-6">
-              Build projects to demonstrate your skills
-            </p>
-            <button
-              onClick={() => onAdd("project")}
-              className="btn btn-primary"
-            >
-              <Plus className="w-5 h-5" />
-              Add Your First Project
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Internships Section */}
-      <div>
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
-          <div>
-            <h3 className="text-2xl font-bold">Internships</h3>
-            <p className="text-gray-600">Your professional experience</p>
-          </div>
-          <button
-            onClick={() => onAdd("internship")}
-            className="btn btn-primary shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            Add Internship
-          </button>
-        </div>
-
-        <div className="space-y-6">
-          {internships.map((intern) => (
-            <div
-              key={intern._id}
-              className="group relative bg-white rounded-xl border border-gray-200 hover:border-green-300 hover:shadow-xl transition-all duration-300 overflow-hidden"
-            >
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-green-500 to-teal-500 opacity-5 rounded-full -mr-16 -mt-16"></div>
-              <div className="relative p-6">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-teal-500 rounded-lg flex items-center justify-center shadow-md">
-                        <Briefcase className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-lg">{intern.role}</h4>
-                        <p className="text-gray-700 font-medium">
-                          {intern.company}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600 mt-2">
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="w-4 h-4" />
-                        {intern.duration}
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 rounded">
-                        {intern.mode}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="w-4 h-4" />
-                        {intern.location}
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => onDelete("internship", intern._id)}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity p-2 hover:bg-red-50 rounded-lg"
-                  >
-                    <Trash2 className="w-4 h-4 text-red-600" />
-                  </button>
-                </div>
-
-                {intern.description && (
-                  <p className="text-gray-700 text-sm mb-4 leading-relaxed">
-                    {intern.description}
-                  </p>
-                )}
-
-                {intern.techStack && intern.techStack.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    {intern.techStack.map((tech, idx) => (
-                      <span
-                        key={idx}
-                        className="px-3 py-1 bg-green-50 text-green-700 text-xs font-medium rounded-full border border-green-200"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                {intern.certificateLink && (
-                  <div className="pt-3 border-t border-gray-100">
-                    <a
-                      href={intern.certificateLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg transition-colors text-sm font-medium"
-                    >
-                      <Award className="w-4 h-4" />
-                      View Certificate
-                    </a>
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {internships.length === 0 && (
-          <div className="card text-center py-16 bg-gradient-to-br from-green-50 to-teal-50">
-            <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-teal-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-              <Briefcase className="w-10 h-10 text-white" />
-            </div>
-            <h4 className="text-xl font-bold mb-2">No Internships Yet</h4>
-            <p className="text-gray-600 mb-6">
-              Gain practical experience through internships
-            </p>
-            <button
-              onClick={() => onAdd("internship")}
-              className="btn btn-primary"
-            >
-              <Plus className="w-5 h-5" />
-              Add Your First Internship
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// Achievements Tab Component
-function AchievementsTab({ profile, onAdd, onDelete }) {
-  const hackathons = profile?.hackathons || [];
-  const publications = profile?.publications || [];
-  const activities = profile?.activities || [];
-
-  return (
-    <div className="space-y-6">
-      {/* Hackathons */}
-      <div>
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-xl font-bold">Hackathons & Competitions</h3>
-          <button
-            onClick={() => onAdd("hackathon")}
-            className="btn btn-primary"
-          >
-            <Plus className="w-4 h-4" />
-            Add Hackathon
-          </button>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-4">
-          {hackathons.map((hack) => (
-            <div key={hack._id} className="card">
-              <div className="flex justify-between items-start mb-3">
-                <div className="flex-1">
-                  <h4 className="font-bold">{hack.name}</h4>
-                  {hack.organizer && (
-                    <p className="text-sm text-gray-600">{hack.organizer}</p>
-                  )}
-                </div>
-                <button
-                  onClick={() => onDelete("hackathon", hack._id)}
-                  className="text-red-600 hover:text-red-700"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-              {hack.achievement && (
-                <p className="text-sm font-medium text-yellow-600 mb-2">
-                  🏆 {hack.achievement}
-                </p>
-              )}
-              {hack.techStack && hack.techStack.length > 0 && (
-                <div className="flex flex-wrap gap-1 mb-2">
-                  {hack.techStack.map((tech, idx) => (
-                    <span
-                      key={idx}
-                      className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs rounded"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {hackathons.length === 0 && (
-          <div className="card text-center py-8">
-            <Trophy className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-            <p className="text-gray-600">No hackathons added yet</p>
-          </div>
-        )}
-      </div>
-
-      {/* Publications */}
-      <div>
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-xl font-bold">Research Publications</h3>
-          <button
-            onClick={() => onAdd("publication")}
-            className="btn btn-primary"
-          >
-            <Plus className="w-4 h-4" />
-            Add Publication
-          </button>
-        </div>
-
-        <div className="space-y-4">
-          {publications.map((pub) => (
-            <div key={pub._id} className="card">
-              <div className="flex justify-between items-start mb-2">
-                <div className="flex-1">
-                  <h4 className="font-semibold">{pub.title}</h4>
-                  <p className="text-sm text-gray-600">
-                    {pub.publicationType} • {pub.journal || pub.conference}
-                  </p>
-                </div>
-                <button
-                  onClick={() => onDelete("publication", pub._id)}
-                  className="text-red-600 hover:text-red-700"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-              {pub.publicationLink && (
-                <a
-                  href={pub.publicationLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:text-blue-700 text-sm flex items-center gap-1"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  View Publication
-                </a>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {publications.length === 0 && (
-          <div className="card text-center py-8">
-            <FileText className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-            <p className="text-gray-600">No publications added yet</p>
-          </div>
-        )}
-      </div>
-
-      {/* Activities */}
-      <div>
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-xl font-bold">Extra-Curricular Activities</h3>
-          <button onClick={() => onAdd("activity")} className="btn btn-primary">
-            <Plus className="w-4 h-4" />
-            Add Activity
-          </button>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-4">
-          {activities.map((act) => (
-            <div key={act._id} className="card">
-              <div className="flex justify-between items-start mb-2">
-                <div className="flex-1">
-                  <h4 className="font-semibold text-sm">{act.name}</h4>
-                  <p className="text-xs text-gray-600">{act.category}</p>
-                </div>
-                <button
-                  onClick={() => onDelete("activity", act._id)}
-                  className="text-red-600 hover:text-red-700"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-              {act.achievement && (
-                <p className="text-xs text-green-700">{act.achievement}</p>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {activities.length === 0 && (
-          <div className="card text-center py-8">
-            <Trophy className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-            <p className="text-gray-600">No activities added yet</p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// Placements Tab Component
-function PlacementsTab({ profile, onAdd, onDelete }) {
-  const applications = profile?.jobApplications || [];
-  const currentPlacement = profile?.currentPlacement || {};
-
-  const getStatusColor = (status) => {
-    const colors = {
-      Applied: "blue",
-      "Under Review": "yellow",
-      Shortlisted: "green",
-      "Interview Scheduled": "purple",
-      "Technical Round": "indigo",
-      "HR Round": "cyan",
-      "Final Round": "violet",
-      "Offer Received": "emerald",
-      "Offer Accepted": "green",
-      "Offer Rejected": "gray",
-      Rejected: "red",
-      Withdrawn: "gray",
-    };
-    return colors[status] || "gray";
-  };
-
-  const offerCount = applications.filter((app) =>
-    ["Offer Received", "Offer Accepted"].includes(app.applicationStatus),
-  ).length;
-  const interviewCount = applications.filter((app) =>
-    [
-      "Interview Scheduled",
-      "Technical Round",
-      "HR Round",
-      "Final Round",
-    ].includes(app.applicationStatus),
-  ).length;
-
-  return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-xl font-bold">Placements & Job Applications</h3>
-        <div className="flex gap-2">
-          <button
-            onClick={() => onAdd("jobApplication", {})}
-            className="btn btn-primary"
-          >
-            <Plus className="w-4 h-4" />
-            Add Application
-          </button>
-          <button
-            onClick={() => onAdd("placementStatus", currentPlacement)}
-            className="btn btn-secondary"
-          >
-            <Edit2 className="w-4 h-4" />
-            Update Status
-          </button>
-        </div>
-      </div>
-
-      {/* Current Placement Status Card */}
-      {currentPlacement?.isPlaced && (
-        <div className="card bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-200">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center text-white">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <p className="text-sm font-semibold text-green-700">
-                    Currently Placed
-                  </p>
-                </div>
-                <h4 className="text-xl font-bold text-gray-900">
-                  {currentPlacement.companyName}
-                </h4>
-                <p className="text-gray-700 font-medium">
-                  {currentPlacement.designation}
-                </p>
-                <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
-                  <span className="flex items-center gap-1">
-                    <MapPin className="w-4 h-4" />
-                    {currentPlacement.location} (
-                    {currentPlacement.employmentMode})
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Calendar className="w-4 h-4" />
-                    Joined{" "}
-                    {new Date(
-                      currentPlacement.joiningDate,
-                    ).toLocaleDateString()}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-sm text-gray-600 mb-1">Package</p>
-              <p className="text-2xl font-bold text-green-600">
-                {currentPlacement.ctc}
-              </p>
-              <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full mt-2 inline-block">
-                {currentPlacement.jobType}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Quick Stats */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="card text-center">
-          <div className="text-3xl font-bold text-blue-600">
-            {applications.length}
-          </div>
-          <p className="text-sm text-gray-600 mt-1">Total Applications</p>
-        </div>
-        <div className="card text-center">
-          <div className="text-3xl font-bold text-purple-600">
-            {interviewCount}
-          </div>
-          <p className="text-sm text-gray-600 mt-1">Interviews</p>
-        </div>
-        <div className="card text-center">
-          <div className="text-3xl font-bold text-green-600">{offerCount}</div>
-          <p className="text-sm text-gray-600 mt-1">Offers</p>
-        </div>
-      </div>
-
-      {/* Applications List */}
-      <div className="space-y-4">
-        <h4 className="font-semibold">Application History</h4>
-
-        {applications.length === 0 ? (
-          <div className="card text-center py-8">
-            <Briefcase className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-            <p className="text-gray-600">No job applications added yet</p>
-            <p className="text-sm text-gray-500 mt-2">
-              Track your applications to show your placement journey to
-              recruiters
-            </p>
-          </div>
-        ) : (
-          <>
-            {applications.map((app) => {
-              const statusColor = getStatusColor(app.applicationStatus);
-              return (
-                <div
-                  key={app._id}
-                  className="card hover:shadow-md transition-shadow"
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <h4 className="font-bold text-lg">{app.companyName}</h4>
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-medium bg-${statusColor}-100 text-${statusColor}-700`}
-                        >
-                          {app.applicationStatus}
-                        </span>
-                        {app.offerDetails?.offered && (
-                          <Trophy className="w-5 h-5 text-yellow-500" />
-                        )}
-                      </div>
-                      <p className="text-gray-700 font-medium mb-2">
-                        {app.jobTitle}
-                      </p>
-                      <div className="flex flex-wrap gap-4 text-sm text-gray-600">
-                        <span className="flex items-center gap-1">
-                          <Briefcase className="w-4 h-4" />
-                          {app.jobType}
-                        </span>
-                        {app.location && (
-                          <span className="flex items-center gap-1">
-                            <MapPin className="w-4 h-4" />
-                            {app.location}
-                          </span>
-                        )}
-                        {app.salary && (
-                          <span className="flex items-center gap-1">
-                            <TrendingUp className="w-4 h-4" />
-                            {app.salary}
-                          </span>
-                        )}
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4" />
-                          Applied{" "}
-                          {new Date(app.appliedDate).toLocaleDateString()}
-                        </span>
-                      </div>
-
-                      {/* Interview Rounds */}
-                      {app.interviewRounds &&
-                        app.interviewRounds.length > 0 && (
-                          <div className="mt-3 pt-3 border-t">
-                            <p className="text-sm font-semibold mb-2">
-                              Interview Rounds:
-                            </p>
-                            <div className="space-y-2">
-                              {app.interviewRounds.map((round, idx) => (
-                                <div
-                                  key={idx}
-                                  className="flex items-center gap-2 text-sm"
-                                >
-                                  <div
-                                    className={`w-2 h-2 rounded-full ${
-                                      round.status === "Passed"
-                                        ? "bg-green-500"
-                                        : round.status === "Failed"
-                                          ? "bg-red-500"
-                                          : round.status === "Completed"
-                                            ? "bg-blue-500"
-                                            : "bg-gray-400"
-                                    }`}
-                                  ></div>
-                                  <span className="font-medium">
-                                    {round.roundName}
-                                  </span>
-                                  <span className="text-gray-500">•</span>
-                                  <span className="text-gray-600">
-                                    {round.roundDate
-                                      ? new Date(
-                                          round.roundDate,
-                                        ).toLocaleDateString()
-                                      : "TBD"}
-                                  </span>
-                                  <span
-                                    className={`px-2 py-0.5 rounded text-xs ${
-                                      round.status === "Passed"
-                                        ? "bg-green-100 text-green-700"
-                                        : round.status === "Failed"
-                                          ? "bg-red-100 text-red-700"
-                                          : round.status === "Completed"
-                                            ? "bg-blue-100 text-blue-700"
-                                            : "bg-gray-100 text-gray-700"
-                                    }`}
-                                  >
-                                    {round.status}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                      {/* Offer Details */}
-                      {app.offerDetails?.offered && (
-                        <div className="mt-3 pt-3 border-t bg-yellow-50 -mx-6 -mb-6 px-6 py-4 rounded-b-xl">
-                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
-                            <Trophy className="w-4 h-4 text-yellow-600" />
-                            Offer Details
-                          </p>
-                          <div className="grid grid-cols-2 gap-4 text-sm">
-                            <div>
-                              <p className="text-gray-600">CTC</p>
-                              <p className="font-bold text-green-600">
-                                {app.offerDetails.ctc}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-gray-600">Joining Date</p>
-                              <p className="font-medium">
-                                {app.offerDetails.joiningDate
-                                  ? new Date(
-                                      app.offerDetails.joiningDate,
-                                    ).toLocaleDateString()
-                                  : "TBD"}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-gray-600">Acceptance</p>
-                              <p
-                                className={`font-medium ${
-                                  app.offerDetails.acceptanceStatus ===
-                                  "Accepted"
-                                    ? "text-green-600"
-                                    : app.offerDetails.acceptanceStatus ===
-                                        "Declined"
-                                      ? "text-red-600"
-                                      : "text-yellow-600"
-                                }`}
-                              >
-                                {app.offerDetails.acceptanceStatus || "Pending"}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <button
-                      onClick={() => onDelete("jobApplication", app._id)}
-                      className="text-red-500 hover:text-red-700 p-2"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
-                  </div>
-
-                  {app.notes && (
-                    <div className="mt-4 pt-4 border-t">
-                      <p className="text-sm text-gray-600">{app.notes}</p>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// Preferences Tab Component
-function PreferencesTab({ profile, onAdd }) {
-  const prefs = profile?.careerPreferences || {};
-
-  return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-xl font-bold">Career Preferences</h3>
-        <button onClick={onAdd} className="btn btn-primary">
-          <Edit2 className="w-4 h-4" />
-          Update Preferences
-        </button>
-      </div>
-
-      <div className="card">
-        <div className="grid md:grid-cols-2 gap-6">
-          <div>
-            <p className="text-sm uppercase text-gray-600 font-semibold mb-2">
-              Target Roles
-            </p>
-            {prefs.targetRoles && prefs.targetRoles.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {prefs.targetRoles.map((role, idx) => (
-                  <span
-                    key={idx}
-                    className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm"
-                  >
-                    {role}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-gray-500">Not specified</p>
-            )}
-          </div>
-
-          <div>
-            <p className="text-sm uppercase text-gray-600 font-semibold mb-2">
-              Preferred Locations
-            </p>
-            {prefs.preferredLocations && prefs.preferredLocations.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {prefs.preferredLocations.map((loc, idx) => (
-                  <span
-                    key={idx}
-                    className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm flex items-center gap-1"
-                  >
-                    <MapPin className="w-3 h-3" />
-                    {loc}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-gray-500">Not specified</p>
-            )}
-          </div>
-
-          <div>
-            <p className="text-sm uppercase text-gray-600 font-semibold mb-2">
-              Expected Salary
-            </p>
-            <p className="text-gray-700">
-              {prefs.expectedSalary || "Not specified"}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-sm uppercase text-gray-600 font-semibold mb-2">
-              Willing to Relocate
-            </p>
-            <p className="text-gray-700">
-              {prefs.willingToRelocate ? "Yes" : "No"}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Modal Component (Simplified - you'll need to expand this for each form type)
-function Modal({ type, data, setData, onSubmit, onClose, saving }) {
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-6">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-xl font-bold">
-              {type === "basic" && "Edit Basic Info"}
-              {type === "semester" && "Add Semester"}
-              {type === "skill" && "Add Skill"}
-              {type === "project" && "Add Project"}
-              {type === "internship" && "Add Internship"}
-              {type === "activity" && "Add Activity"}
-              {type === "hackathon" && "Add Hackathon"}
-              {type === "publication" && "Add Publication"}
-              {type === "certification" && "Add Certification"}
-              {type === "preferences" && "Update Career Preferences"}
-              {type === "jobApplication" &&
-                (data._id ? "Edit Application" : "Add Job Application")}
-              {type === "placementStatus" && "Update Placement Status"}
-            </h3>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-gray-600"
-            >
-              <X className="w-6 h-6" />
-            </button>
-          </div>
+          )}
 
           <form onSubmit={onSubmit} className="space-y-4">
-            {/* Job Application Form */}
-            {type === "jobApplication" && (
+            {/* ── Basic Info ── */}
+            {type === "basic" && (
               <>
-                <div>
-                  <label className="block text-sm font-medium mb-1">
-                    Company Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={data.companyName || ""}
-                    onChange={(e) =>
-                      setData({ ...data, companyName: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="e.g., Google, Microsoft"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">
-                    Job Title *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={data.jobTitle || ""}
-                    onChange={(e) =>
-                      setData({ ...data, jobTitle: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="e.g., Software Engineer"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">
-                      Job Type *
-                    </label>
-                    <select
-                      required
-                      value={data.jobType || "Full-time"}
-                      onChange={(e) =>
-                        setData({ ...data, jobType: e.target.value })
-                      }
-                      className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="Full-time">Full-time</option>
-                      <option value="Internship">Internship</option>
-                      <option value="Part-time">Part-time</option>
-                      <option value="Contract">Contract</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">
-                      Application Status
-                    </label>
-                    <select
-                      value={data.applicationStatus || "Applied"}
-                      onChange={(e) =>
-                        setData({ ...data, applicationStatus: e.target.value })
-                      }
-                      className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="Applied">Applied</option>
-                      <option value="Under Review">Under Review</option>
-                      <option value="Shortlisted">Shortlisted</option>
-                      <option value="Interview Scheduled">
-                        Interview Scheduled
-                      </option>
-                      <option value="Technical Round">Technical Round</option>
-                      <option value="HR Round">HR Round</option>
-                      <option value="Final Round">Final Round</option>
-                      <option value="Offer Received">Offer Received</option>
-                      <option value="Offer Accepted">Offer Accepted</option>
-                      <option value="Offer Rejected">Offer Rejected</option>
-                      <option value="Rejected">Rejected</option>
-                      <option value="Withdrawn">Withdrawn</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">
-                      Location
-                    </label>
-                    <input
-                      type="text"
-                      value={data.location || ""}
-                      onChange={(e) =>
-                        setData({ ...data, location: e.target.value })
-                      }
-                      className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                      placeholder="e.g., Bangalore, Remote"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">
-                      Salary/Package
-                    </label>
-                    <input
-                      type="text"
-                      value={data.salary || ""}
-                      onChange={(e) =>
-                        setData({ ...data, salary: e.target.value })
-                      }
-                      className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                      placeholder="e.g., 12 LPA, $80k"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">
-                    Notes
-                  </label>
+                <FormField label="Bio">
                   <textarea
-                    value={data.notes || ""}
-                    onChange={(e) =>
-                      setData({ ...data, notes: e.target.value })
-                    }
-                    rows="3"
-                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="Any additional notes..."
+                    rows={3}
+                    value={data.bio ?? ""}
+                    onChange={(e) => set("bio", e.target.value)}
+                    className={inputCls}
+                    placeholder="A brief description about yourself"
                   />
+                </FormField>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField label="Phone Number">
+                    <input
+                      type="tel"
+                      value={data.phoneNumber ?? ""}
+                      onChange={(e) => set("phoneNumber", e.target.value)}
+                      className={inputCls}
+                      placeholder="+91 9876543210"
+                    />
+                  </FormField>
+                  <FormField label="Alternate Email">
+                    <input
+                      type="email"
+                      value={data.alternateEmail ?? ""}
+                      onChange={(e) => set("alternateEmail", e.target.value)}
+                      className={inputCls}
+                    />
+                  </FormField>
+                </div>
+                <FormField label="LinkedIn URL">
+                  <input
+                    type="url"
+                    value={data.linkedinUrl ?? ""}
+                    onChange={(e) => set("linkedinUrl", e.target.value)}
+                    className={inputCls}
+                    placeholder="https://linkedin.com/in/username"
+                  />
+                </FormField>
+                <FormField label="GitHub URL">
+                  <input
+                    type="url"
+                    value={data.githubUrl ?? ""}
+                    onChange={(e) => set("githubUrl", e.target.value)}
+                    className={inputCls}
+                    placeholder="https://github.com/username"
+                  />
+                </FormField>
+                <FormField label="Portfolio URL">
+                  <input
+                    type="url"
+                    value={data.portfolioUrl ?? ""}
+                    onChange={(e) => set("portfolioUrl", e.target.value)}
+                    className={inputCls}
+                    placeholder="https://yourportfolio.com"
+                  />
+                </FormField>
+              </>
+            )}
+
+            {/* ── Semester ── */}
+            {type === "semester" && (
+              <>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField label="Semester Number" required>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      max={12}
+                      value={data.semester ?? ""}
+                      onChange={(e) => set("semester", +e.target.value)}
+                      className={inputCls}
+                    />
+                  </FormField>
+                  <FormField label="SGPA" required>
+                    <input
+                      type="number"
+                      required
+                      step="0.01"
+                      min={0}
+                      max={10}
+                      value={data.sgpa ?? ""}
+                      onChange={(e) => set("sgpa", +e.target.value)}
+                      className={inputCls}
+                      placeholder="8.50"
+                    />
+                  </FormField>
+                  <FormField label="Attendance (%)">
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={data.attendance ?? ""}
+                      onChange={(e) => set("attendance", +e.target.value)}
+                      className={inputCls}
+                      placeholder="85"
+                    />
+                  </FormField>
+                  <FormField label="Backlogs">
+                    <input
+                      type="number"
+                      min={0}
+                      value={data.backlogs ?? ""}
+                      onChange={(e) => set("backlogs", +e.target.value)}
+                      className={inputCls}
+                      placeholder="0"
+                    />
+                  </FormField>
                 </div>
               </>
             )}
 
-            {/* Placement Status Form */}
+            {/* ── Skill ── */}
+            {type === "skill" && (
+              <>
+                <FormField label="Skill Name" required>
+                  <input
+                    type="text"
+                    required
+                    value={data.name ?? ""}
+                    onChange={(e) => set("name", e.target.value)}
+                    className={inputCls}
+                    placeholder="e.g., React, Python, MySQL"
+                  />
+                </FormField>
+                <FormField label="Category" required>
+                  <select
+                    required
+                    value={data.category ?? "Programming"}
+                    onChange={(e) => set("category", e.target.value)}
+                    className={inputCls}
+                  >
+                    {[
+                      "Programming",
+                      "Framework",
+                      "Database",
+                      "Tool",
+                      "Other",
+                    ].map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField label={`Proficiency: ${data.proficiency ?? 3}/5`}>
+                  <input
+                    type="range"
+                    min={1}
+                    max={5}
+                    step={1}
+                    value={data.proficiency ?? 3}
+                    onChange={(e) => set("proficiency", +e.target.value)}
+                    className="w-full accent-indigo-500"
+                  />
+                  <div className="flex justify-between text-xs text-slate-400">
+                    <span>Beginner</span>
+                    <span>Expert</span>
+                  </div>
+                </FormField>
+              </>
+            )}
+
+            {/* ── Project ── */}
+            {type === "project" && (
+              <>
+                <FormField label="Project Title" required>
+                  <input
+                    type="text"
+                    required
+                    value={data.title ?? ""}
+                    onChange={(e) => set("title", e.target.value)}
+                    className={inputCls}
+                    placeholder="e.g., E-commerce Platform"
+                  />
+                </FormField>
+                <FormField label="Your Role">
+                  <input
+                    type="text"
+                    value={data.role ?? ""}
+                    onChange={(e) => set("role", e.target.value)}
+                    className={inputCls}
+                    placeholder="e.g., Full Stack Developer"
+                  />
+                </FormField>
+                <FormField label="Description">
+                  <textarea
+                    rows={3}
+                    value={data.description ?? ""}
+                    onChange={(e) => set("description", e.target.value)}
+                    className={inputCls}
+                    placeholder="Briefly describe the project..."
+                  />
+                </FormField>
+                <FormField label="Tech Stack (comma separated)">
+                  <input
+                    type="text"
+                    value={
+                      Array.isArray(data.techStack)
+                        ? data.techStack.join(", ")
+                        : (data.techStack ?? "")
+                    }
+                    onChange={(e) =>
+                      set(
+                        "techStack",
+                        e.target.value.split(",").map((s) => s.trim()),
+                      )
+                    }
+                    className={inputCls}
+                    placeholder="React, Node.js, MongoDB"
+                  />
+                </FormField>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField label="GitHub URL">
+                    <input
+                      type="url"
+                      value={data.githubLink ?? ""}
+                      onChange={(e) => set("githubLink", e.target.value)}
+                      className={inputCls}
+                      placeholder="https://github.com/..."
+                    />
+                  </FormField>
+                  <FormField label="Live URL">
+                    <input
+                      type="url"
+                      value={data.liveLink ?? ""}
+                      onChange={(e) => set("liveLink", e.target.value)}
+                      className={inputCls}
+                      placeholder="https://..."
+                    />
+                  </FormField>
+                </div>
+              </>
+            )}
+
+            {/* ── Internship ── */}
+            {type === "internship" && (
+              <>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField label="Role / Position" required>
+                    <input
+                      type="text"
+                      required
+                      value={data.role ?? ""}
+                      onChange={(e) => set("role", e.target.value)}
+                      className={inputCls}
+                      placeholder="e.g., SDE Intern"
+                    />
+                  </FormField>
+                  <FormField label="Company" required>
+                    <input
+                      type="text"
+                      required
+                      value={data.company ?? ""}
+                      onChange={(e) => set("company", e.target.value)}
+                      className={inputCls}
+                      placeholder="e.g., Infosys"
+                    />
+                  </FormField>
+                  <FormField label="Duration">
+                    <input
+                      type="text"
+                      value={data.duration ?? ""}
+                      onChange={(e) => set("duration", e.target.value)}
+                      className={inputCls}
+                      placeholder="3 months / May–Aug 2024"
+                    />
+                  </FormField>
+                  <FormField label="Mode">
+                    <select
+                      value={data.mode ?? "On-site"}
+                      onChange={(e) => set("mode", e.target.value)}
+                      className={inputCls}
+                    >
+                      {["On-site", "Remote", "Hybrid"].map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                  <FormField label="Location">
+                    <input
+                      type="text"
+                      value={data.location ?? ""}
+                      onChange={(e) => set("location", e.target.value)}
+                      className={inputCls}
+                      placeholder="Bangalore"
+                    />
+                  </FormField>
+                </div>
+                <FormField label="Description">
+                  <textarea
+                    rows={3}
+                    value={data.description ?? ""}
+                    onChange={(e) => set("description", e.target.value)}
+                    className={inputCls}
+                  />
+                </FormField>
+                <FormField label="Tech Stack (comma separated)">
+                  <input
+                    type="text"
+                    value={
+                      Array.isArray(data.techStack)
+                        ? data.techStack.join(", ")
+                        : (data.techStack ?? "")
+                    }
+                    onChange={(e) =>
+                      set(
+                        "techStack",
+                        e.target.value.split(",").map((s) => s.trim()),
+                      )
+                    }
+                    className={inputCls}
+                  />
+                </FormField>
+                <FormField label="Certificate URL">
+                  <input
+                    type="url"
+                    value={data.certificateLink ?? ""}
+                    onChange={(e) => set("certificateLink", e.target.value)}
+                    className={inputCls}
+                  />
+                </FormField>
+              </>
+            )}
+
+            {/* ── Certification ── */}
+            {type === "certification" && (
+              <>
+                <FormField label="Certification Name" required>
+                  <input
+                    type="text"
+                    required
+                    value={data.name ?? ""}
+                    onChange={(e) => set("name", e.target.value)}
+                    className={inputCls}
+                    placeholder="e.g., AWS Certified Developer"
+                  />
+                </FormField>
+                <FormField label="Issuing Organization" required>
+                  <input
+                    type="text"
+                    required
+                    value={data.issuingOrganization ?? ""}
+                    onChange={(e) => set("issuingOrganization", e.target.value)}
+                    className={inputCls}
+                    placeholder="e.g., Amazon Web Services"
+                  />
+                </FormField>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField label="Issue Date">
+                    <input
+                      type="date"
+                      value={
+                        data.issuedDate
+                          ? new Date(data.issuedDate)
+                              .toISOString()
+                              .split("T")[0]
+                          : ""
+                      }
+                      onChange={(e) => set("issuedDate", e.target.value)}
+                      className={inputCls}
+                    />
+                  </FormField>
+                  <FormField label="Expiry Date">
+                    <input
+                      type="date"
+                      value={
+                        data.expiryDate
+                          ? new Date(data.expiryDate)
+                              .toISOString()
+                              .split("T")[0]
+                          : ""
+                      }
+                      onChange={(e) => set("expiryDate", e.target.value)}
+                      className={inputCls}
+                    />
+                  </FormField>
+                </div>
+                <FormField label="Credential URL">
+                  <input
+                    type="url"
+                    value={data.credentialUrl ?? ""}
+                    onChange={(e) => set("credentialUrl", e.target.value)}
+                    className={inputCls}
+                    placeholder="https://..."
+                  />
+                </FormField>
+              </>
+            )}
+
+            {/* ── Hackathon ── */}
+            {type === "hackathon" && (
+              <>
+                <FormField label="Hackathon / Competition Name" required>
+                  <input
+                    type="text"
+                    required
+                    value={data.name ?? ""}
+                    onChange={(e) => set("name", e.target.value)}
+                    className={inputCls}
+                  />
+                </FormField>
+                <FormField label="Organizer">
+                  <input
+                    type="text"
+                    value={data.organizer ?? ""}
+                    onChange={(e) => set("organizer", e.target.value)}
+                    className={inputCls}
+                  />
+                </FormField>
+                <FormField label="Achievement / Rank">
+                  <input
+                    type="text"
+                    value={data.achievement ?? ""}
+                    onChange={(e) => set("achievement", e.target.value)}
+                    className={inputCls}
+                    placeholder="e.g., 2nd Place, Top 10"
+                  />
+                </FormField>
+                <FormField label="Tech Stack (comma separated)">
+                  <input
+                    type="text"
+                    value={
+                      Array.isArray(data.techStack)
+                        ? data.techStack.join(", ")
+                        : (data.techStack ?? "")
+                    }
+                    onChange={(e) =>
+                      set(
+                        "techStack",
+                        e.target.value.split(",").map((s) => s.trim()),
+                      )
+                    }
+                    className={inputCls}
+                  />
+                </FormField>
+              </>
+            )}
+
+            {/* ── Publication ── */}
+            {type === "publication" && (
+              <>
+                <FormField label="Title" required>
+                  <input
+                    type="text"
+                    required
+                    value={data.title ?? ""}
+                    onChange={(e) => set("title", e.target.value)}
+                    className={inputCls}
+                  />
+                </FormField>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField label="Publication Type">
+                    <select
+                      value={data.publicationType ?? "Journal"}
+                      onChange={(e) => set("publicationType", e.target.value)}
+                      className={inputCls}
+                    >
+                      {["Journal", "Conference", "Book Chapter", "Other"].map(
+                        (t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </FormField>
+                  <FormField label="Journal / Conference">
+                    <input
+                      type="text"
+                      value={data.journal ?? data.conference ?? ""}
+                      onChange={(e) => set("journal", e.target.value)}
+                      className={inputCls}
+                    />
+                  </FormField>
+                </div>
+                <FormField label="Publication URL">
+                  <input
+                    type="url"
+                    value={data.publicationLink ?? ""}
+                    onChange={(e) => set("publicationLink", e.target.value)}
+                    className={inputCls}
+                  />
+                </FormField>
+              </>
+            )}
+
+            {/* ── Activity ── */}
+            {type === "activity" && (
+              <>
+                <FormField label="Activity Name" required>
+                  <input
+                    type="text"
+                    required
+                    value={data.name ?? ""}
+                    onChange={(e) => set("name", e.target.value)}
+                    className={inputCls}
+                    placeholder="e.g., Student Council, NSS"
+                  />
+                </FormField>
+                <FormField label="Category">
+                  <select
+                    value={data.category ?? "Sports"}
+                    onChange={(e) => set("category", e.target.value)}
+                    className={inputCls}
+                  >
+                    {[
+                      "Sports",
+                      "Cultural",
+                      "Technical",
+                      "Social",
+                      "Leadership",
+                      "Other",
+                    ].map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField label="Achievement">
+                  <input
+                    type="text"
+                    value={data.achievement ?? ""}
+                    onChange={(e) => set("achievement", e.target.value)}
+                    className={inputCls}
+                    placeholder="e.g., Captain, Best Performer"
+                  />
+                </FormField>
+              </>
+            )}
+
+            {/* ── Job Application ── */}
+            {type === "jobApplication" && (
+              <>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField label="Company Name" required>
+                    <input
+                      type="text"
+                      required
+                      value={data.companyName ?? ""}
+                      onChange={(e) => set("companyName", e.target.value)}
+                      className={inputCls}
+                      placeholder="e.g., Google"
+                    />
+                  </FormField>
+                  <FormField label="Job Title" required>
+                    <input
+                      type="text"
+                      required
+                      value={data.jobTitle ?? ""}
+                      onChange={(e) => set("jobTitle", e.target.value)}
+                      className={inputCls}
+                      placeholder="e.g., Software Engineer"
+                    />
+                  </FormField>
+                  <FormField label="Job Type" required>
+                    <select
+                      required
+                      value={data.jobType ?? "Full-time"}
+                      onChange={(e) => set("jobType", e.target.value)}
+                      className={inputCls}
+                    >
+                      {["Full-time", "Internship", "Part-time", "Contract"].map(
+                        (t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </FormField>
+                  <FormField label="Application Status">
+                    <select
+                      value={data.applicationStatus ?? "Applied"}
+                      onChange={(e) => set("applicationStatus", e.target.value)}
+                      className={inputCls}
+                    >
+                      {[
+                        "Applied",
+                        "Under Review",
+                        "Shortlisted",
+                        "Interview Scheduled",
+                        "Technical Round",
+                        "HR Round",
+                        "Final Round",
+                        "Offer Received",
+                        "Offer Accepted",
+                        "Offer Rejected",
+                        "Rejected",
+                        "Withdrawn",
+                      ].map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                  <FormField label="Location">
+                    <input
+                      type="text"
+                      value={data.location ?? ""}
+                      onChange={(e) => set("location", e.target.value)}
+                      className={inputCls}
+                      placeholder="Bangalore / Remote"
+                    />
+                  </FormField>
+                  <FormField label="Salary / Package">
+                    <input
+                      type="text"
+                      value={data.salary ?? ""}
+                      onChange={(e) => set("salary", e.target.value)}
+                      className={inputCls}
+                      placeholder="12 LPA"
+                    />
+                  </FormField>
+                </div>
+                <FormField label="Notes">
+                  <textarea
+                    rows={3}
+                    value={data.notes ?? ""}
+                    onChange={(e) => set("notes", e.target.value)}
+                    className={inputCls}
+                  />
+                </FormField>
+              </>
+            )}
+
+            {/* ── Placement Status ── */}
             {type === "placementStatus" && (
               <>
-                <div>
-                  <label className="flex items-center gap-2 mb-4">
-                    <input
-                      type="checkbox"
-                      checked={data.isPlaced || false}
-                      onChange={(e) =>
-                        setData({ ...data, isPlaced: e.target.checked })
-                      }
-                      className="w-4 h-4 text-blue-600 rounded"
-                    />
-                    <span className="font-medium">Currently Placed</span>
-                  </label>
-                </div>
+                <label className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={data.isPlaced ?? false}
+                    onChange={(e) => set("isPlaced", e.target.checked)}
+                    className="h-4 w-4 rounded accent-indigo-500"
+                  />
+                  Currently placed / accepted an offer
+                </label>
                 {data.isPlaced && (
-                  <>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">
-                        Company Name *
-                      </label>
-                      <input
-                        type="text"
-                        required={data.isPlaced}
-                        value={data.companyName || ""}
-                        onChange={(e) =>
-                          setData({ ...data, companyName: e.target.value })
-                        }
-                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">
-                        Designation *
-                      </label>
-                      <input
-                        type="text"
-                        required={data.isPlaced}
-                        value={data.designation || ""}
-                        onChange={(e) =>
-                          setData({ ...data, designation: e.target.value })
-                        }
-                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
+                  <div className="mt-4 space-y-4">
                     <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium mb-1">
-                          CTC/Package *
-                        </label>
+                      <FormField label="Company Name" required>
                         <input
                           type="text"
-                          required={data.isPlaced}
-                          value={data.ctc || ""}
-                          onChange={(e) =>
-                            setData({ ...data, ctc: e.target.value })
-                          }
-                          className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                          placeholder="e.g., 12 LPA"
+                          required
+                          value={data.companyName ?? ""}
+                          onChange={(e) => set("companyName", e.target.value)}
+                          className={inputCls}
                         />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium mb-1">
-                          Job Type
-                        </label>
-                        <select
-                          value={data.jobType || "Full-time"}
-                          onChange={(e) =>
-                            setData({ ...data, jobType: e.target.value })
-                          }
-                          className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="Full-time">Full-time</option>
-                          <option value="Internship">Internship</option>
-                          <option value="Part-time">Part-time</option>
-                          <option value="Contract">Contract</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium mb-1">
-                          Location
-                        </label>
+                      </FormField>
+                      <FormField label="Designation" required>
                         <input
                           type="text"
-                          value={data.location || ""}
-                          onChange={(e) =>
-                            setData({ ...data, location: e.target.value })
-                          }
-                          className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                          required
+                          value={data.designation ?? ""}
+                          onChange={(e) => set("designation", e.target.value)}
+                          className={inputCls}
                         />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium mb-1">
-                          Employment Mode
-                        </label>
+                      </FormField>
+                      <FormField label="CTC / Package">
+                        <input
+                          type="text"
+                          value={data.ctc ?? ""}
+                          onChange={(e) => set("ctc", e.target.value)}
+                          className={inputCls}
+                          placeholder="12 LPA"
+                        />
+                      </FormField>
+                      <FormField label="Job Type">
                         <select
-                          value={data.employmentMode || "On-site"}
-                          onChange={(e) =>
-                            setData({ ...data, employmentMode: e.target.value })
-                          }
-                          className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                          value={data.jobType ?? "Full-time"}
+                          onChange={(e) => set("jobType", e.target.value)}
+                          className={inputCls}
                         >
-                          <option value="On-site">On-site</option>
-                          <option value="Remote">Remote</option>
-                          <option value="Hybrid">Hybrid</option>
+                          {[
+                            "Full-time",
+                            "Internship",
+                            "Part-time",
+                            "Contract",
+                          ].map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
                         </select>
-                      </div>
+                      </FormField>
+                      <FormField label="Location">
+                        <input
+                          type="text"
+                          value={data.location ?? ""}
+                          onChange={(e) => set("location", e.target.value)}
+                          className={inputCls}
+                        />
+                      </FormField>
+                      <FormField label="Employment Mode">
+                        <select
+                          value={data.employmentMode ?? "On-site"}
+                          onChange={(e) =>
+                            set("employmentMode", e.target.value)
+                          }
+                          className={inputCls}
+                        >
+                          {["On-site", "Remote", "Hybrid"].map((m) => (
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
+                          ))}
+                        </select>
+                      </FormField>
+                      <FormField label="Joining Date">
+                        <input
+                          type="date"
+                          value={
+                            data.joiningDate
+                              ? new Date(data.joiningDate)
+                                  .toISOString()
+                                  .split("T")[0]
+                              : ""
+                          }
+                          onChange={(e) => set("joiningDate", e.target.value)}
+                          className={inputCls}
+                        />
+                      </FormField>
                     </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">
-                        Joining Date
-                      </label>
-                      <input
-                        type="date"
-                        value={
-                          data.joiningDate
-                            ? new Date(data.joiningDate)
-                                .toISOString()
-                                .split("T")[0]
-                            : ""
-                        }
-                        onChange={(e) =>
-                          setData({ ...data, joiningDate: e.target.value })
-                        }
-                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                  </>
+                  </div>
                 )}
               </>
             )}
 
-            {/* Placeholder for other forms */}
-            {!["jobApplication", "placementStatus"].includes(type) && (
-              <p className="text-gray-600">
-                Form for {type} will be implemented here
-              </p>
+            {/* ── Career Preferences ── */}
+            {type === "preferences" && (
+              <>
+                <FormField label="Target Roles (comma separated)">
+                  <input
+                    type="text"
+                    value={
+                      Array.isArray(data.targetRoles)
+                        ? data.targetRoles.join(", ")
+                        : (data.targetRoles ?? "")
+                    }
+                    onChange={(e) =>
+                      set(
+                        "targetRoles",
+                        e.target.value.split(",").map((s) => s.trim()),
+                      )
+                    }
+                    className={inputCls}
+                    placeholder="Software Engineer, Backend Developer"
+                  />
+                </FormField>
+                <FormField label="Preferred Locations (comma separated)">
+                  <input
+                    type="text"
+                    value={
+                      Array.isArray(data.preferredLocations)
+                        ? data.preferredLocations.join(", ")
+                        : (data.preferredLocations ?? "")
+                    }
+                    onChange={(e) =>
+                      set(
+                        "preferredLocations",
+                        e.target.value.split(",").map((s) => s.trim()),
+                      )
+                    }
+                    className={inputCls}
+                    placeholder="Bangalore, Hyderabad, Remote"
+                  />
+                </FormField>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField label="Expected Salary">
+                    <input
+                      type="text"
+                      value={data.expectedSalary ?? ""}
+                      onChange={(e) => set("expectedSalary", e.target.value)}
+                      className={inputCls}
+                      placeholder="8–12 LPA"
+                    />
+                  </FormField>
+                  <FormField label="Willing to Relocate">
+                    <select
+                      value={data.willingToRelocate ? "yes" : "no"}
+                      onChange={(e) =>
+                        set("willingToRelocate", e.target.value === "yes")
+                      }
+                      className={inputCls}
+                    >
+                      <option value="yes">Yes</option>
+                      <option value="no">No</option>
+                    </select>
+                  </FormField>
+                </div>
+              </>
             )}
 
-            <div className="flex gap-3 pt-4">
+            {/* Submit */}
+            <div className="flex gap-3 pt-2">
               <button
                 type="submit"
                 disabled={saving}
                 className="btn btn-primary flex-1"
               >
-                {saving ? "Saving..." : "Save"}
+                {saving ? "Saving…" : "Save"}
               </button>
               <button
                 type="button"

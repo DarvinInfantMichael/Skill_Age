@@ -7,21 +7,15 @@ import {
   Calendar,
   DollarSign,
   Clock,
-  TrendingUp,
   Award,
   Search,
-  Filter,
   Star,
-  ThumbsUp,
   Users,
-  Code,
   FileText,
-  Target,
   ArrowRight,
   CheckCircle2,
   XCircle,
   AlertCircle,
-  ExternalLink,
 } from "lucide-react";
 import { placementDriveService } from "../../../services";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
@@ -107,10 +101,15 @@ export default function PlacementDrives() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading placement drives...</p>
+      <div className="flex min-h-screen bg-gray-50">
+        <DashboardSidebar role="student" menuItems={studentMenuItems} />
+        <div className="dashboard-content">
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent" />
+            <p className="mt-3 text-sm text-slate-400">
+              Loading placement drives…
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -123,40 +122,31 @@ export default function PlacementDrives() {
       {/* Main Content */}
       <main className="dashboard-content">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">Placement Drives</h1>
-              <p className="text-gray-600">
-                Explore and apply to placement opportunities
-              </p>
-            </div>
-            <Link
-              to="/dashboard/student/placements/applications"
-              className="btn btn-secondary flex items-center gap-2"
-            >
-              <FileText className="w-5 h-5" />
-              Track My Applications
-            </Link>
+        <div className="mb-5 flex items-center justify-between">
+          <div>
+            <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+              Placement Drives
+            </h1>
+            <p className="text-sm text-slate-400">
+              Explore and apply to placement opportunities
+            </p>
           </div>
+          <Link
+            to="/dashboard/student/placements/applications"
+            className="px-3 py-1.5 text-xs font-semibold border border-gray-200 rounded-lg text-slate-600 hover:bg-gray-50 transition-colors"
+          >
+            My Applications
+          </Link>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-4 gap-4 mb-6">
+        {/* Stats */}
+        <div className="grid grid-cols-4 gap-4 mb-5">
+          <StatsCard label="Active Drives" value={drives.length} />
           <StatsCard
-            icon={Briefcase}
-            label="Active Drives"
-            value={drives.length}
-            color="blue"
-          />
-          <StatsCard
-            icon={CheckCircle2}
             label="Applied"
             value={drives.filter((d) => d.hasApplied).length}
-            color="green"
           />
           <StatsCard
-            icon={Clock}
             label="Closing Soon"
             value={
               drives.filter((d) => {
@@ -167,34 +157,27 @@ export default function PlacementDrives() {
                 return days <= 3 && days >= 0;
               }).length
             }
-            color="yellow"
           />
           <StatsCard
-            icon={Building2}
             label="Companies"
             value={new Set(drives.map((d) => d.companyName)).size}
-            color="purple"
           />
         </div>
 
         {/* Search and Filters */}
-        <div className="card mb-6">
-          <div className="flex gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search companies or job titles..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-
+        <div className="card mb-5">
+          <div className="flex gap-3">
+            <input
+              type="text"
+              placeholder="Search companies or job titles…"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm text-slate-800 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            />
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-slate-800 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
             >
               <option value="all">All Drives</option>
               <option value="applied">Applied</option>
@@ -218,14 +201,14 @@ export default function PlacementDrives() {
               {/* Header */}
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-start gap-4 flex-1">
-                  <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white text-xl font-bold shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 text-xs font-bold shrink-0">
                     {drive.companyName.substring(0, 2).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-lg group-hover:text-blue-600 transition-colors truncate">
+                    <h3 className="font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors truncate leading-tight">
                       {drive.companyName}
                     </h3>
-                    <p className="text-gray-700 font-medium truncate">
+                    <p className="text-slate-500 text-xs truncate mt-0.5">
                       {drive.jobTitle}
                     </p>
                     <div className="flex items-center gap-2 mt-1 text-sm text-gray-600">
@@ -341,11 +324,10 @@ export default function PlacementDrives() {
 
         {filteredDrives.length === 0 && (
           <div className="card text-center py-12">
-            <Briefcase className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-xl font-bold mb-2">
+            <p className="text-sm font-medium text-slate-600">
               No placement drives found
-            </h3>
-            <p className="text-gray-600">
+            </p>
+            <p className="text-xs text-slate-400 mt-1">
               {searchTerm || filterType !== "all"
                 ? "Try adjusting your search or filters"
                 : "Check back later for new opportunities"}
@@ -357,23 +339,11 @@ export default function PlacementDrives() {
   );
 }
 
-function StatsCard({ icon: Icon, label, value, color }) {
-  const colors = {
-    blue: "from-blue-500 to-blue-600",
-    green: "from-green-500 to-green-600",
-    yellow: "from-yellow-500 to-yellow-600",
-    purple: "from-purple-500 to-purple-600",
-  };
-
+function StatsCard({ label, value }) {
   return (
     <div className="card">
-      <div
-        className={`w-12 h-12 rounded-lg bg-gradient-to-br ${colors[color]} flex items-center justify-center mb-3`}
-      >
-        <Icon className="w-6 h-6 text-white" />
-      </div>
-      <p className="text-2xl font-bold mb-1">{value}</p>
-      <p className="text-sm text-gray-600">{label}</p>
+      <div className="text-2xl font-bold text-slate-800 mb-1">{value}</div>
+      <p className="text-xs text-slate-400">{label}</p>
     </div>
   );
 }

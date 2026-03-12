@@ -3,7 +3,9 @@ uvicorn
 pydantic
 python-dotenv
 httpx
+urllib3<2
 langchain
+langchain-core
 langchain-community
 langchain-openai
 langchain-groq

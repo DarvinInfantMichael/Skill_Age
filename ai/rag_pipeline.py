@@ -18,7 +18,7 @@ import traceback
 from typing import List, Optional, Dict, Any
 
 from dotenv import load_dotenv
-from langchain.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 from vector_db import query_vector_db
 
@@ -32,9 +32,8 @@ def _get_llm():
     """Return a tuple (llm_instance, provider_name) or (None, None) if keys are missing."""
     azure_key = os.getenv("AZURE_OPENAI_API_KEY")
     groq_key = os.getenv("GROQ_API_KEY")
-    gemini_key = os.getenv("GEMINI_API_KEY")
 
-    print(f"[RAG] LLM key check — Azure: {'SET' if azure_key else 'MISSING'}, Groq: {'SET' if groq_key else 'MISSING'}, Gemini: {'SET' if gemini_key else 'MISSING'}")
+    print(f"[RAG] LLM key check — Azure: {'SET' if azure_key else 'MISSING'}, Groq: {'SET' if groq_key else 'MISSING'}")
 
     if azure_key:
         try:
@@ -78,21 +77,6 @@ def _get_llm():
             return llm, "Groq"
         except Exception as e:
             print(f"[RAG] ❌ Could not initialize ChatGroq: {e}")
-            traceback.print_exc()
-
-    if gemini_key:
-        try:
-            from langchain_google_genai import ChatGoogleGenerativeAI
-            print(f"[RAG] Attempting ChatGoogleGenerativeAI (model=gemini-2.0-flash)")
-            llm = ChatGoogleGenerativeAI(
-                model="gemini-2.0-flash",
-                temperature=0.7,
-                google_api_key=gemini_key
-            )
-            print("[RAG] ✅ ChatGoogleGenerativeAI initialized successfully")
-            return llm, "Gemini"
-        except Exception as e:
-            print(f"[RAG] ❌ Could not initialize ChatGoogleGenerativeAI: {e}")
             traceback.print_exc()
 
     print("[RAG] ⚠️ No LLM keys found! Responses will use rule-based fallback.")
@@ -311,7 +295,7 @@ def _build_fallback_guidance(query: str, student_data: Optional[Dict], doc_conte
             f"⚠️ I'm currently running without an LLM backend, so I can only answer "
             f"**placement and career-related questions** using your student data.\n\n"
             f"For general knowledge questions like this, please ensure an LLM API key "
-            f"(Groq, Gemini, or Azure OpenAI) is configured in the `.env` file.\n\n"
+            f"(Groq or Azure OpenAI) is configured in the `.env` file.\n\n"
             f"In the meantime, try asking me about:\n"
             f"- Your **placement readiness** score\n"
             f"- **Skill gaps** for upcoming drives\n"
@@ -372,7 +356,7 @@ def _build_fallback_guidance(query: str, student_data: Optional[Dict], doc_conte
             )
 
     parts.append("---\n*This is a rule-based response (no LLM configured). For richer, personalized guidance, "
-                 "configure an LLM API key (Groq, Gemini, or Azure OpenAI) in the `.env` file.*")
+                 "configure an LLM API key (Groq or Azure OpenAI) in the `.env` file.*")
 
     return "\n".join(parts)
 

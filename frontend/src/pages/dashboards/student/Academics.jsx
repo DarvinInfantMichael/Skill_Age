@@ -101,64 +101,66 @@ export default function Academics() {
       <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Academic Performance 📚</h1>
-          <p className="text-gray-600">
+        <div className="mb-5">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Academic Performance
+          </h1>
+          <p className="text-sm text-slate-400">
             Track your academic progress and grades
           </p>
         </div>
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <p className="mt-4 text-gray-600">Loading academics...</p>
+            <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent"></div>
+            <p className="mt-3 text-sm text-slate-400">Loading academics…</p>
           </div>
         ) : (
           <>
             {/* Stats */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-              <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+              <div className="card">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-blue-100 text-sm">Overall CGPA</span>
-                  <TrendingUp className="w-5 h-5 text-blue-200" />
+                  <span className="text-xs text-slate-400">Overall CGPA</span>
                 </div>
-                <div className="text-4xl font-bold">{overallCGPA}</div>
-                <p className="text-blue-200 text-xs mt-1">Out of 10.0</p>
+                <div className="text-2xl font-bold text-slate-800">
+                  {overallCGPA}
+                </div>
+                <p className="text-xs text-slate-400 mt-1">Out of 10.0</p>
               </div>
-              <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
+              <div className="card">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-green-100 text-sm">Latest SGPA</span>
-                  <Award className="w-5 h-5 text-green-200" />
+                  <span className="text-xs text-slate-400">Latest SGPA</span>
                 </div>
-                <div className="text-4xl font-bold">{latestSGPA}</div>
-                <p className="text-green-200 text-xs mt-1">Current Semester</p>
+                <div className="text-2xl font-bold text-slate-800">
+                  {latestSGPA}
+                </div>
+                <p className="text-xs text-slate-400 mt-1">Current Semester</p>
               </div>
-              <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+              <div className="card">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-purple-100 text-sm">
-                    Avg Attendance
-                  </span>
-                  <Calendar className="w-5 h-5 text-purple-200" />
+                  <span className="text-xs text-slate-400">Avg Attendance</span>
                 </div>
-                <div className="text-4xl font-bold">{avgAttendance}%</div>
-                <p className="text-purple-200 text-xs mt-1">All semesters</p>
+                <div className="text-2xl font-bold text-slate-800">
+                  {avgAttendance}%
+                </div>
+                <p className="text-xs text-slate-400 mt-1">All semesters</p>
               </div>
-              <div className="card bg-gradient-to-br from-orange-500 to-orange-600 text-white">
+              <div className="card">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-orange-100 text-sm">
-                    Active Courses
-                  </span>
-                  <BookOpen className="w-5 h-5 text-orange-200" />
+                  <span className="text-xs text-slate-400">Active Courses</span>
                 </div>
-                <div className="text-4xl font-bold">{activeCourses}</div>
-                <p className="text-orange-200 text-xs mt-1">This semester</p>
+                <div className="text-2xl font-bold text-slate-800">
+                  {activeCourses}
+                </div>
+                <p className="text-xs text-slate-400 mt-1">This semester</p>
               </div>
             </div>
 
             {/* Charts */}
             <div className="grid lg:grid-cols-3 gap-6 mb-8">
               <div className="lg:col-span-2 card">
-                <h3 className="text-xl font-bold mb-6">
+                <h3 className="text-sm font-semibold text-slate-800 mb-5">
                   GPA Trend Across Semesters
                 </h3>
                 {sgpaData.length > 0 ? (
@@ -194,7 +196,9 @@ export default function Academics() {
               </div>
 
               <div className="card">
-                <h3 className="text-xl font-bold mb-6">Grade Distribution</h3>
+                <h3 className="text-sm font-semibold text-slate-800 mb-5">
+                  Grade Distribution
+                </h3>
                 {gradeDistribution.length > 0 ? (
                   <>
                     <ResponsiveContainer width="100%" height={200}>
@@ -242,7 +246,9 @@ export default function Academics() {
 
             {/* Semester Records */}
             <div className="card">
-              <h3 className="text-xl font-bold mb-6">Semester Records</h3>
+              <h3 className="text-sm font-semibold text-slate-800 mb-5">
+                Semester Records
+              </h3>
               <div className="space-y-4">
                 {records
                   .slice()
@@ -250,40 +256,44 @@ export default function Academics() {
                   .map((record) => (
                     <div
                       key={record._id}
-                      className={`p-5 rounded-lg border-2 ${record.status === "current" ? "border-blue-300 bg-blue-50" : "border-gray-200 bg-white"}`}
+                      className="p-5 rounded-xl border border-gray-200 bg-white"
                     >
                       <div className="flex items-center justify-between mb-4">
                         <div>
                           <div className="flex items-center gap-2">
-                            <h4 className="text-lg font-bold">
+                            <h4 className="text-sm font-semibold text-slate-800">
                               Semester {record.semester}
                             </h4>
                             {record.status === "current" && (
-                              <span className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs font-semibold">
+                              <span className="px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-[10px] font-semibold">
                                 Current
                               </span>
                             )}
                           </div>
-                          <p className="text-sm text-gray-600">{record.year}</p>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            {record.year}
+                          </p>
                         </div>
                         <div className="flex gap-6 text-center">
                           <div>
-                            <div className="text-2xl font-bold text-green-600">
+                            <div className="text-xl font-bold text-slate-800">
                               {record.sgpa}
                             </div>
-                            <div className="text-xs text-gray-600">SGPA</div>
+                            <div className="text-xs text-slate-400">SGPA</div>
                           </div>
                           <div>
-                            <div className="text-2xl font-bold text-blue-600">
+                            <div className="text-xl font-bold text-slate-800">
                               {record.cgpa}
                             </div>
-                            <div className="text-xs text-gray-600">CGPA</div>
+                            <div className="text-xs text-slate-400">CGPA</div>
                           </div>
                           <div>
-                            <div className="text-2xl font-bold text-purple-600">
+                            <div
+                              className={`text-xl font-bold ${(record.attendance || 0) >= 75 ? "text-emerald-600" : "text-red-500"}`}
+                            >
                               {record.attendance}%
                             </div>
-                            <div className="text-xs text-gray-600">
+                            <div className="text-xs text-slate-400">
                               Attendance
                             </div>
                           </div>
@@ -352,9 +362,10 @@ export default function Academics() {
                   ))}
 
                 {records.length === 0 && (
-                  <div className="text-center py-12 text-gray-500">
-                    <BookOpen className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                    <p>No academic records available yet</p>
+                  <div className="text-center py-12">
+                    <p className="text-sm text-slate-400">
+                      No academic records available yet
+                    </p>
                   </div>
                 )}
               </div>
