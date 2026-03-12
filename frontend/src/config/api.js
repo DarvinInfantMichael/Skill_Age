@@ -9,6 +9,8 @@ export const API_ENDPOINTS = {
     SIGNUP: "/auth/register",
     LOGOUT: "/auth/logout",
     REFRESH: "/auth/refresh",
+    FORGOT_PASSWORD: "/auth/forgot-password",
+    RESET_PASSWORD: "/auth/reset-password",
   },
 
   // Users
@@ -19,6 +21,7 @@ export const API_ENDPOINTS = {
     UPDATE: (id) => `/users/${id}`,
     DELETE: (id) => `/users/${id}`,
     STUDENTS: "/users/students",
+    STUDENT_PROFILE: (id) => `/users/students/${id}/profile`,
     FACULTY: "/users/faculty",
   },
 
@@ -106,6 +109,7 @@ export const API_ENDPOINTS = {
     CLEAR_CHAT_HISTORY: "/ai/chat-history",
     NEW_CHAT: "/ai/new-chat",
     GET_SESSIONS: "/ai/sessions",
+    UPDATE_SESSION_TITLE: (id) => `/ai/sessions/${id}/title`,
   },
 
   // Student Profile
@@ -135,6 +139,7 @@ export const API_ENDPOINTS = {
     UPDATE_JOB_APPLICATION: (id) => `/profile/job-application/${id}`,
     DELETE_JOB_APPLICATION: (id) => `/profile/job-application/${id}`,
     UPDATE_PLACEMENT_STATUS: "/profile/placement-status",
+    UPLOAD_RESUME: "/profile/upload-resume",
   },
 
   // Placement Drives
@@ -160,6 +165,10 @@ export const API_ENDPOINTS = {
     UPDATE_APPLICATION_STATUS: (id) =>
       `/placement-drives/applications/${id}/status`,
     GET_INSTITUTION_DRIVES: "/placement-drives/institution/drives",
+    GET_COMPANY_MAILS: (companyName) =>
+      `/placement-drives/companies/${encodeURIComponent(companyName)}/mails`,
+    SEND_COMPANY_MAIL: (companyName) =>
+      `/placement-drives/companies/${encodeURIComponent(companyName)}/mails/send`,
   },
 
   // Recruiter

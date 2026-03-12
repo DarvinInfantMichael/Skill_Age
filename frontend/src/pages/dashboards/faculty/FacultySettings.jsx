@@ -42,16 +42,22 @@ export default function FacultySettings() {
       <DashboardSidebar role="faculty" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Settings ⚙️</h1>
-          <p className="text-gray-600">Manage your profile and preferences</p>
+        <div className="mb-5">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Settings
+          </h1>
+          <p className="text-sm text-slate-400">
+            Manage your profile and preferences
+          </p>
         </div>
 
         {/* Profile Settings */}
         <div className="card mb-6">
-          <h3 className="text-xl font-bold mb-6">Profile Information</h3>
+          <h3 className="text-sm font-semibold text-slate-800 mb-4">
+            Profile Information
+          </h3>
           <div className="flex items-center gap-6 mb-6">
-            <div className="w-24 h-24 bg-gradient-to-br from-green-500 to-teal-500 rounded-full flex items-center justify-center text-white text-3xl font-bold">
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 text-lg font-semibold">
               DR
             </div>
             <div>
@@ -118,7 +124,9 @@ export default function FacultySettings() {
 
         {/* Notification Settings */}
         <div className="card mb-6">
-          <h3 className="text-xl font-bold mb-6">Notifications</h3>
+          <h3 className="text-sm font-semibold text-slate-800 mb-4">
+            Notifications
+          </h3>
           <div className="space-y-4">
             <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
               <div className="flex items-center gap-3">
@@ -144,7 +152,9 @@ export default function FacultySettings() {
 
         {/* Danger Zone */}
         <div className="card border-2 border-red-200 bg-red-50">
-          <h3 className="text-xl font-bold mb-4 text-red-700">Danger Zone</h3>
+          <h3 className="text-sm font-semibold text-slate-800 mb-4">
+            Danger Zone
+          </h3>
           <div className="flex items-center justify-between">
             <div>
               <h4 className="font-semibold">Logout</h4>

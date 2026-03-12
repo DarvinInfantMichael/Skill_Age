@@ -34,6 +34,7 @@ To build this for the hackathon, we plan to use a modern, fast tech stack. The f
 SkillSage AI takes the guesswork out of getting hired. For students, it means every single hour they spend coding actually counts toward their career. For colleges, it means better placement rates and actionable data. And for recruiters, it means they get a verified list of candidates who can actually do the job from day one. Ultimately, we are building a highly scalable bridge between learning to code and actually getting paid to code.
 
 this is what i gave as my project idea ...and below is what the readme of my current level of project..compare above project idea and below project overview and tell what are all i have not done and what are all i have done extra...compare side by side
+
 ## Project Overview
 
 **SkillSage AI** is an AI-powered academic and placement readiness intelligence platform that bridges the gap between academic evaluation and industry employability — serving students, institutions, and recruiters through unified data aggregation and LLM + RAG-driven career guidance.

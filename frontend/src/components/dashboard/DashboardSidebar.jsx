@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LogOut, GraduationCap, ChevronLeft, ChevronRight } from "lucide-react";
+import { LogOut, ChevronLeft, ChevronRight } from "lucide-react";
+import logo from "../../assets/3.png";
 
 export default function DashboardSidebar({ role, menuItems }) {
   const location = useLocation();
@@ -13,7 +14,7 @@ export default function DashboardSidebar({ role, menuItems }) {
     localStorage.setItem("sidebar-collapsed", isCollapsed);
     document.documentElement.style.setProperty(
       "--sidebar-width",
-      isCollapsed ? "5rem" : "16rem"
+      isCollapsed ? "5rem" : "16rem",
     );
   }, [isCollapsed]);
 
@@ -58,22 +59,32 @@ export default function DashboardSidebar({ role, menuItems }) {
   const gradient = getRoleGradient();
 
   return (
-    <div className={`sidebar flex flex-col ${isCollapsed ? "items-center" : ""}`}>
+    <div
+      className={`sidebar flex flex-col ${isCollapsed ? "items-center" : ""}`}
+    >
       {/* Logo & Toggle */}
-      <div className={`p-6 border-b border-gray-100 relative ${isCollapsed ? "px-2" : ""}`}>
+      <div
+        className={`p-6 border-b border-gray-100 relative ${isCollapsed ? "px-2" : ""}`}
+      >
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="absolute -right-3 top-12 w-6 h-6 bg-white border border-gray-200 rounded-full flex items-center justify-center shadow-sm hover:shadow-md transition-all z-50 text-gray-500 hover:text-gray-900"
+          style={{
+            left: isCollapsed ? "calc(5rem - 12px)" : "calc(16rem - 12px)",
+          }}
+          className="fixed top-12 w-6 h-6 bg-white border border-gray-200 rounded-full flex items-center justify-center shadow-sm hover:shadow-md transition-all duration-300 z-50 text-gray-500 hover:text-gray-900"
         >
           {isCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
         </button>
 
-        <Link to="/" className={`flex items-center gap-3 mb-4 group ${isCollapsed ? "justify-center" : ""}`}>
-          <div
-            className={`w-10 h-10 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center shadow-md group-hover:shadow-lg transition-shadow flex-shrink-0`}
-          >
-            <GraduationCap className="w-6 h-6 text-white" />
-          </div>
+        <Link
+          to="/"
+          className={`flex items-center gap-3 mb-4 group ${isCollapsed ? "justify-center" : ""}`}
+        >
+          <img
+            src={logo}
+            alt="SkillSage AI"
+            className="w-10 h-10 object-cover "
+          />
           {!isCollapsed && (
             <span
               className={`text-xl font-bold bg-gradient-to-r ${gradient} bg-clip-text text-transparent truncate`}
@@ -82,7 +93,7 @@ export default function DashboardSidebar({ role, menuItems }) {
             </span>
           )}
         </Link>
-        
+
         {/* Role Badge - Hidden when collapsed */}
         {!isCollapsed && (
           <div
@@ -94,7 +105,9 @@ export default function DashboardSidebar({ role, menuItems }) {
       </div>
 
       {/* Navigation */}
-      <nav className={`flex-1 p-4 space-y-0.5 overflow-y-auto pb-20 ${isCollapsed ? "px-2" : ""}`}>
+      <nav
+        className={`flex-1 p-4 space-y-0.5 overflow-y-auto pb-20 ${isCollapsed ? "px-2" : ""}`}
+      >
         {menuItems.map((item, index) => {
           const Icon = item.icon;
           const strictActive = location.pathname === item.path;
@@ -125,7 +138,9 @@ export default function DashboardSidebar({ role, menuItems }) {
       </nav>
 
       {/* Logout */}
-      <div className={`absolute bottom-0 left-0 right-0 p-4 border-t border-gray-100 bg-white ${isCollapsed ? "px-2" : ""}`}>
+      <div
+        className={`absolute bottom-0 left-0 right-0 p-4 border-t border-gray-100 bg-white ${isCollapsed ? "px-2" : ""}`}
+      >
         <button
           onClick={() => (window.location.href = "/login")}
           title={isCollapsed ? "Logout" : ""}

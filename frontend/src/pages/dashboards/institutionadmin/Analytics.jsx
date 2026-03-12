@@ -7,6 +7,7 @@ import {
   Building2,
   BookOpen,
   BarChart,
+  Briefcase,
   Settings,
   Search,
   Plus,
@@ -14,7 +15,6 @@ import {
   Edit,
   Trash2,
   User,
-  Briefcase,
   GraduationCap,
   TrendingUp,
   Star,
@@ -55,6 +55,11 @@ const menuItems = [
     icon: UserCheck,
     label: "Faculty",
     path: "/dashboard/institution-admin/faculty",
+  },
+  {
+    icon: Briefcase,
+    label: "Placement Officers",
+    path: "/dashboard/institution-admin/placement-officers",
   },
   {
     icon: Building2,

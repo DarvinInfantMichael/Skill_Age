@@ -1,24 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import {
   LayoutDashboard,
   Users,
   Briefcase,
   Building2,
-  FileText,
   Settings,
   Search,
-  Plus,
   ExternalLink,
-  MapPin,
   Globe,
-  Star,
-  TrendingUp,
-  X,
-  Edit,
-  Trash2,
-  Phone,
-  Mail,
 } from "lucide-react";
 import { placementDriveService } from "../../../services";
 
@@ -44,11 +35,6 @@ const menuItems = [
     path: "/dashboard/placement-officer/companies",
   },
   {
-    icon: FileText,
-    label: "Resumes",
-    path: "/dashboard/placement-officer/resumes",
-  },
-  {
     icon: Settings,
     label: "Settings",
     path: "/dashboard/placement-officer/settings",
@@ -56,6 +42,7 @@ const menuItems = [
 ];
 
 export default function PlacementOfficerCompanies() {
+  const navigate = useNavigate();
   const [drives, setDrives] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -76,26 +63,36 @@ export default function PlacementOfficerCompanies() {
     }
   };
 
-  // Group drives by company
-  const companies = {};
-  drives.forEach((drive) => {
-    if (!companies[drive.companyName]) {
-      companies[drive.companyName] = {
-        name: drive.companyName,
-        industry: drive.industry || "Technology",
-        website: drive.companyWebsite,
-        drives: [],
-        totalApplications: 0,
-        avgRating: 0,
-      };
-    }
-    companies[drive.companyName].drives.push(drive);
-    companies[drive.companyName].totalApplications +=
-      drive.stats?.totalApplications || 0;
-  });
+  const companies = useMemo(() => {
+    const grouped = {};
+    drives.forEach((drive) => {
+      if (!grouped[drive.companyName]) {
+        grouped[drive.companyName] = {
+          name: drive.companyName,
+          industry: drive.industry || "Technology",
+          website: drive.companyWebsite,
+          contactName: drive.contactPerson?.name || "",
+          contactEmail: drive.contactPerson?.email || "",
+          contactPhone: drive.contactPerson?.phone || "",
+          companyDescription: drive.companyDescription || "",
+          locations: drive.locations || [],
+          drives: [],
+          totalApplications: 0,
+        };
+      }
+      grouped[drive.companyName].drives.push(drive);
+      grouped[drive.companyName].totalApplications +=
+        drive.stats?.totalApplications || 0;
+    });
+    return grouped;
+  }, [drives]);
 
-  const companiesList = Object.values(companies).filter((c) =>
-    c.name.toLowerCase().includes(search.toLowerCase()),
+  const companiesList = useMemo(
+    () =>
+      Object.values(companies).filter((c) =>
+        c.name.toLowerCase().includes(search.toLowerCase()),
+      ),
+    [companies, search],
   );
 
   return (
@@ -106,7 +103,8 @@ export default function PlacementOfficerCompanies() {
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Companies 🏢</h1>
           <p className="text-gray-600">
-            Track company partnerships and drive history
+            Track company partnerships, send mails, and view communication
+            history
           </p>
         </div>
 
@@ -178,7 +176,14 @@ export default function PlacementOfficerCompanies() {
               companiesList.map((company) => (
                 <div
                   key={company.name}
-                  className="card hover:shadow-xl transition-all"
+                  className="card hover:shadow-xl transition-all cursor-pointer"
+                  onClick={() =>
+                    navigate(
+                      `/dashboard/placement-officer/companies/${encodeURIComponent(
+                        company.name,
+                      )}`,
+                    )
+                  }
                 >
                   <div className="flex items-start gap-4 mb-4">
                     <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-xl font-bold shrink-0">

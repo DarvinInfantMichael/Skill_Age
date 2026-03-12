@@ -29,6 +29,8 @@ import {
 import { placementDriveService } from "../../../services";
 import ReviewFormModal from "../../../components/placement/ReviewFormModal";
 import ExperienceFormModal from "../../../components/placement/ExperienceFormModal";
+import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
+import { studentMenuItems } from "../../../constants/studentMenu";
 
 export default function DriveDetails() {
   const { id } = useParams();
@@ -121,10 +123,15 @@ export default function DriveDetails() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading drive details...</p>
+      <div className="flex min-h-screen bg-gray-50">
+        <DashboardSidebar role="student" menuItems={studentMenuItems} />
+        <div className="dashboard-content">
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent" />
+            <p className="mt-3 text-sm text-slate-400">
+              Loading drive details…
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -132,16 +139,21 @@ export default function DriveDetails() {
 
   if (!drive) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center">
-        <div className="text-center">
-          <Building2 className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold mb-2">Drive not found</h2>
-          <button
-            onClick={() => navigate("/dashboard/student/placements")}
-            className="btn btn-primary"
-          >
-            Back to Drives
-          </button>
+      <div className="flex min-h-screen bg-gray-50">
+        <DashboardSidebar role="student" menuItems={studentMenuItems} />
+        <div className="dashboard-content">
+          <div className="text-center py-12">
+            <Building2 className="w-8 h-8 text-gray-300 mx-auto mb-3" />
+            <p className="text-sm font-medium text-slate-700 mb-4">
+              Drive not found
+            </p>
+            <button
+              onClick={() => navigate("/dashboard/student/placements")}
+              className="btn btn-primary"
+            >
+              Back to Drives
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -169,27 +181,31 @@ export default function DriveDetails() {
     );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 p-8">
-      <div className="max-w-6xl mx-auto">
+    <div className="flex min-h-screen bg-gray-50">
+      <DashboardSidebar role="student" menuItems={studentMenuItems} />
+
+      <div className="dashboard-content">
         {/* Back Button */}
         <button
           onClick={() => navigate("/dashboard/student/placements")}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6"
+          className="flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900 mb-5 transition-colors"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-4 h-4" />
           Back to Drives
         </button>
 
         {/* Header Card */}
         <div className="card mb-6">
           <div className="flex items-start justify-between">
-            <div className="flex items-start gap-6">
-              <div className="w-24 h-24 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white text-3xl font-bold shrink-0">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 text-sm font-semibold shrink-0">
                 {drive.companyName.substring(0, 2).toUpperCase()}
               </div>
               <div>
-                <h1 className="text-3xl font-bold mb-2">{drive.companyName}</h1>
-                <h2 className="text-xl text-gray-700 mb-4">{drive.jobTitle}</h2>
+                <h1 className="text-xl font-semibold text-slate-900 mb-0.5">
+                  {drive.companyName}
+                </h1>
+                <p className="text-sm text-slate-500 mb-3">{drive.jobTitle}</p>
 
                 <div className="flex flex-wrap gap-3">
                   <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">
@@ -346,10 +362,10 @@ export default function DriveDetails() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap text-xs font-medium transition-colors ${
                   activeTab === tab.id
-                    ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg"
-                    : "bg-white text-gray-700 hover:bg-gray-50"
+                    ? "bg-slate-800 text-white"
+                    : "bg-white border border-gray-200 text-slate-600 hover:bg-gray-50"
                 }`}
               >
                 <Icon className="w-4 h-4" />

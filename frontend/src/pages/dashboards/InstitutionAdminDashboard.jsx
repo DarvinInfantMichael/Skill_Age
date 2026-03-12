@@ -6,6 +6,7 @@ import {
   Users,
   BookOpen,
   Building2,
+  Briefcase,
   BarChart,
   Settings,
   GraduationCap,
@@ -54,6 +55,11 @@ export default function InstitutionAdminDashboard() {
       icon: UserCheck,
       label: "Faculty",
       path: "/dashboard/institution-admin/faculty",
+    },
+    {
+      icon: Briefcase,
+      label: "Placement Officers",
+      path: "/dashboard/institution-admin/placement-officers",
     },
     {
       icon: Building2,

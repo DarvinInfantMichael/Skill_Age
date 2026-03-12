@@ -186,7 +186,7 @@ export default function SkillsProjects() {
     else categories.technical.push(s);
   });
 
-  const categoryIcons = {
+  const _categoryIcons = {
     technical: <Code className="w-5 h-5" />,
     language: <Globe className="w-5 h-5" />,
     framework: <Palette className="w-5 h-5" />,
@@ -194,7 +194,7 @@ export default function SkillsProjects() {
     soft: <Star className="w-5 h-5" />,
   };
 
-  const categoryColors = {
+  const _categoryColors = {
     technical: "blue",
     language: "green",
     framework: "purple",

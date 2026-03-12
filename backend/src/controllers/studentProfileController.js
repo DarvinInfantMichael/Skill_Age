@@ -91,6 +91,61 @@ exports.uploadAvatar = async (req, res) => {
 };
 
 /**
+ * @desc    Upload resume to Cloudinary
+ * @route   POST /api/profile/upload-resume
+ * @access  Private (Student)
+ */
+exports.uploadResume = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+
+    const allowedMimeTypes = [
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ];
+
+    if (!allowedMimeTypes.includes(req.file.mimetype)) {
+      return res
+        .status(400)
+        .json({ message: "Only PDF and DOC/DOCX resumes are allowed" });
+    }
+
+    const result = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          folder: "skillsage/resumes",
+          resource_type: "raw",
+          public_id: `resume_${req.user.id}_${Date.now()}`,
+        },
+        (error, uploadResult) => {
+          if (error) reject(error);
+          else resolve(uploadResult);
+        },
+      );
+      stream.end(req.file.buffer);
+    });
+
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+    if (!profile) profile = new StudentProfile({ student: req.user.id });
+
+    profile.resume = {
+      url: result.secure_url,
+      fileName: req.file.originalname,
+      uploadedAt: new Date(),
+    };
+    await profile.save();
+
+    res.json({ success: true, data: profile.resume });
+  } catch (error) {
+    console.error("Upload resume error:", error);
+    res.status(500).json({ message: "Failed to upload resume" });
+  }
+};
+
+/**
  * @desc    Update basic profile info
  * @route   PUT /api/student-profile/basic
  * @access  Private (Student)
@@ -554,7 +609,7 @@ exports.deleteCertification = async (req, res) => {
  */
 exports.updateCareerPreferences = async (req, res) => {
   try {
-    const preferences = req.body;
+    const { placementOpted, ...preferences } = req.body;
 
     let profile = await StudentProfile.findOne({ student: req.user.id });
 
@@ -563,6 +618,9 @@ exports.updateCareerPreferences = async (req, res) => {
     }
 
     profile.careerPreferences = preferences;
+    if (typeof placementOpted === "boolean") {
+      profile.placementOpted = placementOpted;
+    }
     await profile.save();
 
     res.json({ success: true, data: profile });

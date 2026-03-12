@@ -5,7 +5,6 @@ import {
   Users,
   Briefcase,
   Building2,
-  FileText,
   Settings,
   Search,
   Filter,
@@ -18,6 +17,7 @@ import {
   Award,
   CheckCircle,
   Clock,
+  Download,
   X,
 } from "lucide-react";
 import { userService } from "../../../services";
@@ -44,11 +44,6 @@ const menuItems = [
     path: "/dashboard/placement-officer/companies",
   },
   {
-    icon: FileText,
-    label: "Resumes",
-    path: "/dashboard/placement-officer/resumes",
-  },
-  {
     icon: Settings,
     label: "Settings",
     path: "/dashboard/placement-officer/settings",
@@ -61,6 +56,8 @@ export default function PlacementOfficerStudents() {
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [studentDetail, setStudentDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
 
   useEffect(() => {
     fetchStudents();
@@ -95,14 +92,31 @@ export default function PlacementOfficerStudents() {
     active: students.filter((s) => s.isActive !== false).length,
   };
 
+  const openStudentDetail = async (student) => {
+    setSelectedStudent(student);
+    setStudentDetail(null);
+    setDetailLoading(true);
+
+    try {
+      const res = await userService.getStudentProfile(student._id);
+      setStudentDetail(res.data.data);
+    } catch (err) {
+      console.error("Failed to fetch student detail:", err);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="placement-officer" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Students 👨‍🎓</h1>
-          <p className="text-gray-600">
+        <div className="mb-5">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Students
+          </h1>
+          <p className="text-sm text-slate-400">
             Manage and track student placement status
           </p>
         </div>
@@ -138,7 +152,7 @@ export default function PlacementOfficerStudents() {
                   <Icon className={`w-5 h-5 text-${color}-600`} />
                 </div>
               </div>
-              <div className={`text-3xl font-bold text-${color}-600`}>
+              <div className="text-2xl font-bold text-slate-800 mt-1">
                 {value}
               </div>
             </div>
@@ -249,7 +263,7 @@ export default function PlacementOfficerStudents() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <button
-                        onClick={() => setSelectedStudent(student)}
+                        onClick={() => openStudentDetail(student)}
                         className="p-2 text-blue-600 hover:bg-blue-50 rounded"
                         title="View Details"
                       >
@@ -274,60 +288,170 @@ export default function PlacementOfficerStudents() {
       {/* Student Detail Modal */}
       {selectedStudent && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl">
+          <div className="bg-white rounded-xl max-w-3xl w-full p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
             <div className="flex justify-between items-start mb-4">
               <h3 className="text-xl font-bold">Student Details</h3>
               <button
-                onClick={() => setSelectedStudent(null)}
+                onClick={() => {
+                  setSelectedStudent(null);
+                  setStudentDetail(null);
+                }}
                 className="p-2 hover:bg-gray-100 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white text-xl font-bold">
-                {selectedStudent.firstName?.[0]}
-                {selectedStudent.lastName?.[0]}
+
+            {detailLoading ? (
+              <div className="text-center py-10 text-gray-500">
+                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
+                <p>Loading student profile...</p>
               </div>
-              <div>
-                <h4 className="text-lg font-bold">
-                  {selectedStudent.firstName} {selectedStudent.lastName}
-                </h4>
-                <p className="text-gray-500">{selectedStudent.email}</p>
-              </div>
-            </div>
-            <div className="space-y-3 text-sm">
-              {[
-                {
-                  label: "Department",
-                  value: selectedStudent.department || "N/A",
-                },
-                {
-                  label: "Roll Number",
-                  value: selectedStudent.rollNumber || "N/A",
-                },
-                { label: "Phone", value: selectedStudent.phone || "N/A" },
-                {
-                  label: "Status",
-                  value: selectedStudent.isPlaced
-                    ? "Placed"
-                    : "Seeking Placement",
-                },
-                {
-                  label: "Joined",
-                  value: new Date(
-                    selectedStudent.createdAt,
-                  ).toLocaleDateString(),
-                },
-              ].map(({ label, value }) => (
-                <div key={label} className="flex justify-between py-2 border-b">
-                  <span className="text-gray-600">{label}</span>
-                  <span className="font-medium">{value}</span>
+            ) : (
+              <>
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white text-xl font-bold">
+                    {selectedStudent.firstName?.[0]}
+                    {selectedStudent.lastName?.[0]}
+                  </div>
+                  <div>
+                    <h4 className="text-lg font-bold">
+                      {selectedStudent.firstName} {selectedStudent.lastName}
+                    </h4>
+                    <p className="text-gray-500">{selectedStudent.email}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      {selectedStudent.placementOpted
+                        ? "Placement opted"
+                        : "Not opted"}
+                    </p>
+                  </div>
                 </div>
-              ))}
-            </div>
+
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div>
+                    <h5 className="font-semibold text-gray-800 mb-2">
+                      Profile
+                    </h5>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between py-2 border-b">
+                        <span className="text-gray-600">Department</span>
+                        <span className="font-medium">
+                          {selectedStudent.department || "N/A"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between py-2 border-b">
+                        <span className="text-gray-600">Student ID</span>
+                        <span className="font-medium">
+                          {selectedStudent.studentId || "N/A"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between py-2 border-b">
+                        <span className="text-gray-600">Phone</span>
+                        <span className="font-medium">
+                          {selectedStudent.phone || "N/A"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between py-2 border-b">
+                        <span className="text-gray-600">Status</span>
+                        <span className="font-medium">
+                          {selectedStudent.isPlaced
+                            ? "Placed"
+                            : "Seeking Placement"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-4">
+                      <h6 className="text-sm font-semibold text-gray-700 mb-2">
+                        Resume
+                      </h6>
+                      {studentDetail?.profile?.resume?.url ? (
+                        <a
+                          href={studentDetail.profile.resume.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-secondary"
+                        >
+                          <Download className="w-4 h-4" />
+                          Download Resume
+                        </a>
+                      ) : (
+                        <p className="text-sm text-gray-500">
+                          No resume uploaded
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h5 className="font-semibold text-gray-800 mb-2">
+                      Attended Placements
+                    </h5>
+                    {(studentDetail?.applications || []).length > 0 ? (
+                      <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                        {studentDetail.applications.map((app) => (
+                          <div
+                            key={app._id}
+                            className="rounded-lg border border-gray-100 p-3"
+                          >
+                            <p className="text-sm font-medium text-gray-800">
+                              {app.placementDrive?.companyName || "Company"}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {app.placementDrive?.jobTitle || "Role"}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              Status: {app.status}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-500">
+                        No placement applications yet
+                      </p>
+                    )}
+
+                    <h5 className="font-semibold text-gray-800 mt-5 mb-2">
+                      Reviews Given
+                    </h5>
+                    {(studentDetail?.reviews || []).length > 0 ? (
+                      <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                        {studentDetail.reviews.map((review) => (
+                          <div
+                            key={review._id}
+                            className="rounded-lg border border-gray-100 p-3"
+                          >
+                            <p className="text-sm font-medium text-gray-800">
+                              {review.companyName ||
+                                review.placementDrive?.companyName}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              Rating: {review.ratings?.overall || "-"}/5
+                            </p>
+                            {review.title && (
+                              <p className="text-xs text-gray-500 mt-1">
+                                {review.title}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-500">
+                        No reviews submitted
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+
             <button
-              onClick={() => setSelectedStudent(null)}
+              onClick={() => {
+                setSelectedStudent(null);
+                setStudentDetail(null);
+              }}
               className="btn btn-primary w-full mt-6"
             >
               Close

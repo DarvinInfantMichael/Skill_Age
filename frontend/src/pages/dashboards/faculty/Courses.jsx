@@ -85,7 +85,6 @@ export default function FacultyCourses() {
     }
   };
 
-
   const totalStudents = courses.reduce(
     (t, c) => t + (c.students?.length || 0),
     0,
@@ -97,10 +96,14 @@ export default function FacultyCourses() {
       <DashboardSidebar role="faculty" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center justify-between mb-5">
           <div>
-            <h1 className="text-3xl font-bold mb-2">My Courses 📚</h1>
-            <p className="text-gray-600">Manage your courses and curriculum</p>
+            <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+              My Courses
+            </h1>
+            <p className="text-sm text-slate-400">
+              Manage your courses and curriculum
+            </p>
           </div>
           <button
             onClick={() => setShowModal(true)}
@@ -131,7 +134,7 @@ export default function FacultyCourses() {
               <span className="text-gray-600 text-sm">Total Courses</span>
               <BookOpen className="w-5 h-5 text-blue-600" />
             </div>
-            <div className="text-3xl font-bold text-blue-600">
+            <div className="text-2xl font-bold text-slate-800 mt-1">
               {courses.length}
             </div>
           </div>
@@ -140,7 +143,7 @@ export default function FacultyCourses() {
               <span className="text-gray-600 text-sm">Total Students</span>
               <Users className="w-5 h-5 text-purple-600" />
             </div>
-            <div className="text-3xl font-bold text-purple-600">
+            <div className="text-2xl font-bold text-slate-800 mt-1">
               {totalStudents}
             </div>
           </div>
@@ -149,7 +152,7 @@ export default function FacultyCourses() {
               <span className="text-gray-600 text-sm">Active Courses</span>
               <TrendingUp className="w-5 h-5 text-green-600" />
             </div>
-            <div className="text-3xl font-bold text-green-600">
+            <div className="text-2xl font-bold text-slate-800 mt-1">
               {activeCourses.length}
             </div>
           </div>
@@ -158,7 +161,7 @@ export default function FacultyCourses() {
               <span className="text-gray-600 text-sm">Total Credits</span>
               <Calendar className="w-5 h-5 text-orange-600" />
             </div>
-            <div className="text-3xl font-bold text-orange-600">
+            <div className="text-2xl font-bold text-slate-800 mt-1">
               {courses.reduce((t, c) => t + (c.credits || 0), 0)}
             </div>
           </div>
@@ -166,8 +169,8 @@ export default function FacultyCourses() {
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <p className="mt-4 text-gray-600">Loading courses...</p>
+            <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent" />
+            <p className="mt-3 text-sm text-slate-400">Loading courses...</p>
           </div>
         ) : (
           <>

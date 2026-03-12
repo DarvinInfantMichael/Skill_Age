@@ -6,7 +6,6 @@ import {
   Users,
   Briefcase,
   Building2,
-  FileText,
   Settings,
   TrendingUp,
   UserCheck,
@@ -52,11 +51,6 @@ export default function PlacementOfficerDashboard() {
       icon: Building2,
       label: "Companies",
       path: "/dashboard/placement-officer/companies",
-    },
-    {
-      icon: FileText,
-      label: "Resumes",
-      path: "/dashboard/placement-officer/resumes",
     },
     {
       icon: Settings,
@@ -158,15 +152,19 @@ export default function PlacementOfficerDashboard() {
       <DashboardSidebar role="placement-officer" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Placement Management</h1>
-          <p className="text-gray-600">Track and manage student placements</p>
+        <div className="mb-5">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Placement Management
+          </h1>
+          <p className="text-sm text-slate-400">
+            Track and manage student placements
+          </p>
         </div>
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <p className="mt-4 text-gray-600">Loading dashboard...</p>
+            <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent" />
+            <p className="mt-3 text-sm text-slate-400">Loading dashboard...</p>
           </div>
         ) : (
           <>
@@ -201,7 +199,7 @@ export default function PlacementOfficerDashboard() {
             {/* Charts */}
             <div className="grid lg:grid-cols-2 gap-6 mb-8">
               <div className="card">
-                <h3 className="text-xl font-bold mb-6">
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">
                   Applications per Drive (by Month)
                 </h3>
                 {placementTrend.length > 0 ? (
@@ -228,7 +226,7 @@ export default function PlacementOfficerDashboard() {
               </div>
 
               <div className="card">
-                <h3 className="text-xl font-bold mb-6">
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">
                   Students by Department
                 </h3>
                 {departmentData.length > 0 ? (
@@ -256,7 +254,9 @@ export default function PlacementOfficerDashboard() {
             {/* Active Drives Table */}
             <div className="card mb-8">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold">Active Placement Drives</h3>
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Active Placement Drives
+                </h3>
                 <button
                   onClick={() =>
                     navigate("/dashboard/placement-officer/drives")
@@ -348,7 +348,7 @@ export default function PlacementOfficerDashboard() {
             {/* Students Overview */}
             <div className="card">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold">
+                <h3 className="text-sm font-semibold text-slate-800">
                   Enrolled Students ({students.length})
                 </h3>
                 <button

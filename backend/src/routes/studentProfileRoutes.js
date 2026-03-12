@@ -10,6 +10,7 @@ const {
   getMyProfile,
   updateBasicInfo,
   uploadAvatar,
+  uploadResume,
   addOrUpdateSemester,
   addSkill,
   deleteSkill,
@@ -43,6 +44,7 @@ router.use(authorize("student"));
 router.get("/me", getMyProfile);
 router.put("/basic", updateBasicInfo);
 router.post("/upload-avatar", upload.single("avatar"), uploadAvatar);
+router.post("/upload-resume", upload.single("resume"), uploadResume);
 
 // Academic records
 router.post("/semester", addOrUpdateSemester);

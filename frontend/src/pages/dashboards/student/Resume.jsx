@@ -66,7 +66,7 @@ export default function Resume() {
   const [uploading, setUploading] = useState("");
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  const [analysisTime, setAnalysisTime] = useState(0);
+  const [_analysisTime, setAnalysisTime] = useState(0);
   const [activeTab, setActiveTab] = useState("upload"); // upload | basic | jd-compare
 
   // Auto-hide success messages
@@ -296,7 +296,7 @@ export default function Resume() {
     return "from-red-500 to-pink-500";
   };
 
-  const getBarColor = (score) => {
+  const _getBarColor = (score) => {
     if (score >= 80) return "#10b981";
     if (score >= 60) return "#3b82f6";
     if (score >= 40) return "#f59e0b";

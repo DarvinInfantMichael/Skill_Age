@@ -7,6 +7,7 @@ import {
   Building2,
   BookOpen,
   BarChart,
+  Briefcase,
   Settings,
   Search,
   Mail,
@@ -36,6 +37,11 @@ const menuItems = [
     icon: UserCheck,
     label: "Faculty",
     path: "/dashboard/institution-admin/faculty",
+  },
+  {
+    icon: Briefcase,
+    label: "Placement Officers",
+    path: "/dashboard/institution-admin/placement-officers",
   },
   {
     icon: Building2,
@@ -140,8 +146,10 @@ export default function InstitutionAdminFaculty() {
       <div className="dashboard-content">
         <div className="flex justify-between items-start mb-8">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Faculty Management 👩‍🏫</h1>
-            <p className="text-gray-600">
+            <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+              Faculty Management
+            </h1>
+            <p className="text-sm text-slate-400">
               Manage faculty members and their course assignments
             </p>
           </div>
@@ -160,7 +168,7 @@ export default function InstitutionAdminFaculty() {
               <span className="text-gray-600 text-sm">Total Faculty</span>
               <UserCheck className="w-5 h-5 text-blue-600" />
             </div>
-            <div className="text-3xl font-bold text-blue-600">
+            <div className="text-2xl font-bold text-slate-800 mt-1">
               {faculty.length}
             </div>
           </div>
@@ -169,7 +177,7 @@ export default function InstitutionAdminFaculty() {
               <span className="text-gray-600 text-sm">Active Courses</span>
               <BookOpen className="w-5 h-5 text-green-600" />
             </div>
-            <div className="text-3xl font-bold text-green-600">
+            <div className="text-2xl font-bold text-slate-800 mt-1">
               {courses.filter((c) => c.status === "active").length}
             </div>
           </div>
@@ -178,7 +186,7 @@ export default function InstitutionAdminFaculty() {
               <span className="text-gray-600 text-sm">Departments Covered</span>
               <Building2 className="w-5 h-5 text-purple-600" />
             </div>
-            <div className="text-3xl font-bold text-purple-600">
+            <div className="text-2xl font-bold text-slate-800 mt-1">
               {new Set(faculty.map((f) => f.department).filter(Boolean)).size}
             </div>
           </div>

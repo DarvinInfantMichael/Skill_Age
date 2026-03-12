@@ -42,7 +42,7 @@ const hasAzureCredentials = () =>
 const hasOpenAICredentials = () => !!process.env.OPENAI_API_KEY;
 
 // Returns true if any LLM fallback is available
-const hasAnyLLMCredentials = () =>
+const _hasAnyLLMCredentials = () =>
   hasAzureCredentials() || hasOpenAICredentials();
 
 // Get active LLM client (Azure preferred, then standard OpenAI)
@@ -705,7 +705,7 @@ exports.chat = async (req, res) => {
 
     // Fetch conversation history for context replay from DB (last 15 messages)
     const history = await AIChat.find({ session: session._id })
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .limit(15)
       .lean();
 
@@ -1058,7 +1058,9 @@ exports.getChatHistory = async (req, res) => {
       query.session = latestSession._id;
     }
 
-    const history = await AIChat.find(query).sort({ createdAt: 1 }).limit(100);
+    const history = await AIChat.find(query)
+      .sort({ createdAt: 1, _id: 1 })
+      .limit(100);
 
     res.json({
       success: true,
@@ -1165,5 +1167,52 @@ exports.getSessions = async (req, res) => {
   } catch (error) {
     console.error("Get sessions error:", error);
     res.status(500).json({ message: "Failed to fetch conversation history" });
+  }
+};
+
+/**
+ * @desc    Update chat session title
+ * @route   PATCH /api/ai/sessions/:sessionId/title
+ * @access  Private
+ */
+exports.updateSessionTitle = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { sessionId } = req.params;
+    const { title } = req.body;
+
+    if (!title || typeof title !== "string") {
+      return res.status(400).json({ message: "Title is required" });
+    }
+
+    const cleanTitle = title.trim();
+    if (cleanTitle.length < 3 || cleanTitle.length > 80) {
+      return res
+        .status(400)
+        .json({ message: "Title must be between 3 and 80 characters" });
+    }
+
+    const session = await AIChatSession.findOneAndUpdate(
+      { _id: sessionId, user: userId },
+      { title: cleanTitle },
+      { new: true },
+    );
+
+    if (!session) {
+      return res.status(404).json({ message: "Session not found" });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        id: session._id,
+        title: session.title,
+        isCurrent: session.isCurrent,
+        expiresAt: session.expiresAt,
+      },
+    });
+  } catch (error) {
+    console.error("Update session title error:", error);
+    res.status(500).json({ message: "Failed to update session title" });
   }
 };

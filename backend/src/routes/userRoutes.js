@@ -1,4 +1,4 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
 const {
   getUsers,
@@ -7,25 +7,37 @@ const {
   updateUser,
   deleteUser,
   getStudents,
-  getFaculty
-} = require('../controllers/userController');
-const { protect, authorize } = require('../middleware/auth');
+  getFaculty,
+  getStudentProfileDetails,
+} = require("../controllers/userController");
+const { protect, authorize } = require("../middleware/auth");
 
 // All routes require authentication
 router.use(protect);
 
 // Special routes for students and faculty
-router.get('/students', authorize('institutionadmin', 'faculty'), getStudents);
-router.get('/faculty', authorize('institutionadmin'), getFaculty);
+router.get(
+  "/students",
+  authorize("institutionadmin", "faculty", "placement_officer"),
+  getStudents,
+);
+router.get(
+  "/students/:id/profile",
+  authorize("institutionadmin", "faculty", "placement_officer"),
+  getStudentProfileDetails,
+);
+router.get("/faculty", authorize("institutionadmin"), getFaculty);
 
 // CRUD routes
-router.route('/')
-  .get(authorize('superadmin', 'institutionadmin'), getUsers)
-  .post(authorize('superadmin', 'institutionadmin'), createUser);
+router
+  .route("/")
+  .get(authorize("superadmin", "institutionadmin"), getUsers)
+  .post(authorize("superadmin", "institutionadmin"), createUser);
 
-router.route('/:id')
+router
+  .route("/:id")
   .get(getUser)
-  .put(authorize('superadmin', 'institutionadmin'), updateUser)
-  .delete(authorize('superadmin', 'institutionadmin'), deleteUser);
+  .put(authorize("superadmin", "institutionadmin"), updateUser)
+  .delete(authorize("superadmin", "institutionadmin"), deleteUser);
 
 module.exports = router;

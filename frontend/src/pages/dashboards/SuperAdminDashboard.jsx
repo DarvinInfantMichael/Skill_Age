@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   Users,
   Building2,
+  Briefcase,
   CreditCard,
   BarChart,
   Settings,
@@ -46,6 +47,11 @@ export default function SuperAdminDashboard() {
       path: "/dashboard/super-admin/institutions",
     },
     { icon: Users, label: "Users", path: "/dashboard/super-admin/users" },
+    {
+      icon: Briefcase,
+      label: "Recruiters",
+      path: "/dashboard/super-admin/recruiters",
+    },
     {
       icon: CreditCard,
       label: "Subscriptions",
@@ -109,15 +115,19 @@ export default function SuperAdminDashboard() {
       <DashboardSidebar role="super-admin" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Platform Overview 🌐</h1>
-          <p className="text-gray-600">Monitor and manage all institutions</p>
+        <div className="mb-5">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Platform Overview
+          </h1>
+          <p className="text-sm text-slate-400">
+            Monitor and manage all institutions
+          </p>
         </div>
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <p className="mt-4 text-gray-600">Loading dashboard...</p>
+            <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent" />
+            <p className="mt-3 text-sm text-slate-400">Loading dashboard...</p>
           </div>
         ) : (
           <>
@@ -152,7 +162,9 @@ export default function SuperAdminDashboard() {
             {/* Charts */}
             <div className="grid lg:grid-cols-3 gap-6 mb-8">
               <div className="lg:col-span-2 card">
-                <h3 className="text-xl font-bold mb-6">Users by Role</h3>
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">
+                  Users by Role
+                </h3>
                 <ResponsiveContainer width="100%" height={300}>
                   <RechartsBarChart
                     data={[
@@ -187,7 +199,9 @@ export default function SuperAdminDashboard() {
               </div>
 
               <div className="card">
-                <h3 className="text-xl font-bold mb-6">Plan Distribution</h3>
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">
+                  Plan Distribution
+                </h3>
                 {planDistribution.length > 0 ? (
                   <>
                     <ResponsiveContainer width="100%" height={250}>
@@ -233,7 +247,9 @@ export default function SuperAdminDashboard() {
             {/* Institutions Table */}
             <div className="card">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold">All Institutions</h3>
+                <h3 className="text-sm font-semibold text-slate-800">
+                  All Institutions
+                </h3>
                 <button
                   onClick={() =>
                     (window.location.href =

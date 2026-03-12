@@ -1,13 +1,10 @@
 import { useState, useEffect } from "react";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import {
-  Building2,
   MapPin,
   DollarSign,
   Calendar,
-  Clock,
-  Users,
-  TrendingUp,
+  Briefcase,
   CheckCircle,
   XCircle,
   Search,
@@ -80,11 +77,13 @@ export default function Placements() {
       <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">
-            Placement Opportunities 💼
+        <div className="mb-5">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Placement Opportunities
           </h1>
-          <p className="text-gray-600">Browse and apply for placement drives</p>
+          <p className="text-sm text-slate-400">
+            Browse and apply for placement drives
+          </p>
         </div>
 
         {success && (
@@ -95,40 +94,36 @@ export default function Placements() {
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <p className="mt-4 text-gray-600">Loading placements...</p>
+            <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent"></div>
+            <p className="mt-3 text-sm text-slate-400">Loading placements…</p>
           </div>
         ) : (
           <>
             {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-              <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-green-100 text-sm">Open Drives</span>
-                  <Briefcase className="w-5 h-5 text-green-200" />
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+              <div className="card">
+                <span className="text-xs text-slate-400">Open Drives</span>
+                <div className="text-2xl font-bold text-slate-800 mt-1">
+                  {openCount}
                 </div>
-                <div className="text-4xl font-bold">{openCount}</div>
               </div>
-              <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-blue-100 text-sm">Applied</span>
-                  <Clock className="w-5 h-5 text-blue-200" />
+              <div className="card">
+                <span className="text-xs text-slate-400">Applied</span>
+                <div className="text-2xl font-bold text-slate-800 mt-1">
+                  {appliedCount}
                 </div>
-                <div className="text-4xl font-bold">{appliedCount}</div>
               </div>
-              <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-purple-100 text-sm">Selected</span>
-                  <CheckCircle className="w-5 h-5 text-purple-200" />
+              <div className="card">
+                <span className="text-xs text-slate-400">Selected</span>
+                <div className="text-2xl font-bold text-slate-800 mt-1">
+                  {selectedCount}
                 </div>
-                <div className="text-4xl font-bold">{selectedCount}</div>
               </div>
-              <div className="card bg-gradient-to-br from-orange-500 to-orange-600 text-white">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-orange-100 text-sm">Total Drives</span>
-                  <Building2 className="w-5 h-5 text-orange-200" />
+              <div className="card">
+                <span className="text-xs text-slate-400">Total Drives</span>
+                <div className="text-2xl font-bold text-slate-800 mt-1">
+                  {placements.length}
                 </div>
-                <div className="text-4xl font-bold">{placements.length}</div>
               </div>
             </div>
 
@@ -170,14 +165,16 @@ export default function Placements() {
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
-                        <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg flex items-center justify-center text-white font-bold text-lg">
+                        <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center text-gray-600 font-semibold text-sm">
                           {placement.company[0]}
                         </div>
                         <div>
-                          <h3 className="text-xl font-bold">
+                          <h3 className="text-base font-semibold text-slate-900">
                             {placement.company}
                           </h3>
-                          <p className="text-gray-600">{placement.role}</p>
+                          <p className="text-sm text-slate-500">
+                            {placement.role}
+                          </p>
                         </div>
                       </div>
                     </div>

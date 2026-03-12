@@ -233,6 +233,15 @@ const studentProfileSchema = new mongoose.Schema(
     certifications: [certificationSchema],
 
     // Placement & Job Applications
+    placementOpted: {
+      type: Boolean,
+      default: false,
+    },
+    resume: {
+      url: String,
+      fileName: String,
+      uploadedAt: Date,
+    },
     jobApplications: [jobApplicationSchema],
     currentPlacement: placementStatusSchema,
 

@@ -138,7 +138,7 @@ export default function Login() {
   return (
     <>
       <Navbar minimal />
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center p-4 pt-24">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4 pt-24">
         <div className="w-full max-w-5xl flex gap-6">
           {/* Demo Credentials - Left Side */}
           <div className="w-72 flex-shrink-0">
@@ -158,7 +158,7 @@ export default function Login() {
                       key={key}
                       type="button"
                       onClick={() => handleDemoLogin(key)}
-                      className="group relative overflow-hidden rounded-lg p-3 bg-white border-2 border-gray-200 hover:border-transparent transition-all duration-300 hover:shadow-xl hover:scale-105 w-full"
+                      className="group relative overflow-hidden rounded-lg p-3 bg-white border-2 border-gray-200 hover:border-transparent transition-all duration-300 hover:shadow-lg w-full"
                     >
                       <div
                         className={`absolute inset-0 bg-gradient-to-br ${cred.color} opacity-0 group-hover:opacity-10 transition-opacity duration-300`}
@@ -183,10 +183,9 @@ export default function Login() {
                 })}
               </div>
 
-              <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
-                <p className="text-xs text-blue-800">
-                  <strong>💡 Tip:</strong> Click any role above for instant
-                  access!
+              <div className="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                <p className="text-xs text-gray-600">
+                  <strong>Tip:</strong> Click any role above for instant access!
                 </p>
               </div>
             </div>
@@ -272,12 +271,12 @@ export default function Login() {
                     />
                     <span className="text-xs text-gray-600">Remember me</span>
                   </label>
-                  <a
-                    href="#"
+                  <Link
+                    to="/forgot-password"
                     className="text-xs text-blue-600 hover:text-blue-700 font-medium"
                   >
                     Forgot password?
-                  </a>
+                  </Link>
                 </div>
 
                 {/* Submit */}

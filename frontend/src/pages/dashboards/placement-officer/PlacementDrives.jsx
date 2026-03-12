@@ -17,7 +17,6 @@ import {
   ArrowRight,
   LayoutDashboard,
   Building2,
-  FileText,
   Settings,
 } from "lucide-react";
 import { placementDriveService } from "../../../services";
@@ -44,11 +43,6 @@ const menuItems = [
     icon: Building2,
     label: "Companies",
     path: "/dashboard/placement-officer/companies",
-  },
-  {
-    icon: FileText,
-    label: "Resumes",
-    path: "/dashboard/placement-officer/resumes",
   },
   {
     icon: Settings,
@@ -116,8 +110,10 @@ export default function InstitutionPlacementDashboard() {
       <div className="dashboard-content">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Placement Drives 🚀</h1>
-            <p className="text-gray-600">
+            <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+              Placement Drives
+            </h1>
+            <p className="text-sm text-slate-400">
               Manage all placement activities and applications
             </p>
           </div>
@@ -308,22 +304,22 @@ export default function InstitutionPlacementDashboard() {
 
 function StatsCard({ icon: Icon, label, value, color }) {
   const colors = {
-    blue: "from-blue-500 to-indigo-600",
-    green: "from-emerald-500 to-green-600",
-    purple: "from-purple-500 to-indigo-600",
+    blue: "bg-blue-100",
+    green: "bg-emerald-100",
+    purple: "bg-purple-100",
   };
 
   return (
     <div className="card hover:shadow-md transition-shadow">
-      <div className="flex items-center gap-5">
+      <div className="flex items-center gap-4">
         <div
-          className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${colors[color]} flex items-center justify-center shadow-lg`}
+          className={`w-10 h-10 rounded-lg ${colors[color]} flex items-center justify-center`}
         >
-          <Icon className="w-7 h-7 text-white" />
+          <Icon className="w-5 h-5 text-slate-600" />
         </div>
         <div>
-          <p className="text-3xl font-bold text-gray-900">{value}</p>
-          <p className="text-sm font-medium text-gray-500">{label}</p>
+          <p className="text-xs text-slate-400">{label}</p>
+          <p className="text-2xl font-bold text-slate-800">{value}</p>
         </div>
       </div>
     </div>

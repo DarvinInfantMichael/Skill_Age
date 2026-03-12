@@ -12,6 +12,7 @@ const {
   clearChatHistory,
   newChat,
   getSessions,
+  updateSessionTitle,
 } = require("../controllers/aiController");
 
 // Configure multer for in-memory PDF/DOCX storage
@@ -40,6 +41,7 @@ router.post("/analyze-resume-jd", analyzeResumeWithJD);
 router.post("/chat", chat);
 router.post("/new-chat", newChat);
 router.get("/sessions", getSessions);
+router.patch("/sessions/:sessionId/title", updateSessionTitle);
 router.get("/chat-history", getChatHistory);
 router.delete("/chat-history", clearChatHistory);
 router.get("/recommendations", getRecommendations);

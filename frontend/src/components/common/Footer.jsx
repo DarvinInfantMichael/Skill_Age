@@ -130,24 +130,24 @@ export default function Footer() {
             &copy; 2026 SkillSage AI. All rights reserved.
           </p>
           <div className="flex gap-6 text-sm">
-            <a
-              href="#"
+            <Link
+              to="/privacy"
               className="text-gray-500 hover:text-violet-400 transition-colors"
             >
               Privacy Policy
-            </a>
-            <a
-              href="#"
+            </Link>
+            <Link
+              to="/terms"
               className="text-gray-500 hover:text-violet-400 transition-colors"
             >
               Terms of Service
-            </a>
-            <a
-              href="#"
+            </Link>
+            <Link
+              to="/cookies"
               className="text-gray-500 hover:text-violet-400 transition-colors"
             >
               Cookie Policy
-            </a>
+            </Link>
           </div>
         </div>
       </div>

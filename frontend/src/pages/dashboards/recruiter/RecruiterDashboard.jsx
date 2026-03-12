@@ -68,9 +68,13 @@ export default function RecruiterDashboard() {
       <DashboardSidebar role="recruiter" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Recruiter Dashboard</h1>
-          <p className="text-gray-600">Overview of your hiring activities</p>
+        <div className="mb-5">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Recruiter Dashboard
+          </h1>
+          <p className="text-sm text-slate-400">
+            Overview of your hiring activities
+          </p>
         </div>
 
         {/* Stats Grid */}

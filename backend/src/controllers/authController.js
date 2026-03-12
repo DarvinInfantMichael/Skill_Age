@@ -1,11 +1,11 @@
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
-const Institution = require('../models/Institution');
+const jwt = require("jsonwebtoken");
+const User = require("../models/User");
+const Institution = require("../models/Institution");
 
 // Generate JWT Token
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: '30d'
+    expiresIn: "30d",
   });
 };
 
@@ -19,17 +19,17 @@ exports.register = async (req, res) => {
     // Check if user exists
     const userExists = await User.findOne({ email });
     if (userExists) {
-      return res.status(400).json({ message: 'User already exists' });
+      return res.status(400).json({ message: "User already exists" });
     }
 
-    // Validate institution for non-superadmin and non-recruiter roles
-    if (!['superadmin', 'recruiter'].includes(role)) {
+    // Validate institution for institution-bound roles only
+    if (["institutionadmin", "faculty", "placement_officer"].includes(role)) {
       if (!institution) {
-        return res.status(400).json({ message: 'Institution is required' });
+        return res.status(400).json({ message: "Institution is required" });
       }
       const institutionExists = await Institution.findById(institution);
       if (!institutionExists) {
-        return res.status(400).json({ message: 'Institution not found' });
+        return res.status(400).json({ message: "Institution not found" });
       }
     }
 
@@ -43,7 +43,7 @@ exports.register = async (req, res) => {
       email: user.email,
       role: user.role,
       institution: user.institution,
-      token: generateToken(user._id)
+      token: generateToken(user._id),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -58,21 +58,24 @@ exports.login = async (req, res) => {
     const { email, password } = req.body;
 
     // Check for user
-    const user = await User.findOne({ email }).populate('institution', 'name code');
+    const user = await User.findOne({ email }).populate(
+      "institution",
+      "name code",
+    );
 
     if (!user) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ message: "Invalid credentials" });
     }
 
     // Check password
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ message: "Invalid credentials" });
     }
 
     // Check if user is active
-    if (user.status !== 'active') {
-      return res.status(403).json({ message: 'Account is not active' });
+    if (user.status !== "active") {
+      return res.status(403).json({ message: "Account is not active" });
     }
 
     res.json({
@@ -82,7 +85,7 @@ exports.login = async (req, res) => {
       email: user.email,
       role: user.role,
       institution: user.institution,
-      token: generateToken(user._id)
+      token: generateToken(user._id),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -95,9 +98,9 @@ exports.login = async (req, res) => {
 exports.getMe = async (req, res) => {
   try {
     const user = await User.findById(req.user._id)
-      .select('-password')
-      .populate('institution', 'name code');
-    
+      .select("-password")
+      .populate("institution", "name code");
+
     res.json(user);
   } catch (error) {
     res.status(500).json({ message: error.message });

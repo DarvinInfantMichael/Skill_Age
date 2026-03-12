@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import { ChevronRight } from "lucide-react";
@@ -9,49 +8,41 @@ import { roadmaps } from "../../../constants/roadmapsData";
 export default function Roadmaps() {
   const navigate = useNavigate();
   return (
-    <div className="flex min-h-screen bg-[#f9fafb]">
+    <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="student" menuItems={studentMenuItems} />
-      <div className="flex-1 dashboard-content overflow-y-auto relative">
-        <div
-          className="absolute inset-0 pointer-events-none opacity-[0.03]"
-          style={{
-            backgroundImage: "radial-gradient(#000 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        />
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 relative z-10">
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <h1 className="text-5xl sm:text-7xl font-black mb-4 text-gray-900 tracking-tight">
-              Explore Roadmaps 🗺️
-            </h1>
-            <p className="text-gray-400 text-lg sm:text-xl font-medium mb-12 max-w-2xl">
-              Step-by-step guides to help you master your career path and stay ahead in 2026.
-            </p>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {Object.entries(roadmaps).map(([key, rm]) => (
-                <motion.button
-                  whileHover={{ y: -5, transition: { duration: 0.2 } }}
-                  key={key}
-                  onClick={() => navigate(`/dashboard/student/roadmaps/${key}`)}
-                  className="group relative bg-white p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-xl hover:border-blue-200 text-left transition-all"
-                >
-                  <div
-                    className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${rm.gradient} flex items-center justify-center text-3xl shadow-sm mb-4 group-hover:scale-110 transition-transform`}
-                  >
-                    {rm.emoji}
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-1">{rm.title}</h3>
-                  <p className="text-gray-500 text-sm line-clamp-2">{rm.description}</p>
-                  <div className="mt-4 flex items-center justify-between">
-                    <span className="text-xs font-semibold px-2 py-1 bg-gray-50 text-gray-600 rounded-md border border-gray-100">
-                      {rm.stages.length} Stages
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-blue-500 transition-colors" />
-                  </div>
-                </motion.button>
-              ))}
-            </div>
-          </div>
+      <div className="dashboard-content">
+        <div className="mb-5">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Explore Roadmaps
+          </h1>
+          <p className="text-sm text-slate-400">
+            Step-by-step guides to help you master your career path.
+          </p>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Object.entries(roadmaps).map(([key, rm]) => (
+            <button
+              key={key}
+              onClick={() => navigate(`/dashboard/student/roadmaps/${key}`)}
+              className="group relative bg-white p-5 rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-gray-300 text-left transition-shadow"
+            >
+              <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center text-xl mb-3">
+                {rm.emoji}
+              </div>
+              <h3 className="text-sm font-semibold text-slate-900 mb-1">
+                {rm.title}
+              </h3>
+              <p className="text-xs text-slate-500 line-clamp-2">
+                {rm.description}
+              </p>
+              <div className="mt-3 flex items-center justify-between">
+                <span className="text-xs font-medium px-2 py-0.5 bg-gray-50 text-gray-500 rounded-md border border-gray-100">
+                  {rm.stages.length} Stages
+                </span>
+                <ChevronRight className="w-3.5 h-3.5 text-gray-300 group-hover:text-slate-600 transition-colors" />
+              </div>
+            </button>
+          ))}
         </div>
       </div>
     </div>

@@ -65,6 +65,11 @@ export default function Users() {
     },
     { icon: UsersIcon, label: "Users", path: "/dashboard/super-admin/users" },
     {
+      icon: Briefcase,
+      label: "Recruiters",
+      path: "/dashboard/super-admin/recruiters",
+    },
+    {
       icon: CreditCard,
       label: "Subscriptions",
       path: "/dashboard/super-admin/subscriptions",
@@ -448,6 +453,10 @@ export default function Users() {
                               {user.institution.code}
                             </div>
                           </div>
+                        ) : user.role === "student" ? (
+                          <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                            Individual account
+                          </span>
                         ) : (
                           <span className="text-gray-400">-</span>
                         )}

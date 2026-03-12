@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { Menu, X, Sparkles } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
+import logo from "../../assets/3.png";
 
 export default function Navbar({ minimal = false }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -35,19 +36,18 @@ export default function Navbar({ minimal = false }) {
         <div className="flex justify-between items-center h-20">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-violet-600 to-fuchsia-600 rounded-xl blur-md opacity-75 group-hover:opacity-100 transition-opacity"></div>
-              <div className="relative w-11 h-11 bg-gradient-to-br from-violet-500 to-fuchsia-500 rounded-xl flex items-center justify-center shadow-lg">
-                <Sparkles className="w-6 h-6 text-white" strokeWidth={2.5} />
-              </div>
-            </div>
+            <img
+              src={logo}
+              alt="SkillSage AI Logo"
+              className="w-11 h-11 object-cover rounded-xl "
+            />
             <span className="text-2xl font-bold tracking-tight">
               <span className={logoTextClass}>Skill</span>
               <span className="bg-gradient-to-r from-violet-400 to-fuchsia-400 bg-clip-text text-transparent">
                 Sage
               </span>
               <span
-                className={`${minimal ? "text-violet-600" : "text-violet-400"} ml-1 text-lg font-light`}
+                className={`${minimal ? "text-violet-600" : "text-violet-400"} ml-1 text-2xl font-bold `}
               >
                 AI
               </span>

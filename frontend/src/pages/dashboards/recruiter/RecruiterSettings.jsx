@@ -108,20 +108,22 @@ export default function RecruiterSettings() {
       <DashboardSidebar role="recruiter" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Company Settings ⚙️</h1>
-          <p className="text-gray-600">
+        <div className="mb-5">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Company Settings
+          </h1>
+          <p className="text-sm text-slate-400">
             Update your company profile and recruiter information
           </p>
         </div>
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
-            <p className="text-gray-600">Loading profile...</p>
+            <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent" />
+            <p className="mt-3 text-sm text-slate-400">Loading profile...</p>
           </div>
         ) : (
-          <form onSubmit={handleSave} className="max-w-3xl space-y-6">
+          <form onSubmit={handleSave} className="space-y-5">
             {success && (
               <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-xl text-green-700">
                 <CheckCircle className="w-5 h-5 shrink-0" />
@@ -137,9 +139,11 @@ export default function RecruiterSettings() {
 
             {/* Company Info */}
             <div className="card">
-              <div className="flex items-center gap-3 mb-6">
-                <Building2 className="w-6 h-6 text-blue-600" />
-                <h2 className="text-xl font-bold">Company Information</h2>
+              <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
+                <Building2 className="w-4 h-4 text-slate-500" />
+                <h2 className="text-sm font-semibold text-slate-800">
+                  Company Information
+                </h2>
               </div>
               <div className="space-y-4">
                 <div className="grid md:grid-cols-2 gap-4">
@@ -226,9 +230,11 @@ export default function RecruiterSettings() {
 
             {/* Contact & Links */}
             <div className="card">
-              <div className="flex items-center gap-3 mb-6">
-                <Globe className="w-6 h-6 text-purple-600" />
-                <h2 className="text-xl font-bold">Contact & Online Presence</h2>
+              <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
+                <Globe className="w-4 h-4 text-slate-500" />
+                <h2 className="text-sm font-semibold text-slate-800">
+                  Contact &amp; Online Presence
+                </h2>
               </div>
               <div className="space-y-4">
                 <div className="grid md:grid-cols-2 gap-4">
@@ -309,29 +315,31 @@ export default function RecruiterSettings() {
 
             {/* Company Profile Preview */}
             {form.companyName && (
-              <div className="card bg-gradient-to-br from-blue-50 to-purple-50 border-blue-200">
-                <h3 className="font-bold text-lg mb-4 text-gray-800">
+              <div className="card">
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">
                   Profile Preview
                 </h3>
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-xl font-bold">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 text-sm font-semibold shrink-0">
                     {form.companyName.substring(0, 2).toUpperCase()}
                   </div>
                   <div>
-                    <h4 className="text-xl font-bold">{form.companyName}</h4>
-                    <p className="text-gray-600">
+                    <h4 className="text-sm font-semibold text-slate-900">
+                      {form.companyName}
+                    </h4>
+                    <p className="text-xs text-slate-500">
                       {form.industry} {form.size && `· ${form.size} employees`}
                     </p>
                     {form.location && (
-                      <p className="text-sm text-gray-500 flex items-center gap-1">
-                        <MapPin className="w-4 h-4" />
+                      <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+                        <MapPin className="w-3 h-3" />
                         {form.location}
                       </p>
                     )}
                   </div>
                 </div>
                 {form.description && (
-                  <p className="mt-4 text-gray-700 text-sm bg-white p-3 rounded-lg">
+                  <p className="mt-3 text-xs text-slate-500 bg-gray-50 p-3 rounded-lg border border-gray-100">
                     {form.description}
                   </p>
                 )}

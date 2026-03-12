@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Users,
   Building2,
+  Briefcase,
   CreditCard,
   BarChart,
   Settings,
@@ -59,6 +60,11 @@ export default function Institutions() {
       path: "/dashboard/super-admin/institutions",
     },
     { icon: Users, label: "Users", path: "/dashboard/super-admin/users" },
+    {
+      icon: Briefcase,
+      label: "Recruiters",
+      path: "/dashboard/super-admin/recruiters",
+    },
     {
       icon: CreditCard,
       label: "Subscriptions",

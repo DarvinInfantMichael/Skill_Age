@@ -13,6 +13,7 @@ import {
   Edit2,
   ExternalLink,
   FileText,
+  Download,
   Github,
   Globe,
   GraduationCap,
@@ -23,6 +24,7 @@ import {
   Target,
   Trash2,
   Trophy,
+  Upload,
   User,
   X,
 } from "lucide-react";
@@ -153,12 +155,14 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [resumeUploading, setResumeUploading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState("");
   const [formData, setFormData] = useState({});
   const avatarInputRef = useRef(null);
+  const resumeInputRef = useRef(null);
 
   // Section refs (rules of hooks — must be declared unconditionally)
   const overviewRef = useRef(null);
@@ -249,6 +253,41 @@ export default function Profile() {
     } finally {
       setAvatarUploading(false);
       if (avatarInputRef.current) avatarInputRef.current.value = "";
+    }
+  };
+
+  const handleResumeChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = [
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError("Resume must be PDF, DOC, or DOCX");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Resume must be smaller than 5 MB");
+      return;
+    }
+
+    try {
+      setResumeUploading(true);
+      setError("");
+      const res = await profileService.uploadResume(file);
+      setProfile((prev) => ({ ...prev, resume: res.data.data }));
+      setSuccess("Resume uploaded successfully");
+      setTimeout(() => setSuccess(""), 3000);
+    } catch {
+      setError("Failed to upload resume");
+    } finally {
+      setResumeUploading(false);
+      if (resumeInputRef.current) resumeInputRef.current.value = "";
     }
   };
 
@@ -1389,6 +1428,90 @@ export default function Profile() {
                 </div>
               }
             >
+              <div className="mb-5 rounded-lg border border-gray-100 bg-gray-50 p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      Placement Opt-in
+                    </p>
+                    <p className="text-sm text-slate-600">
+                      {profile?.placementOpted
+                        ? "You are visible to placement officers"
+                        : "Enable this to appear in placement officer student list"}
+                    </p>
+                  </div>
+                  <button
+                    role="switch"
+                    aria-checked={!!profile?.placementOpted}
+                    onClick={async () => {
+                      const next = !profile?.placementOpted;
+                      const previous = !!profile?.placementOpted;
+                      setProfile((p) => ({ ...p, placementOpted: next }));
+                      try {
+                        await profileService.updateCareerPreferences({
+                          ...(profile?.careerPreferences || {}),
+                          placementOpted: next,
+                        });
+                      } catch {
+                        setProfile((p) => ({ ...p, placementOpted: previous }));
+                        setError("Failed to update placement opt-in");
+                      }
+                    }}
+                    className={`relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full transition-colors ${
+                      profile?.placementOpted ? "bg-indigo-500" : "bg-gray-300"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                        profile?.placementOpted
+                          ? "translate-x-5"
+                          : "translate-x-0.5"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="mt-4 border-t border-gray-200 pt-3">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    Resume
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={resumeInputRef}
+                      type="file"
+                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      className="hidden"
+                      onChange={handleResumeChange}
+                    />
+                    <button
+                      onClick={() => resumeInputRef.current?.click()}
+                      disabled={resumeUploading}
+                      className="btn btn-secondary"
+                      type="button"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      {resumeUploading ? "Uploading..." : "Upload Resume"}
+                    </button>
+                    {profile?.resume?.url && (
+                      <a
+                        href={profile.resume.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-secondary"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Download Resume
+                      </a>
+                    )}
+                  </div>
+                  {profile?.resume?.fileName && (
+                    <p className="mt-2 text-xs text-slate-500">
+                      Latest: {profile.resume.fileName}
+                    </p>
+                  )}
+                </div>
+              </div>
+
               {/* Placed banner */}
               {profile?.currentPlacement?.isPlaced && (
                 <div className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
@@ -1506,10 +1629,10 @@ export default function Profile() {
               action={
                 <button
                   onClick={() =>
-                    handleOpenModal(
-                      "preferences",
-                      profile?.careerPreferences ?? {},
-                    )
+                    handleOpenModal("preferences", {
+                      ...(profile?.careerPreferences ?? {}),
+                      placementOpted: !!profile?.placementOpted,
+                    })
                   }
                   className="btn btn-secondary"
                 >
@@ -1580,6 +1703,14 @@ export default function Profile() {
                       {profile.careerPreferences.willingToRelocate
                         ? "Yes"
                         : "No"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      Placement Opted
+                    </p>
+                    <p className="text-sm text-slate-700">
+                      {profile?.placementOpted ? "Yes" : "No"}
                     </p>
                   </div>
                 </div>
@@ -2458,6 +2589,15 @@ function ProfileModal({
                     </select>
                   </FormField>
                 </div>
+                <label className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={!!data.placementOpted}
+                    onChange={(e) => set("placementOpted", e.target.checked)}
+                    className="h-4 w-4 rounded accent-indigo-500"
+                  />
+                  Opt in for placement opportunities
+                </label>
               </>
             )}
 

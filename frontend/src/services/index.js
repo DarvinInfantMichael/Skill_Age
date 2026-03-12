@@ -37,6 +37,8 @@ export const userService = {
   update: (id, data) => axiosInstance.put(API_ENDPOINTS.USERS.UPDATE(id), data),
   delete: (id) => axiosInstance.delete(API_ENDPOINTS.USERS.DELETE(id)),
   getStudents: () => axiosInstance.get(API_ENDPOINTS.USERS.STUDENTS),
+  getStudentProfile: (id) =>
+    axiosInstance.get(API_ENDPOINTS.USERS.STUDENT_PROFILE(id)),
   getFaculty: () => axiosInstance.get(API_ENDPOINTS.USERS.FACULTY),
 };
 
@@ -173,6 +175,10 @@ export const aiService = {
     }),
   newChat: () => axiosInstance.post(API_ENDPOINTS.AI.NEW_CHAT),
   getSessions: () => axiosInstance.get(API_ENDPOINTS.AI.GET_SESSIONS),
+  updateSessionTitle: (sessionId, title) =>
+    axiosInstance.patch(API_ENDPOINTS.AI.UPDATE_SESSION_TITLE(sessionId), {
+      title,
+    }),
 };
 
 /**
@@ -265,6 +271,15 @@ export const profileService = {
       headers: { "Content-Type": "multipart/form-data" },
     });
   },
+
+  // Upload resume
+  uploadResume: (file) => {
+    const fd = new FormData();
+    fd.append("resume", file);
+    return axiosInstance.post(API_ENDPOINTS.PROFILE.UPLOAD_RESUME, fd, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
 };
 
 /**
@@ -315,6 +330,15 @@ export const placementDriveService = {
     ),
   getInstitutionDrives: () =>
     axiosInstance.get(API_ENDPOINTS.PLACEMENT_DRIVES.GET_INSTITUTION_DRIVES),
+  getCompanyMails: (companyName) =>
+    axiosInstance.get(
+      API_ENDPOINTS.PLACEMENT_DRIVES.GET_COMPANY_MAILS(companyName),
+    ),
+  sendCompanyMail: (companyName, data) =>
+    axiosInstance.post(
+      API_ENDPOINTS.PLACEMENT_DRIVES.SEND_COMPANY_MAIL(companyName),
+      data,
+    ),
 };
 
 import { recruiterService } from "./recruiterService";

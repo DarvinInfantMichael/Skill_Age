@@ -107,17 +107,19 @@ export default function FacultyDashboard() {
       <DashboardSidebar role="faculty" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">
-            Welcome, {user?.firstName || "Professor"}! 👨‍🏫
+        <div className="mb-5">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Welcome back, {user?.firstName || "Professor"}
           </h1>
-          <p className="text-gray-600">{user?.department || "Department"}</p>
+          <p className="text-sm text-slate-400">
+            {user?.department || "Department"}
+          </p>
         </div>
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <p className="mt-4 text-gray-600">Loading dashboard...</p>
+            <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent" />
+            <p className="mt-3 text-sm text-slate-400">Loading dashboard...</p>
           </div>
         ) : (
           <>
@@ -152,7 +154,9 @@ export default function FacultyDashboard() {
             {/* Charts */}
             <div className="grid lg:grid-cols-2 gap-6 mb-8">
               <div className="card">
-                <h3 className="text-xl font-bold mb-6">Students per Course</h3>
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">
+                  Students per Course
+                </h3>
                 {coursePerformance.length > 0 ? (
                   <ResponsiveContainer width="100%" height={300}>
                     <RechartsBarChart data={coursePerformance}>
@@ -175,7 +179,7 @@ export default function FacultyDashboard() {
               </div>
 
               <div className="card">
-                <h3 className="text-xl font-bold mb-4">
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">
                   AI Performance Insights
                 </h3>
                 <div className="space-y-3">
@@ -212,7 +216,9 @@ export default function FacultyDashboard() {
             {/* Recent Submissions */}
             <div className="card">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold">Recent Submissions</h3>
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Recent Submissions
+                </h3>
                 <button
                   onClick={() =>
                     (window.location.href = "/dashboard/faculty/assignments")

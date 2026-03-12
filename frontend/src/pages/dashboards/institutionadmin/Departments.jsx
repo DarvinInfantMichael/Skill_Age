@@ -7,6 +7,7 @@ import {
   Building2,
   BookOpen,
   BarChart,
+  Briefcase,
   Settings,
   Search,
   Plus,
@@ -35,6 +36,11 @@ const menuItems = [
     icon: UserCheck,
     label: "Faculty",
     path: "/dashboard/institution-admin/faculty",
+  },
+  {
+    icon: Briefcase,
+    label: "Placement Officers",
+    path: "/dashboard/institution-admin/placement-officers",
   },
   {
     icon: Building2,
@@ -155,8 +161,10 @@ export default function InstitutionAdminDepartments() {
       <div className="dashboard-content">
         <div className="flex justify-between items-start mb-8">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Departments 🏛️</h1>
-            <p className="text-gray-600">
+            <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+              Departments
+            </h1>
+            <p className="text-sm text-slate-400">
               Manage institution departments and their details
             </p>
           </div>
@@ -175,7 +183,7 @@ export default function InstitutionAdminDepartments() {
               <span className="text-gray-600 text-sm">Total Departments</span>
               <Building2 className="w-5 h-5 text-blue-600" />
             </div>
-            <div className="text-3xl font-bold text-blue-600">
+            <div className="text-2xl font-bold text-slate-800 mt-1">
               {departments.length}
             </div>
           </div>
@@ -184,7 +192,7 @@ export default function InstitutionAdminDepartments() {
               <span className="text-gray-600 text-sm">Total Students</span>
               <Users className="w-5 h-5 text-green-600" />
             </div>
-            <div className="text-3xl font-bold text-green-600">
+            <div className="text-2xl font-bold text-slate-800 mt-1">
               {allUsers.filter((u) => u.role === "student").length}
             </div>
           </div>
@@ -193,7 +201,7 @@ export default function InstitutionAdminDepartments() {
               <span className="text-gray-600 text-sm">With Faculty Heads</span>
               <UserCheck className="w-5 h-5 text-purple-600" />
             </div>
-            <div className="text-3xl font-bold text-purple-600">
+            <div className="text-2xl font-bold text-slate-800 mt-1">
               {departments.filter((d) => d.head).length}
             </div>
           </div>

@@ -19,6 +19,8 @@ const {
   getDriveApplications,
   updateApplicationStatus,
   getInstitutionDrives,
+  sendCompanyMail,
+  getCompanyMailHistory,
 } = require("../controllers/placementDriveController");
 
 // Public/Student routes
@@ -77,6 +79,20 @@ router.get(
   protect,
   authorize("institutionadmin", "faculty", "placement_officer"),
   getInstitutionDrives,
+);
+
+router.get(
+  "/companies/:companyName/mails",
+  protect,
+  authorize("institutionadmin", "faculty", "placement_officer"),
+  getCompanyMailHistory,
+);
+
+router.post(
+  "/companies/:companyName/mails/send",
+  protect,
+  authorize("institutionadmin", "faculty", "placement_officer"),
+  sendCompanyMail,
 );
 
 module.exports = router;

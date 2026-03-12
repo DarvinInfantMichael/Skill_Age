@@ -8,6 +8,7 @@ import {
   EyeOff,
   User,
   Building2,
+  Briefcase,
   AlertCircle,
 } from "lucide-react";
 import Navbar from "../../components/common/Navbar";
@@ -15,7 +16,7 @@ import { AuthContext } from "../../context/AuthContext";
 
 export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
-  const [userType, setUserType] = useState("student"); // 'student' or 'institution'
+  const [userType, setUserType] = useState("student"); // 'student' | 'recruiter' | 'institution'
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -59,13 +60,20 @@ export default function Signup() {
         lastName,
         email: formData.email,
         password: formData.password,
-        role: userType === "institution" ? "institutionadmin" : "student",
+        role:
+          userType === "institution"
+            ? "institutionadmin"
+            : userType === "recruiter"
+              ? "recruiter"
+              : "student",
       };
 
       await signup(userData);
 
       if (userType === "institution") {
         navigate("/onboarding/institution");
+      } else if (userType === "recruiter") {
+        navigate("/dashboard/recruiter");
       } else {
         navigate("/dashboard/student");
       }
@@ -80,7 +88,7 @@ export default function Signup() {
   return (
     <>
       <Navbar minimal />
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center p-4 pt-24">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4 pt-24">
         <div className="w-full max-w-5xl flex gap-6">
           {/* User Type Selection - Left Side */}
           <div className="w-72 flex-shrink-0">
@@ -132,6 +140,41 @@ export default function Signup() {
 
                 <button
                   type="button"
+                  onClick={() => setUserType("recruiter")}
+                  className={`w-full p-3 rounded-lg border-2 transition-all duration-300 hover:shadow-lg ${
+                    userType === "recruiter"
+                      ? "border-emerald-600 bg-emerald-50 shadow-md"
+                      : "border-gray-200 hover:border-gray-300"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                        userType === "recruiter"
+                          ? "bg-gradient-to-br from-emerald-500 to-emerald-600"
+                          : "bg-gray-100"
+                      }`}
+                    >
+                      <Briefcase
+                        className={`w-5 h-5 ${userType === "recruiter" ? "text-white" : "text-gray-400"}`}
+                      />
+                    </div>
+                    <div className="text-left flex-1">
+                      <div
+                        className={`text-sm font-semibold ${userType === "recruiter" ? "text-emerald-900" : "text-gray-700"}`}
+                      >
+                        Recruiter
+                      </div>
+                      <div className="text-xs text-gray-600">Hire talent</div>
+                    </div>
+                    {userType === "recruiter" && (
+                      <div className="w-2 h-2 bg-emerald-600 rounded-full"></div>
+                    )}
+                  </div>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setUserType("institution")}
                   className={`w-full p-3 rounded-lg border-2 transition-all duration-300 hover:shadow-lg ${
                     userType === "institution"
@@ -168,10 +211,10 @@ export default function Signup() {
                 </button>
               </div>
 
-              <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
-                <p className="text-xs text-blue-800">
-                  <strong>💡 Tip:</strong> Choose Student for individual
-                  accounts or Institution for college setup.
+              <div className="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                <p className="text-xs text-gray-600">
+                  <strong>Tip:</strong> Student for learning, Recruiter for
+                  hiring, Institution for campus setup.
                 </p>
               </div>
             </div>
@@ -187,7 +230,9 @@ export default function Signup() {
               <p className="text-gray-600 text-center mb-6 text-sm">
                 {userType === "institution"
                   ? "Register your institution"
-                  : "Get started with SkillSage AI"}
+                  : userType === "recruiter"
+                    ? "Create your recruiter workspace"
+                    : "Get started with SkillSage AI"}
               </p>
 
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -204,7 +249,9 @@ export default function Signup() {
                   <label className="form-label text-sm">
                     {userType === "institution"
                       ? "Institution Name"
-                      : "Full Name"}
+                      : userType === "recruiter"
+                        ? "Recruiter Name"
+                        : "Full Name"}
                   </label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -212,7 +259,11 @@ export default function Signup() {
                       type="text"
                       className="form-input pl-10 py-2 text-sm"
                       placeholder={
-                        userType === "institution" ? "MIT College" : "John Doe"
+                        userType === "institution"
+                          ? "MIT College"
+                          : userType === "recruiter"
+                            ? "Priya Sharma"
+                            : "John Doe"
                       }
                       value={formData.firstName}
                       onChange={(e) =>
@@ -306,13 +357,19 @@ export default function Signup() {
                   />
                   <span className="text-xs text-gray-600">
                     I agree to the{" "}
-                    <a href="#" className="text-blue-600 hover:text-blue-700">
+                    <Link
+                      to="/terms"
+                      className="text-blue-600 hover:text-blue-700"
+                    >
                       Terms
-                    </a>{" "}
+                    </Link>{" "}
                     and{" "}
-                    <a href="#" className="text-blue-600 hover:text-blue-700">
+                    <Link
+                      to="/privacy"
+                      className="text-blue-600 hover:text-blue-700"
+                    >
                       Privacy Policy
-                    </a>
+                    </Link>
                   </span>
                 </label>
 

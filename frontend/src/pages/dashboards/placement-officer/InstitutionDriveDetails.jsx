@@ -14,7 +14,6 @@ import {
   Eye,
   Briefcase,
   LayoutDashboard,
-  FileText,
   Settings,
   Target,
   Calendar,
@@ -42,11 +41,6 @@ const menuItems = [
     icon: Building2,
     label: "Companies",
     path: "/dashboard/placement-officer/companies",
-  },
-  {
-    icon: FileText,
-    label: "Resumes",
-    path: "/dashboard/placement-officer/resumes",
   },
   {
     icon: Settings,
