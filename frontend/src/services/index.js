@@ -344,6 +344,15 @@ export const placementDriveService = {
 import { recruiterService } from "./recruiterService";
 
 export { recruiterService };
+/**
+ * Integration Service (GitHub & LeetCode proxy)
+ */
+export const integrationService = {
+  getGitHubRepos: (username) =>
+    axiosInstance.get(API_ENDPOINTS.INTEGRATIONS.GITHUB_REPOS(username)),
+  getLeetCodeStats: (username) =>
+    axiosInstance.get(API_ENDPOINTS.INTEGRATIONS.LEETCODE_STATS(username)),
+};
 
 export default {
   authService,
@@ -360,4 +369,5 @@ export default {
   profileService,
   placementDriveService,
   recruiterService,
+  integrationService,
 };

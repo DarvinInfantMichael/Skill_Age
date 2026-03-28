@@ -7,61 +7,61 @@
  * Returns:          { inst1, deptCS, deptECE }  (used by seed-all.js)
  * ──────────────────────────────────────────────────────────────────────────────
  */
-const { connectDB, disconnectDB } = require('./shared');
+const { connectDB, disconnectDB } = require("./shared");
 
-const Institution = require('../models/Institution');
-const Department  = require('../models/Department');
-const User        = require('../models/User');
+const Institution = require("../models/Institution");
+const Department = require("../models/Department");
+const User = require("../models/User");
 
 const seedBase = async () => {
   // ── Institutions ─────────────────────────────────────────────────────────
-  console.log('\n🏫  Creating institution...');
+  console.log("\n🏫  Creating institution...");
   const inst1 = await Institution.create({
-    name: 'ABC University',
-    code: 'ABCU',
-    email: 'info@abcu.edu',
-    phone: '044-1234567',
+    name: "ABC University",
+    code: "ABCU",
+    email: "info@abcu.edu",
+    phone: "044-1234567",
     address: {
-      street: '12 University Road',
-      city: 'Chennai',
-      state: 'Tamil Nadu',
-      country: 'India',
-      zipCode: '600001',
+      street: "12 University Road",
+      city: "Chennai",
+      state: "Tamil Nadu",
+      country: "India",
+      zipCode: "600001",
     },
-    status: 'active',
-    subscriptionPlan: 'premium',
+    status: "active",
+    subscriptionPlan: "premium",
     maxUsers: 5000,
   });
 
   // ── Departments ───────────────────────────────────────────────────────────
-  console.log('🏛️   Creating departments...');
+  console.log("🏛️   Creating departments...");
   const deptCS = await Department.create({
-    name: 'Computer Science',
-    code: 'CS',
+    name: "Computer Science",
+    code: "CS",
     institution: inst1._id,
-    description: 'Department of Computer Science & Engineering',
-    status: 'active',
+    description: "Department of Computer Science & Engineering",
+    status: "active",
   });
   const deptECE = await Department.create({
-    name: 'Electronics & Communication',
-    code: 'ECE',
+    name: "Electronics & Communication",
+    code: "ECE",
     institution: inst1._id,
-    description: 'Department of Electronics & Communication Engineering',
-    status: 'active',
+    description: "Department of Electronics & Communication Engineering",
+    status: "active",
   });
 
   // ── Super Admin ───────────────────────────────────────────────────────────
-  console.log('🔑  Creating super admin...');
+  console.log("🔑  Creating super admin...");
   await User.create({
-    firstName: 'Super',
-    lastName: 'Admin',
-    email: 'admin@skillsage.com',
-    password: 'admin123',
-    role: 'superadmin',
-    status: 'active',
+    firstName: "Super",
+    lastName: "Admin",
+    email: "admin@skillsage.com",
+    password: "admin123",
+    role: "superadmin",
+    status: "active",
   });
 
-  console.log('✅  Base seed done.\n');
+  console.log("✅  Base seed done.\n");
   return { inst1, deptCS, deptECE };
 };
 
@@ -72,12 +72,15 @@ if (require.main === module) {
     await Promise.all([
       Institution.deleteMany({}),
       Department.deleteMany({}),
-      User.deleteMany({ role: 'superadmin' }),
+      User.deleteMany({ role: "superadmin" }),
     ]);
     await seedBase();
     await disconnectDB();
     process.exit(0);
-  })().catch((e) => { console.error(e); process.exit(1); });
+  })().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
 }
 
 module.exports = { seedBase };

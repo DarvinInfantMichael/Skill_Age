@@ -12,6 +12,8 @@ import {
   X,
   Trash2,
   Pencil,
+  RefreshCw,
+  GitFork,
 } from "lucide-react";
 import { studentMenuItems } from "../../../constants/studentMenu";
 import {
@@ -28,7 +30,12 @@ import {
   CartesianGrid,
   Tooltip,
 } from "recharts";
-import { skillService, projectService } from "../../../services";
+import {
+  skillService,
+  projectService,
+  profileService,
+  integrationService,
+} from "../../../services";
 
 export default function SkillsProjects() {
   const [skills, setSkills] = useState([]);
@@ -39,6 +46,11 @@ export default function SkillsProjects() {
   const [editingSkill, setEditingSkill] = useState(null); // holds skill being edited
   const [editingProject, setEditingProject] = useState(null); // holds project being edited
   const [success, setSuccess] = useState("");
+  const [error, setError] = useState("");
+  const [githubUsername, setGithubUsername] = useState("");
+  const [githubProfile, setGithubProfile] = useState(null);
+  const [githubRepos, setGithubRepos] = useState([]);
+  const [githubLoading, setGithubLoading] = useState(false);
   const [skillForm, setSkillForm] = useState({
     name: "",
     category: "technical",
@@ -55,21 +67,73 @@ export default function SkillsProjects() {
 
   useEffect(() => {
     fetchData();
+    // Initial one-time load for dashboard data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [skillRes, projRes] = await Promise.all([
+      const [skillRes, projRes, profileRes] = await Promise.all([
         skillService.getAll().catch(() => ({ data: { data: [] } })),
         projectService.getAll().catch(() => ({ data: { data: [] } })),
+        profileService.getMe().catch(() => ({ data: { data: null } })),
       ]);
       setSkills(skillRes.data.data || []);
       setProjects(projRes.data.data || []);
+
+      const profile = profileRes.data?.data;
+      const username = profile?.githubUsername || "";
+      setGithubUsername(username);
+      if (username) {
+        await fetchGithubRepos(username, false, false);
+      }
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchGithubRepos = async (
+    usernameParam = githubUsername,
+    showToast = true,
+    persistProfile = true,
+  ) => {
+    const trimmed = (usernameParam || "").trim();
+    if (!trimmed) {
+      setError("Enter a GitHub username first.");
+      return;
+    }
+
+    try {
+      setGithubLoading(true);
+      setError("");
+      const res = await integrationService.getGitHubRepos(trimmed);
+      const data = res.data?.data || {};
+      setGithubProfile(data.profile || null);
+      setGithubRepos(data.repos || []);
+      if (persistProfile) {
+        await profileService.updateBasic({
+          githubUsername: trimmed,
+          githubUrl: `https://github.com/${trimmed}`,
+        });
+      }
+      if (showToast) {
+        setSuccess("GitHub projects synced!");
+        setTimeout(() => setSuccess(""), 2500);
+      }
+    } catch (err) {
+      setGithubProfile(null);
+      setGithubRepos([]);
+      if (showToast) {
+        setError(
+          err?.response?.data?.message ||
+            "Failed to fetch GitHub repositories.",
+        );
+      }
+    } finally {
+      setGithubLoading(false);
     }
   };
 
@@ -258,6 +322,11 @@ export default function SkillsProjects() {
             <p className="text-green-800">{success}</p>
           </div>
         )}
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-700 text-sm">{error}</p>
+          </div>
+        )}
 
         {loading ? (
           <div className="text-center py-12">
@@ -420,6 +489,105 @@ export default function SkillsProjects() {
             </div>
 
             {/* Projects */}
+            <div className="card mb-8">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-800">
+                    GitHub Integration
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Sync and show all repositories from your GitHub profile
+                  </p>
+                </div>
+                <div className="flex gap-2 w-full md:w-auto">
+                  <input
+                    type="text"
+                    value={githubUsername}
+                    onChange={(e) => setGithubUsername(e.target.value)}
+                    placeholder="GitHub username"
+                    className="form-input md:w-64"
+                  />
+                  <button
+                    onClick={() => fetchGithubRepos()}
+                    disabled={githubLoading}
+                    className="btn btn-primary whitespace-nowrap"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${githubLoading ? "animate-spin" : ""}`}
+                    />
+                    {githubLoading ? "Syncing" : "Sync GitHub"}
+                  </button>
+                </div>
+              </div>
+
+              {githubProfile && (
+                <div className="mb-4 p-4 bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-3">
+                  <img
+                    src={githubProfile.avatar}
+                    alt={githubProfile.login}
+                    className="w-10 h-10 rounded-full"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-slate-800 truncate">
+                      {githubProfile.name || githubProfile.login}
+                    </p>
+                    <p className="text-xs text-slate-500 truncate">
+                      @{githubProfile.login} • {githubProfile.publicRepos} repos
+                      • {githubProfile.followers} followers
+                    </p>
+                  </div>
+                  <a
+                    href={githubProfile.profileUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-slate-700 hover:text-slate-900 inline-flex items-center gap-1"
+                  >
+                    View Profile <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              )}
+
+              {githubRepos.length > 0 ? (
+                <div className="grid lg:grid-cols-2 gap-4">
+                  {githubRepos.map((repo) => (
+                    <a
+                      key={repo.id}
+                      href={repo.htmlUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block p-4 border border-gray-200 rounded-xl hover:border-slate-300 hover:shadow-sm transition-all"
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <p className="text-sm font-semibold text-slate-800 truncate">
+                          {repo.name}
+                        </p>
+                        {repo.language && (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                            {repo.language}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500 line-clamp-2 min-h-8">
+                        {repo.description || "No description provided"}
+                      </p>
+                      <div className="mt-3 flex items-center gap-3 text-[11px] text-slate-500">
+                        <span className="inline-flex items-center gap-1">
+                          <Star className="w-3.5 h-3.5" /> {repo.stars}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <GitFork className="w-3.5 h-3.5" /> {repo.forks}
+                        </span>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-sm text-slate-500 border border-dashed border-gray-200 rounded-lg">
+                  No GitHub repositories loaded yet.
+                </div>
+              )}
+            </div>
+
             <div className="card">
               <div className="flex items-center justify-between mb-5">
                 <h3 className="text-sm font-semibold text-slate-800">

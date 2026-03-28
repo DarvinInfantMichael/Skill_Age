@@ -169,21 +169,17 @@ exports.resetPassword = async (req, res) => {
     }).sort({ createdAt: -1 });
 
     if (!record) {
-      return res
-        .status(400)
-        .json({
-          message: "OTP has expired or is invalid. Please request a new one.",
-        });
+      return res.status(400).json({
+        message: "OTP has expired or is invalid. Please request a new one.",
+      });
     }
 
     // Brute-force guard
     if (record.attempts >= 5) {
       await PasswordOTP.updateOne({ _id: record._id }, { used: true });
-      return res
-        .status(400)
-        .json({
-          message: "Too many incorrect attempts. Please request a new OTP.",
-        });
+      return res.status(400).json({
+        message: "Too many incorrect attempts. Please request a new OTP.",
+      });
     }
 
     const isMatch = await bcrypt.compare(otp.toString().trim(), record.otpHash);

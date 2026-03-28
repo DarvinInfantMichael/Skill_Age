@@ -10,8 +10,10 @@ langchain-community
 langchain-openai
 langchain-groq
 langchain-google-genai
+openai
 sentence-transformers
 chromadb
 pandas
 numpy
 pymongo
+redis

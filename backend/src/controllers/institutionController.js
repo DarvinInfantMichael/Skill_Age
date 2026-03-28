@@ -1,14 +1,14 @@
-const Institution = require('../models/Institution');
+const Institution = require("../models/Institution");
 
 // @desc    Get all institutions
 // @route   GET /api/institutions
 // @access  Private (Super Admin)
 exports.getInstitutions = async (req, res) => {
   try {
-    const institutions = await Institution.find().sort('-createdAt');
+    const institutions = await Institution.find().sort("-createdAt");
     res.json({
       count: institutions.length,
-      data: institutions
+      data: institutions,
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -21,9 +21,9 @@ exports.getInstitutions = async (req, res) => {
 exports.getInstitution = async (req, res) => {
   try {
     const institution = await Institution.findById(req.params.id);
-    
+
     if (!institution) {
-      return res.status(404).json({ message: 'Institution not found' });
+      return res.status(404).json({ message: "Institution not found" });
     }
 
     res.json(institution);
@@ -41,12 +41,12 @@ exports.createInstitution = async (req, res) => {
 
     // Check if institution code or email already exists
     const existingInstitution = await Institution.findOne({
-      $or: [{ code }, { email }]
+      $or: [{ code }, { email }],
     });
 
     if (existingInstitution) {
-      return res.status(400).json({ 
-        message: 'Institution with this code or email already exists' 
+      return res.status(400).json({
+        message: "Institution with this code or email already exists",
       });
     }
 
@@ -65,13 +65,13 @@ exports.updateInstitution = async (req, res) => {
     const institution = await Institution.findById(req.params.id);
 
     if (!institution) {
-      return res.status(404).json({ message: 'Institution not found' });
+      return res.status(404).json({ message: "Institution not found" });
     }
 
     const updatedInstitution = await Institution.findByIdAndUpdate(
       req.params.id,
       req.body,
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     );
 
     res.json(updatedInstitution);
@@ -88,11 +88,11 @@ exports.deleteInstitution = async (req, res) => {
     const institution = await Institution.findById(req.params.id);
 
     if (!institution) {
-      return res.status(404).json({ message: 'Institution not found' });
+      return res.status(404).json({ message: "Institution not found" });
     }
 
     await institution.deleteOne();
-    res.json({ message: 'Institution removed' });
+    res.json({ message: "Institution removed" });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

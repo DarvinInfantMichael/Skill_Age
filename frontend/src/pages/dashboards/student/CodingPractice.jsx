@@ -12,9 +12,10 @@ import {
   X,
   Pencil,
   Trash2,
+  RefreshCw,
 } from "lucide-react";
 import { studentMenuItems } from "../../../constants/studentMenu";
-import { profileService } from "../../../services";
+import { profileService, integrationService } from "../../../services";
 
 const PLATFORMS = [
   {
@@ -91,6 +92,7 @@ const defaultStats = () => ({
   hard: 0,
   totalSolved: 0,
   streak: 0,
+  ranking: 0,
   links: {},
 });
 
@@ -105,6 +107,9 @@ export default function CodingPractice() {
   const [statDraft, setStatDraft] = useState({});
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
+  const [leetcodeUsername, setLeetcodeUsername] = useState("");
+  const [leetcodeProfile, setLeetcodeProfile] = useState(null);
+  const [leetcodeLoading, setLeetcodeLoading] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -117,6 +122,18 @@ export default function CodingPractice() {
         if (data?.codingStats) {
           setStats({ ...defaultStats(), ...data.codingStats });
           setLinks(data.codingStats.links || {});
+        }
+        if (data?.leetcodeUsername) {
+          setLeetcodeUsername(data.leetcodeUsername);
+          try {
+            const lcRes = await integrationService.getLeetCodeStats(
+              data.leetcodeUsername,
+            );
+            setLeetcodeProfile(lcRes.data?.data || null);
+          } catch {
+            // Keep page usable even if external stats provider is down.
+            setLeetcodeProfile(null);
+          }
         }
       } finally {
         setLoading(false);
@@ -177,6 +194,57 @@ export default function CodingPractice() {
   const totalSolved =
     stats.easy + stats.medium + stats.hard || stats.totalSolved;
   const maxSolved = Math.max(totalSolved, 1);
+
+  const handleFetchLeetCode = async () => {
+    const username = (leetcodeUsername || "").trim();
+    if (!username) {
+      setError("Enter your LeetCode username first.");
+      return;
+    }
+
+    try {
+      setLeetcodeLoading(true);
+      setError("");
+      const res = await integrationService.getLeetCodeStats(username);
+      const lcData = res.data?.data;
+      if (!lcData) {
+        setError("No LeetCode data found for this user.");
+        return;
+      }
+
+      const updatedStats = {
+        ...stats,
+        easy: lcData.easySolved || 0,
+        medium: lcData.mediumSolved || 0,
+        hard: lcData.hardSolved || 0,
+        totalSolved: lcData.totalSolved || 0,
+        ranking: lcData.ranking || 0,
+        links: {
+          ...links,
+          leetcode: `https://leetcode.com/${lcData.username || username}`,
+        },
+      };
+
+      await profileService.updateBasic({
+        leetcodeUsername: lcData.username || username,
+        codingStats: updatedStats,
+      });
+
+      setStats(updatedStats);
+      setLinks(updatedStats.links);
+      setLeetcodeUsername(lcData.username || username);
+      setLeetcodeProfile(lcData);
+      setSuccess("LeetCode profile synced!");
+      setTimeout(() => setSuccess(""), 2500);
+    } catch (err) {
+      setLeetcodeProfile(null);
+      setError(
+        err?.response?.data?.message || "Failed to fetch LeetCode profile.",
+      );
+    } finally {
+      setLeetcodeLoading(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen bg-gray-50">
@@ -334,6 +402,75 @@ export default function CodingPractice() {
 
             {/* Platform Links */}
             <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+              <div className="mb-5 p-4 rounded-xl border border-amber-200 bg-amber-50/70">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-amber-900">
+                      LeetCode Integration
+                    </h3>
+                    <p className="text-xs text-amber-800/80 mt-0.5">
+                      Fetch profile details and auto-fill your coding stats
+                    </p>
+                  </div>
+                  <div className="flex w-full sm:w-auto gap-2">
+                    <input
+                      type="text"
+                      value={leetcodeUsername}
+                      onChange={(e) => setLeetcodeUsername(e.target.value)}
+                      placeholder="LeetCode username"
+                      className="flex-1 sm:w-56 border border-amber-200 bg-white rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
+                    />
+                    <button
+                      onClick={handleFetchLeetCode}
+                      disabled={leetcodeLoading}
+                      className="px-3 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-semibold hover:bg-amber-600 disabled:opacity-60 inline-flex items-center gap-1.5"
+                    >
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 ${leetcodeLoading ? "animate-spin" : ""}`}
+                      />
+                      {leetcodeLoading ? "Syncing" : "Sync"}
+                    </button>
+                  </div>
+                </div>
+
+                {leetcodeProfile && (
+                  <div className="mt-4 grid grid-cols-2 md:grid-cols-5 gap-2">
+                    <div className="bg-white border border-amber-100 rounded-lg p-2">
+                      <p className="text-[10px] text-slate-500">Username</p>
+                      <p className="text-xs font-bold text-slate-800 truncate">
+                        {leetcodeProfile.username}
+                      </p>
+                    </div>
+                    <div className="bg-white border border-amber-100 rounded-lg p-2">
+                      <p className="text-[10px] text-slate-500">Ranking</p>
+                      <p className="text-xs font-bold text-slate-800">
+                        {leetcodeProfile.ranking || 0}
+                      </p>
+                    </div>
+                    <div className="bg-white border border-amber-100 rounded-lg p-2">
+                      <p className="text-[10px] text-slate-500">Solved</p>
+                      <p className="text-xs font-bold text-slate-800">
+                        {leetcodeProfile.totalSolved || 0}
+                      </p>
+                    </div>
+                    <div className="bg-white border border-amber-100 rounded-lg p-2">
+                      <p className="text-[10px] text-slate-500">Reputation</p>
+                      <p className="text-xs font-bold text-slate-800">
+                        {leetcodeProfile.reputation || 0}
+                      </p>
+                    </div>
+                    <div className="bg-white border border-amber-100 rounded-lg p-2">
+                      <p className="text-[10px] text-slate-500">
+                        Contributions
+                      </p>
+                      <p className="text-xs font-bold text-slate-800">
+                        {leetcodeProfile.contributionPoints || 0}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-sm font-bold text-slate-800">
                   Platform Profiles

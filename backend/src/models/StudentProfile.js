@@ -205,6 +205,21 @@ const studentProfileSchema = new mongoose.Schema(
     phoneNumber: String,
     alternateEmail: String,
 
+    // Integration usernames
+    githubUsername: { type: String, trim: true },
+    leetcodeUsername: { type: String, trim: true },
+
+    // Coding practice stats (manual & auto-fetched)
+    codingStats: {
+      easy: { type: Number, default: 0 },
+      medium: { type: Number, default: 0 },
+      hard: { type: Number, default: 0 },
+      totalSolved: { type: Number, default: 0 },
+      streak: { type: Number, default: 0 },
+      ranking: { type: Number, default: 0 },
+      links: { type: mongoose.Schema.Types.Mixed, default: {} },
+    },
+
     // Academic Performance
     semesters: [semesterSchema],
     overallCGPA: Number,

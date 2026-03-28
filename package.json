@@ -4,7 +4,7 @@
   "description": "TaskFlow - Task management application",
   "private": true,
   "scripts": {
-    "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\" \"python ai/main.py\"",
+    "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\" \"python3 ai/main.py\"",
     "dev2": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\" ",
     "build": "npm run build --prefix backend && npm run build --prefix frontend",
     "start": "npm run start --prefix backend",

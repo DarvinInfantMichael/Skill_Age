@@ -13,16 +13,21 @@ ChatOpenAI/AzureChatOpenAI; otherwise it builds a rich, rule-based response
 from the student context + vector-DB document context.
 """
 
+import asyncio
+import json
 import os
+import re
 import traceback
 from typing import List, Optional, Dict, Any
 
 from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
+from cache_service import build_cache_key, get_json, set_json
+from student_context_service import fetch_role_scoped_context
 from vector_db import query_vector_db
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 # ────────────────────────────────────────────────────────────────
 #  Helpers
@@ -165,6 +170,14 @@ def format_student_context(student_data: Dict[str, Any]) -> str:
         parts.append("## Enrolled Courses\n- " + ", ".join(names))
 
     return "\n\n".join(parts) if parts else "No student data available."
+
+
+def format_authorized_context(user_role: str, context: Optional[Dict[str, Any]], scope: str) -> str:
+    if not context:
+        return f"Scope: {scope}\nNo authorized context available."
+    if user_role == "student":
+        return f"Scope: {scope}\n\n{format_student_context(context)}"
+    return f"Scope: {scope}\n\n{json.dumps(context, indent=2, default=str)}"
 
 
 # ────────────────────────────────────────────────────────────────
@@ -369,6 +382,9 @@ SYSTEM_PROMPT = """You are SkillSage AI, a highly intelligent and empathetic Car
 
 Your mission is to answer the student's query with precision, while seamlessly weaving in the provided context to make the response deeply personalized.
 
+=== AUTHORIZED SCOPE ===
+{scope}
+
 === STUDENT PROFILE & CONTEXT ===
 {student_context}
 
@@ -395,25 +411,54 @@ async def generate_guidance(
     query: str,
     student_data: Optional[Dict[str, Any]] = None,
     messages: Optional[List[Dict[str, str]]] = None,
+    user_role: str = "student",
+    institution_id: Optional[str] = None,
 ) -> str:
     """Generate RAG-enhanced placement guidance."""
 
-    # 1. Build student context
-    student_context = format_student_context(student_data) if student_data else "No student data provided."
+    async def _resolve_context():
+        if student_data is not None:
+            return student_data, "Context provided by gateway."
+        return await fetch_role_scoped_context(
+            user_id=user_id,
+            user_role=user_role,
+            institution_id=institution_id,
+            query=query,
+        )
 
-    # 2. Retrieve docs from vector DB
+    context_task = asyncio.create_task(_resolve_context())
+    retrieval_task = asyncio.create_task(query_vector_db(query))
+
+    resolved_context, scope = await context_task
+    response_cache_key = build_cache_key(
+        "ai-response",
+        user_id,
+        user_role,
+        institution_id,
+        query,
+        resolved_context,
+        messages[-6:] if messages else [],
+    )
+    cached_response = await get_json(response_cache_key)
+    if cached_response:
+        if not retrieval_task.done():
+            retrieval_task.cancel()
+        return cached_response
+
+    context_data, scope = resolved_context, scope
     try:
-        doc_context = await query_vector_db(query)
+        doc_context = await retrieval_task
     except Exception as e:
         print(f"[RAG] Vector DB query error: {e}")
         doc_context = ""
 
-    # 3. Try LLM
+    student_context = format_authorized_context(user_role, context_data, scope)
+
     llm, provider_name = _get_llm()
     if llm:
         try:
-            # Build the system message with context
             sys_msg_content = SYSTEM_PROMPT.format(
+                scope=scope,
                 student_context=student_context,
                 doc_context=doc_context,
                 query=query
@@ -433,14 +478,18 @@ async def generate_guidance(
             chat_messages.append(HumanMessage(content=query))
 
             response = await llm.ainvoke(chat_messages)
+            await set_json(response_cache_key, response.content, ttl_seconds=600)
             return response.content
         except Exception as e:
             print(f"[RAG] LLM call failed, falling back to rule-based: {e}")
             traceback.print_exc()
-            return _build_fallback_guidance(query, student_data, doc_context)
+            fallback = _build_fallback_guidance(query, context_data, doc_context)
+            await set_json(response_cache_key, fallback, ttl_seconds=300)
+            return fallback
 
-    # 4. Fallback: no LLM configured at all
-    return _build_fallback_guidance(query, student_data, doc_context)
+    fallback = _build_fallback_guidance(query, context_data, doc_context)
+    await set_json(response_cache_key, fallback, ttl_seconds=300)
+    return fallback
 
 
 # ────────────────────────────────────────────────────────────────
@@ -450,8 +499,17 @@ async def generate_guidance(
 async def generate_recommendations(
     user_id: str,
     student_data: Optional[Dict[str, Any]] = None,
+    user_role: str = "student",
+    institution_id: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Generate actionable recommendations based on student status."""
+    if student_data is None:
+        student_data, _ = await fetch_role_scoped_context(
+            user_id=user_id,
+            user_role=user_role,
+            institution_id=institution_id,
+        )
+
     if not student_data:
         return []
 
@@ -644,3 +702,136 @@ async def analyze_resume_text(resume_text: str, student_data: Optional[Dict] = N
         "keywords": {"found": extracted, "missing": missing_vs_profile},
         "summary": "Rule-based analysis completed. For a richer summary, configure an LLM API key."
     }
+
+
+RESUME_JD_PROMPT = """You are an expert ATS (Applicant Tracking System) analyzer and recruitment specialist. Analyze how well this resume matches the given job description.
+
+RESUME:
+\"\"\"
+{resume_text}
+\"\"\"
+
+JOB DESCRIPTION:
+\"\"\"
+{job_description}
+\"\"\"
+
+Respond ONLY with valid JSON in this exact format (no markdown, no code blocks, just raw JSON):
+{{
+    "overallMatch": <number 0-100>,
+    "atsScore": <number 0-100>,
+    "matchLabel": "<Excellent Match|Good Match|Moderate Match|Weak Match|Poor Match>",
+    "keywordMatch": {{
+        "found": ["<keyword1>", "<keyword2>"],
+        "missing": ["<keyword1>", "<keyword2>"],
+        "matchPercentage": <number 0-100>
+    }},
+    "skillsMatch": {{
+        "matched": ["<skill1>", "<skill2>"],
+        "missing": ["<skill1>", "<skill2>"],
+        "recommended": ["<skill1>", "<skill2>"],
+        "matchPercentage": <number 0-100>
+    }},
+    "experienceMatch": {{
+        "score": <number 0-100>,
+        "feedback": "<1-2 sentences>"
+    }},
+    "educationMatch": {{
+        "score": <number 0-100>,
+        "feedback": "<1-2 sentences>"
+    }},
+    "suggestions": [
+        {{
+            "type": "<critical|warning|info>",
+            "title": "<short title>",
+            "description": "<actionable advice>",
+            "impact": "<High|Medium|Low>",
+            "priority": <number 1-10>
+        }}
+    ],
+    "strengths": ["<strength 1>", "<strength 2>"],
+    "improvements": [
+        {{
+            "section": "<Resume section>",
+            "current": "<What needs improvement>",
+            "suggested": "<How to improve it>",
+            "impact": "<High|Medium|Low>"
+        }}
+    ],
+    "summary": "<2-3 sentence overall assessment comparing resume to JD>"
+}}
+"""
+
+
+async def analyze_resume_with_jd(
+        resume_text: str,
+        job_description: str,
+        student_data: Optional[Dict] = None,
+) -> Dict[str, Any]:
+        llm, provider_name = _get_llm()
+        if llm:
+                try:
+                        prompt = ChatPromptTemplate.from_template(RESUME_JD_PROMPT)
+                        chain = prompt | llm
+                        response = await chain.ainvoke({"resume_text": resume_text, "job_description": job_description})
+                        content = response.content
+                        match = re.search(r'\{[\s\S]*\}', content)
+                        if match:
+                                return json.loads(match.group(0))
+                        return json.loads(content)
+                except Exception as e:
+                        print(f"[RAG] LLM resume-vs-JD analysis failed, falling back to rule-based: {e}")
+
+        from skill_extractor import extract_skills
+
+        resume_skills = await extract_skills(resume_text)
+        jd_skills = await extract_skills(job_description)
+        resume_skill_set = {skill.lower() for skill in resume_skills}
+        jd_skill_set = {skill.lower() for skill in jd_skills}
+        matched = sorted(skill for skill in jd_skill_set if skill in resume_skill_set)
+        missing = sorted(skill for skill in jd_skill_set if skill not in resume_skill_set)
+        match_percentage = round((len(matched) / max(len(jd_skill_set), 1)) * 100)
+
+        return {
+                "overallMatch": match_percentage,
+                "atsScore": max(match_percentage - 5, 0),
+                "matchLabel": "Good Match" if match_percentage >= 70 else "Moderate Match" if match_percentage >= 45 else "Weak Match",
+                "keywordMatch": {
+                        "found": matched[:10],
+                        "missing": missing[:10],
+                        "matchPercentage": match_percentage,
+                },
+                "skillsMatch": {
+                        "matched": matched[:10],
+                        "missing": missing[:10],
+                        "recommended": missing[:5],
+                        "matchPercentage": match_percentage,
+                },
+                "experienceMatch": {
+                        "score": match_percentage,
+                        "feedback": "Rule-based estimate from overlap between resume and job-description skills.",
+                },
+                "educationMatch": {
+                        "score": 60,
+                        "feedback": "Education relevance was not deeply parsed in fallback mode.",
+                },
+                "suggestions": [
+                        {
+                                "type": "warning" if missing else "info",
+                                "title": "Close keyword gaps",
+                                "description": "Add missing role-specific keywords with evidence from your actual projects and experience.",
+                                "impact": "High",
+                                "priority": 8,
+                        }
+                ],
+                "strengths": matched[:5],
+                "improvements": [
+                        {
+                                "section": "Skills",
+                                "current": "Some role-specific keywords are absent.",
+                                "suggested": "Mirror the job description terminology where it truthfully matches your experience.",
+                                "impact": "High",
+                        }
+                ] if missing else [],
+                "summary": "Rule-based resume-vs-JD analysis completed. Configure an LLM for deeper semantic matching.",
+        }

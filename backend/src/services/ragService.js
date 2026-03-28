@@ -84,7 +84,10 @@ class RAGService {
         departmentCode: "", // User model has string department, no code field
         institution: user.institution?.name,
         institutionType: user.institution?.type,
-        currentYear: profile.currentYear || user.semester ? Math.ceil(user.semester / 2) : 1,
+        currentYear:
+          profile.currentYear || user.semester
+            ? Math.ceil(user.semester / 2)
+            : 1,
         currentSemester: profile.currentSemester || user.semester,
         enrollmentYear: profile.enrollmentYear,
         graduationYear: profile.graduationYear,
@@ -169,14 +172,18 @@ class RAGService {
       const profile = await StudentProfile.findOne({ student: userId })
         .populate("student", "department")
         .lean();
-      
+
       if (!profile || !profile.student) return [];
 
       const studentDepartment = profile.student.department;
 
       const relevantAssignments = assignments.filter((a) => {
         const courseDept = a.course?.department;
-        return courseDept && studentDepartment && courseDept.toString() === studentDepartment.toString();
+        return (
+          courseDept &&
+          studentDepartment &&
+          courseDept.toString() === studentDepartment.toString()
+        );
       });
 
       return relevantAssignments.map((a) => ({
@@ -234,11 +241,12 @@ class RAGService {
       const profile = await StudentProfile.findOne({ student: userId })
         .populate("student", "department semester")
         .lean();
-        
+
       if (!profile || !profile.student) return [];
 
       const studentDepartment = profile.student.department;
-      const studentSemester = profile.currentSemester || profile.student.semester;
+      const studentSemester =
+        profile.currentSemester || profile.student.semester;
 
       const courses = await Course.find({
         department: studentDepartment,

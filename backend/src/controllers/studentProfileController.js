@@ -162,6 +162,7 @@ exports.updateBasicInfo = async (req, res) => {
       profilePicture,
       isPublic,
     } = req.body;
+    const { githubUsername, leetcodeUsername, codingStats } = req.body;
 
     let profile = await StudentProfile.findOne({ student: req.user.id });
 
@@ -178,6 +179,13 @@ exports.updateBasicInfo = async (req, res) => {
     if (alternateEmail !== undefined) profile.alternateEmail = alternateEmail;
     if (profilePicture !== undefined) profile.profilePicture = profilePicture;
     if (isPublic !== undefined) profile.isPublic = isPublic;
+    if (githubUsername !== undefined) profile.githubUsername = githubUsername;
+    if (leetcodeUsername !== undefined)
+      profile.leetcodeUsername = leetcodeUsername;
+    if (codingStats !== undefined) {
+      profile.codingStats = { ...(profile.codingStats || {}), ...codingStats };
+      profile.markModified("codingStats");
+    }
 
     await profile.save();
     res.json({ success: true, data: profile });

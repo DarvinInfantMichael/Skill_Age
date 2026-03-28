@@ -180,6 +180,14 @@ export const API_ENDPOINTS = {
     SEARCH_TALENT: "/recruiter/talent",
     VIEW_TALENT: (id) => `/recruiter/talent/${id}`,
   },
+
+  // External Integrations (proxied through backend)
+  INTEGRATIONS: {
+    GITHUB_REPOS: (username) =>
+      `/integrations/github/${encodeURIComponent(username)}/repos`,
+    LEETCODE_STATS: (username) =>
+      `/integrations/leetcode/${encodeURIComponent(username)}`,
+  },
 };
 
 export default API_BASE_URL;

@@ -18,7 +18,9 @@ const seedSuperAdmin = async () => {
     console.log("ℹ️  Super admin user already exists");
   } else {
     await User.create(superAdminData);
-    console.log("✅ Super admin created: superadmin@skillsage.com / Password123");
+    console.log(
+      "✅ Super admin created: superadmin@skillsage.com / Password123",
+    );
   }
 
   await disconnectDB();

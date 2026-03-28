@@ -28,12 +28,15 @@ from rag_pipeline import (
     compute_placement_readiness,
     analyze_skill_gaps,
     analyze_resume_text,
+    analyze_resume_with_jd,
 )
 from skill_extractor import extract_skills
 from job_matcher import match_jobs
 from vector_db import query_vector_db
+from cache_service import health as cache_health
+from student_context_service import fetch_role_scoped_context
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 app = FastAPI(title="SkillSage AI Service", version="1.0.0")
 
@@ -50,6 +53,8 @@ app.add_middleware(
 
 class GuidanceRequest(BaseModel):
     user_id: str
+    user_role: str = "student"
+    institution_id: Optional[str] = None
     query: str = ""
     student_data: Optional[Dict[str, Any]] = None
     messages: Optional[List[Dict[str, str]]] = None # List of {"role": "...", "content": "..."}
@@ -62,18 +67,29 @@ class JobMatchRequest(BaseModel):
     job_description: str
 
 class ResumeAnalysisRequest(BaseModel):
+    user_id: Optional[str] = None
+    user_role: str = "student"
+    institution_id: Optional[str] = None
     resume_text: str
     student_data: Optional[Dict[str, Any]] = None
+
+
+class ResumeJDAnalysisRequest(ResumeAnalysisRequest):
+    job_description: str
 
 
 # ───── Health ─────
 
 @app.get("/")
 async def root():
+    cache_status = await cache_health()
     return {
         "message": "SkillSage AI Service is running",
         "version": "1.0.0",
         "llm_configured": bool(os.getenv("AZURE_OPENAI_API_KEY") or os.getenv("GROQ_API_KEY")),
+        "embedding_configured": bool(os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT") or os.getenv("AZURE_OPENAI_EMBEDDING_MODEL")),
+        "cache": cache_status,
+        "hybrid_retrieval": True,
     }
 
 # ───── PRD §5.6 – Career Guidance (RAG) ─────
@@ -85,7 +101,9 @@ async def placement_guidance(request: GuidanceRequest):
             request.user_id, 
             request.query, 
             request.student_data,
-            request.messages # Pass history to pipeline
+            request.messages,
+            request.user_role,
+            request.institution_id,
         )
         return {"success": True, "guidance": result}
     except Exception as e:
@@ -98,7 +116,12 @@ async def placement_guidance(request: GuidanceRequest):
 @app.post("/recommendations")
 async def get_recommendations(request: GuidanceRequest):
     try:
-        recommendations = await generate_recommendations(request.user_id, request.student_data)
+        recommendations = await generate_recommendations(
+            request.user_id,
+            request.student_data,
+            request.user_role,
+            request.institution_id,
+        )
         return {"success": True, "recommendations": recommendations}
     except Exception as e:
         print(f"[/recommendations] Error: {e}")
@@ -132,10 +155,38 @@ async def skill_gap(request: GuidanceRequest):
 @app.post("/analyze-resume")
 async def resume_analysis(request: ResumeAnalysisRequest):
     try:
-        result = await analyze_resume_text(request.resume_text, request.student_data)
+        student_data = request.student_data
+        if student_data is None and request.user_id:
+            student_data, _ = await fetch_role_scoped_context(
+                request.user_id,
+                request.user_role,
+                request.institution_id,
+            )
+        result = await analyze_resume_text(request.resume_text, student_data)
         return {"success": True, "analysis": result}
     except Exception as e:
         print(f"[/analyze-resume] Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/analyze-resume-jd")
+async def resume_jd_analysis(request: ResumeJDAnalysisRequest):
+    try:
+        student_data = request.student_data
+        if student_data is None and request.user_id:
+            student_data, _ = await fetch_role_scoped_context(
+                request.user_id,
+                request.user_role,
+                request.institution_id,
+            )
+        result = await analyze_resume_with_jd(
+            request.resume_text,
+            request.job_description,
+            student_data,
+        )
+        return {"success": True, "analysis": result}
+    except Exception as e:
+        print(f"[/analyze-resume-jd] Error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 # ───── Skill Extraction ─────

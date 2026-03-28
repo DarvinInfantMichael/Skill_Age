@@ -1,0 +1,123 @@
+{
+  "dataset": "evaluation/data/skill_extraction_gold.jsonl",
+  "current_extractor": {
+    "micro_precision": 1.0,
+    "micro_recall": 0.8824,
+    "micro_f1": 0.9375,
+    "macro_precision": 1.0,
+    "macro_recall": 0.91,
+    "macro_f1": 0.9492,
+    "tp": 15,
+    "fp": 0,
+    "fn": 2,
+    "samples": 5
+  },
+  "tfidf_baseline": {
+    "micro_precision": 0.9375,
+    "micro_recall": 0.8824,
+    "micro_f1": 0.9091,
+    "macro_precision": 0.95,
+    "macro_recall": 0.91,
+    "macro_f1": 0.9206,
+    "tp": 15,
+    "fp": 1,
+    "fn": 2,
+    "samples": 5
+  },
+  "delta_micro_f1": 0.0284,
+  "details": [
+    {
+      "id": "s1",
+      "gold_skills": [
+        "docker",
+        "express",
+        "mongodb",
+        "nodejs",
+        "react"
+      ],
+      "current_pred": [
+        "docker",
+        "express",
+        "mongodb",
+        "react"
+      ],
+      "tfidf_pred": [
+        "docker",
+        "express",
+        "mongodb",
+        "react"
+      ]
+    },
+    {
+      "id": "s2",
+      "gold_skills": [
+        "data science",
+        "machine learning",
+        "nlp",
+        "python"
+      ],
+      "current_pred": [
+        "data science",
+        "nlp",
+        "python"
+      ],
+      "tfidf_pred": [
+        "data science",
+        "nlp",
+        "python"
+      ]
+    },
+    {
+      "id": "s3",
+      "gold_skills": [
+        "java",
+        "postgresql",
+        "sql"
+      ],
+      "current_pred": [
+        "java",
+        "postgresql",
+        "sql"
+      ],
+      "tfidf_pred": [
+        "java",
+        "postgresql",
+        "sql"
+      ]
+    },
+    {
+      "id": "s4",
+      "gold_skills": [
+        "css",
+        "html",
+        "javascript"
+      ],
+      "current_pred": [
+        "css",
+        "html",
+        "javascript"
+      ],
+      "tfidf_pred": [
+        "css",
+        "html",
+        "java",
+        "javascript"
+      ]
+    },
+    {
+      "id": "s5",
+      "gold_skills": [
+        "aws",
+        "kubernetes"
+      ],
+      "current_pred": [
+        "aws",
+        "kubernetes"
+      ],
+      "tfidf_pred": [
+        "aws",
+        "kubernetes"
+      ]
+    }
+  ]
+}

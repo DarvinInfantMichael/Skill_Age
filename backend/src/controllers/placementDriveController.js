@@ -181,22 +181,18 @@ exports.applyToDrive = async (req, res) => {
       drive.eligibilityCriteria.minCGPA &&
       profile.overallCGPA < drive.eligibilityCriteria.minCGPA
     ) {
-      return res
-        .status(400)
-        .json({
-          message: `Minimum CGPA required: ${drive.eligibilityCriteria.minCGPA}`,
-        });
+      return res.status(400).json({
+        message: `Minimum CGPA required: ${drive.eligibilityCriteria.minCGPA}`,
+      });
     }
 
     if (
       drive.eligibilityCriteria.maxBacklogs !== undefined &&
       profile.totalBacklogs > drive.eligibilityCriteria.maxBacklogs
     ) {
-      return res
-        .status(400)
-        .json({
-          message: `Maximum ${drive.eligibilityCriteria.maxBacklogs} backlogs allowed`,
-        });
+      return res.status(400).json({
+        message: `Maximum ${drive.eligibilityCriteria.maxBacklogs} backlogs allowed`,
+      });
     }
 
     // Create profile snapshot
@@ -385,12 +381,10 @@ exports.submitExperience = async (req, res) => {
     });
 
     if (!application) {
-      return res
-        .status(403)
-        .json({
-          message:
-            "You can only share experiences for companies you interviewed with",
-        });
+      return res.status(403).json({
+        message:
+          "You can only share experiences for companies you interviewed with",
+      });
     }
 
     const drive = await PlacementDrive.findById(driveId);
