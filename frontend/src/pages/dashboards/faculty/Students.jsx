@@ -115,10 +115,12 @@ export default function FacultyStudents() {
       <DashboardSidebar role="faculty" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Students 👨‍🎓</h1>
-            <p className="text-gray-600">View and manage student information</p>
+            <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+              Students 👨‍🎓
+            </h1>
+            <p className="text-sm text-slate-400">View and manage student information</p>
           </div>
           <button className="btn btn-primary">
             <Download className="w-5 h-5" />
@@ -204,7 +206,7 @@ export default function FacultyStudents() {
 
         {/* Students Table */}
         <div className="card">
-          <h3 className="text-xl font-bold mb-6">Student List</h3>
+          <h3 className="text-sm font-semibold text-slate-800 mb-4">Student List</h3>
           {loading ? (
             <div className="text-center py-8 text-gray-500">
               Loading students...

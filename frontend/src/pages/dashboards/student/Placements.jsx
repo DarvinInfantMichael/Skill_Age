@@ -77,7 +77,7 @@ export default function Placements() {
       <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-5">
+        <div className="mb-6">
           <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
             Placement Opportunities
           </h1>

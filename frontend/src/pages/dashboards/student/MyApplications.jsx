@@ -103,7 +103,7 @@ export default function MyApplications() {
       <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-5">
+        <div className="mb-6">
           <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
             My Applications
           </h1>
@@ -113,7 +113,7 @@ export default function MyApplications() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-4 gap-4 mb-5">
+        <div className="grid grid-cols-4 gap-4 mb-6">
           <div className="card">
             <span className="text-xs text-slate-400">Total Applied</span>
             <div className="text-2xl font-bold text-slate-800 mt-1">

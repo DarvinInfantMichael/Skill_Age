@@ -98,9 +98,13 @@ export default function RecruiterJobApplicants() {
           <ArrowLeft className="w-4 h-4" /> Back to My Jobs
         </Link>
 
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Job Applicants</h1>
-          <p className="text-gray-600">Manage applications for this position</p>
+        <div className="mb-6">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Job Applicants
+          </h1>
+          <p className="text-sm text-slate-400">
+            Manage applications for this position
+          </p>
         </div>
 
         <div className="bg-white rounded-lg shadow border overflow-hidden">
@@ -194,8 +198,9 @@ export default function RecruiterJobApplicants() {
             </tbody>
           </table>
           {loading && (
-            <div className="p-8 text-center text-gray-500">
-              Loading applicants...
+            <div className="text-center py-12">
+              <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent" />
+              <p className="mt-3 text-sm text-slate-400">Loading applicants…</p>
             </div>
           )}
         </div>

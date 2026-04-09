@@ -44,11 +44,6 @@ const menuItems = [
     label: "AI Assistant",
     path: "/dashboard/placement-officer/assistant",
   },
-  {
-    icon: Settings,
-    label: "Settings",
-    path: "/dashboard/placement-officer/settings",
-  },
 ];
 
 export default function PlacementOfficerCompanyDetails() {

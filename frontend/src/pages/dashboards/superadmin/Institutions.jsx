@@ -70,16 +70,6 @@ export default function Institutions() {
       label: "Subscriptions",
       path: "/dashboard/super-admin/subscriptions",
     },
-    {
-      icon: BarChart,
-      label: "Analytics",
-      path: "/dashboard/super-admin/analytics",
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/super-admin/settings",
-    },
   ];
 
   useEffect(() => {
@@ -198,9 +188,11 @@ export default function Institutions() {
 
       <div className="dashboard-content">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Institution Management</h1>
-          <p className="text-gray-600">
+        <div className="mb-6">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Institution Management
+          </h1>
+          <p className="text-sm text-slate-400">
             Create, manage, and monitor all institutions
           </p>
         </div>

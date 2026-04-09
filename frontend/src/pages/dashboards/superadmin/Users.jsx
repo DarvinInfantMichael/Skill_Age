@@ -74,16 +74,6 @@ export default function Users() {
       label: "Subscriptions",
       path: "/dashboard/super-admin/subscriptions",
     },
-    {
-      icon: BarChart,
-      label: "Analytics",
-      path: "/dashboard/super-admin/analytics",
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/super-admin/settings",
-    },
   ];
 
   const roleIcons = {
@@ -247,9 +237,11 @@ export default function Users() {
 
       <div className="dashboard-content">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">User Management</h1>
-          <p className="text-gray-600">
+        <div className="mb-6">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            User Management
+          </h1>
+          <p className="text-sm text-slate-400">
             Create and manage users across all institutions
           </p>
         </div>

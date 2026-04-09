@@ -49,11 +49,6 @@ const menuItems = [
     label: "AI Assistant",
     path: "/dashboard/placement-officer/assistant",
   },
-  {
-    icon: Settings,
-    label: "Settings",
-    path: "/dashboard/placement-officer/settings",
-  },
 ];
 
 export default function PlacementOfficerStudents() {
@@ -129,40 +124,33 @@ export default function PlacementOfficerStudents() {
 
         {/* Stats */}
         <div className="grid grid-cols-3 gap-6 mb-8">
-          {[
-            {
-              label: "Total Students",
-              value: stats.total,
-              color: "blue",
-              icon: Users,
-            },
-            {
-              label: "Placed",
-              value: stats.placed,
-              color: "green",
-              icon: CheckCircle,
-            },
-            {
-              label: "Active",
-              value: stats.active,
-              color: "purple",
-              icon: TrendingUp,
-            },
-          ].map(({ label, value, color, icon: Icon }) => (
-            <div key={label} className="card">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-gray-600 text-sm">{label}</span>
-                <div
-                  className={`w-10 h-10 rounded-lg bg-${color}-100 flex items-center justify-center`}
-                >
-                  <Icon className={`w-5 h-5 text-${color}-600`} />
-                </div>
-              </div>
-              <div className="text-2xl font-bold text-slate-800 mt-1">
-                {value}
-              </div>
+          <div className="card">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-gray-600 text-sm">Total Students</span>
+              <Users className="w-5 h-5 text-blue-600" />
             </div>
-          ))}
+            <div className="text-2xl font-bold text-slate-800 mt-1">
+              {stats.total}
+            </div>
+          </div>
+          <div className="card">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-gray-600 text-sm">Placed</span>
+              <CheckCircle className="w-5 h-5 text-green-600" />
+            </div>
+            <div className="text-2xl font-bold text-slate-800 mt-1">
+              {stats.placed}
+            </div>
+          </div>
+          <div className="card">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-gray-600 text-sm">Active</span>
+              <TrendingUp className="w-5 h-5 text-purple-600" />
+            </div>
+            <div className="text-2xl font-bold text-slate-800 mt-1">
+              {stats.active}
+            </div>
+          </div>
         </div>
 
         {/* Filters */}

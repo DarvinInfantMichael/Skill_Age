@@ -40,16 +40,6 @@ export default function SuperAdminSubscriptionsPage() {
       label: "Subscriptions",
       path: "/dashboard/super-admin/subscriptions",
     },
-    {
-      icon: BarChart,
-      label: "Analytics",
-      path: "/dashboard/super-admin/analytics",
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/super-admin/settings",
-    },
   ];
 
   useEffect(() => {
@@ -108,9 +98,11 @@ export default function SuperAdminSubscriptionsPage() {
       <DashboardSidebar role="super-admin" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Subscriptions</h1>
-          <p className="text-gray-600">
+        <div className="mb-6">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Subscriptions
+          </h1>
+          <p className="text-sm text-slate-400">
             Track institution plans and individual student accounts
           </p>
         </div>

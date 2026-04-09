@@ -60,16 +60,6 @@ export default function SuperAdminRecruiters() {
       label: "Subscriptions",
       path: "/dashboard/super-admin/subscriptions",
     },
-    {
-      icon: BarChart,
-      label: "Analytics",
-      path: "/dashboard/super-admin/analytics",
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/super-admin/settings",
-    },
   ];
 
   useEffect(() => {
@@ -177,7 +167,7 @@ export default function SuperAdminRecruiters() {
       <DashboardSidebar role="super-admin" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="flex items-start justify-between mb-8">
+        <div className="flex items-start justify-between mb-6">
           <div>
             <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
               Recruiter Management

@@ -387,17 +387,17 @@ export default function PublicStudentProfile() {
                 {profile.jobApplications.map((app, idx) => {
                   const getStatusColor = (status) => {
                     const colors = {
-                      "Offer Received": "green",
-                      "Offer Accepted": "green",
-                      Shortlisted: "blue",
-                      "Interview Scheduled": "purple",
-                      "Under Review": "yellow",
-                      Rejected: "red",
-                      Withdrawn: "gray",
+                      "Offer Received": "bg-green-100 text-green-700",
+                      "Offer Accepted": "bg-green-100 text-green-700",
+                      Shortlisted: "bg-blue-100 text-blue-700",
+                      "Interview Scheduled": "bg-purple-100 text-purple-700",
+                      "Under Review": "bg-yellow-100 text-yellow-700",
+                      Rejected: "bg-red-100 text-red-700",
+                      Withdrawn: "bg-gray-100 text-gray-700",
                     };
-                    return colors[status] || "gray";
+                    return colors[status] || "bg-gray-100 text-gray-700";
                   };
-                  const color = getStatusColor(app.applicationStatus);
+                  const colorClasses = getStatusColor(app.applicationStatus);
 
                   return (
                     <div
@@ -411,7 +411,7 @@ export default function PublicStudentProfile() {
                               {app.companyName}
                             </h4>
                             <span
-                              className={`px-3 py-1 rounded-full text-xs font-medium bg-${color}-100 text-${color}-700`}
+                              className={`px-3 py-1 rounded-full text-xs font-medium ${colorClasses}`}
                             >
                               {app.applicationStatus}
                             </span>

@@ -111,7 +111,7 @@ export default function Academics() {
       <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-5">
+        <div className="mb-6">
           <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
             Academic Performance
           </h1>
@@ -170,7 +170,7 @@ export default function Academics() {
             {/* Charts */}
             <div className="grid lg:grid-cols-3 gap-6 mb-8">
               <div className="lg:col-span-2 card">
-                <h3 className="text-sm font-semibold text-slate-800 mb-5">
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">
                   GPA Trend Across Semesters
                 </h3>
                 {sgpaData.length > 0 ? (
@@ -206,7 +206,7 @@ export default function Academics() {
               </div>
 
               <div className="card">
-                <h3 className="text-sm font-semibold text-slate-800 mb-5">
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">
                   Grade Distribution
                 </h3>
                 {gradeDistribution.length > 0 ? (
@@ -255,7 +255,7 @@ export default function Academics() {
             </div>
 
             <div className="card mb-8">
-              <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-semibold text-slate-800">
                   Class Assignments
                 </h3>
@@ -335,7 +335,7 @@ export default function Academics() {
 
             {/* Semester Records */}
             <div className="card">
-              <h3 className="text-sm font-semibold text-slate-800 mb-5">
+              <h3 className="text-sm font-semibold text-slate-800 mb-4">
                 Semester Records
               </h3>
               <div className="space-y-4">

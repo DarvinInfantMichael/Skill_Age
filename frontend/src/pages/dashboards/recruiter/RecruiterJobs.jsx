@@ -65,10 +65,12 @@ export default function RecruiterJobs() {
       <DashboardSidebar role="recruiter" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="text-3xl font-bold mb-2">My Jobs</h1>
-            <p className="text-gray-600">
+            <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+              My Jobs
+            </h1>
+            <p className="text-sm text-slate-400">
               Manage your job postings and applications
             </p>
           </div>

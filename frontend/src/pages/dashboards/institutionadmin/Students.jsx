@@ -80,16 +80,6 @@ export default function InstitutionStudents() {
       label: "Courses",
       path: "/dashboard/institution-admin/courses",
     },
-    {
-      icon: BarChart,
-      label: "Analytics",
-      path: "/dashboard/institution-admin/analytics",
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/institution-admin/settings",
-    },
   ];
 
   useEffect(() => {
@@ -213,9 +203,11 @@ export default function InstitutionStudents() {
       <DashboardSidebar role="institution-admin" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Student Management</h1>
-          <p className="text-gray-600">
+        <div className="mb-6">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Student Management
+          </h1>
+          <p className="text-sm text-slate-400">
             Manage students in {user?.institution?.name}
           </p>
         </div>

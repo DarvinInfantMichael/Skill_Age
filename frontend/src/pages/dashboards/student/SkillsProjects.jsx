@@ -292,7 +292,7 @@ export default function SkillsProjects() {
       <DashboardSidebar role="student" menuItems={studentMenuItems} />
 
       <div className="dashboard-content">
-        <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
               Skills &amp; Projects
@@ -372,7 +372,7 @@ export default function SkillsProjects() {
             {/* Charts */}
             <div className="grid lg:grid-cols-2 gap-6 mb-8">
               <div className="card">
-                <h3 className="text-sm font-semibold text-slate-800 mb-5">
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">
                   Skills Radar
                 </h3>
                 <ResponsiveContainer width="100%" height={280}>
@@ -392,7 +392,7 @@ export default function SkillsProjects() {
               </div>
 
               <div className="card">
-                <h3 className="text-sm font-semibold text-slate-800 mb-5">
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">
                   Top Skills
                 </h3>
                 {topSkills.length > 0 ? (
@@ -424,7 +424,7 @@ export default function SkillsProjects() {
 
             {/* Skills by Category */}
             <div className="card mb-8">
-              <h3 className="text-sm font-semibold text-slate-800 mb-5">
+              <h3 className="text-sm font-semibold text-slate-800 mb-4">
                 Skills by Category
               </h3>
               <div className="space-y-6">
@@ -589,7 +589,7 @@ export default function SkillsProjects() {
             </div>
 
             <div className="card">
-              <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-semibold text-slate-800">
                   My Projects
                 </h3>

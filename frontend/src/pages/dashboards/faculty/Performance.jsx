@@ -153,9 +153,11 @@ export default function FacultyPerformance() {
       <DashboardSidebar role="faculty" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Performance Analytics 📊</h1>
-          <p className="text-gray-600">
+        <div className="mb-6">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+            Performance Analytics 📊
+          </h1>
+          <p className="text-sm text-slate-400">
             Track student performance and insights
           </p>
         </div>
@@ -202,7 +204,7 @@ export default function FacultyPerformance() {
 
         {/* Performance Trend */}
         <div className="card mb-8">
-          <h3 className="text-xl font-bold mb-6">Class Performance Trend</h3>
+          <h3 className="text-sm font-semibold text-slate-800 mb-4">Class Performance Trend</h3>
           {loading ? (
             <div className="text-center py-8 text-gray-500">Loading...</div>
           ) : performanceData.length === 0 ? (
@@ -230,7 +232,7 @@ export default function FacultyPerformance() {
 
         {/* Course-wise Performance */}
         <div className="card">
-          <h3 className="text-xl font-bold mb-6">Course-wise Performance</h3>
+          <h3 className="text-sm font-semibold text-slate-800 mb-4">Course-wise Performance</h3>
           {coursePerformance.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               No course performance data yet

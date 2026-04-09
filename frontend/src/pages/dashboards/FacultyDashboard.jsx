@@ -113,7 +113,7 @@ export default function FacultyDashboard() {
       <DashboardSidebar role="faculty" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-5">
+        <div className="mb-6">
           <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
             Welcome back, {user?.firstName || "Professor"}
           </h1>
@@ -125,7 +125,7 @@ export default function FacultyDashboard() {
         {loading ? (
           <div className="text-center py-12">
             <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent" />
-            <p className="mt-3 text-sm text-slate-400">Loading dashboard...</p>
+            <p className="mt-3 text-sm text-slate-400">Loading dashboard…</p>
           </div>
         ) : (
           <>

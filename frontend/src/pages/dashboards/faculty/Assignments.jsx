@@ -122,10 +122,12 @@ export default function FacultyAssignments() {
       <DashboardSidebar role="faculty" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Assignments 📝</h1>
-            <p className="text-gray-600">Create and grade assignments</p>
+            <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
+              Assignments 📝
+            </h1>
+            <p className="text-sm text-slate-400">Create and grade assignments</p>
           </div>
           <button
             onClick={() => setShowModal(true)}

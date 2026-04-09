@@ -209,6 +209,12 @@ const studentProfileSchema = new mongoose.Schema(
     githubUsername: { type: String, trim: true },
     leetcodeUsername: { type: String, trim: true },
 
+    // Course platform links
+    coursePlatformLinks: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
+
     // Coding practice stats (manual & auto-fetched)
     codingStats: {
       easy: { type: Number, default: 0 },

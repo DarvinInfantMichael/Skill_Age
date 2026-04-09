@@ -67,14 +67,26 @@ export default function RecruiterDashboard() {
     }
   };
 
-  if (loading) return <div className="p-8">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="flex min-h-screen bg-gray-50">
+        <DashboardSidebar role="recruiter" menuItems={menuItems} />
+        <div className="dashboard-content">
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent" />
+            <p className="mt-3 text-sm text-slate-400">Loading dashboard…</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="recruiter" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-5">
+        <div className="mb-6">
           <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
             Recruiter Dashboard
           </h1>
@@ -107,25 +119,25 @@ export default function RecruiterDashboard() {
         </div>
 
         {/* Recent Jobs */}
-        <div className="bg-white rounded-lg shadow-sm border p-6">
-          <h2 className="text-xl font-bold mb-4">Recent Job Postings</h2>
+        <div className="card">
+          <h2 className="text-sm font-semibold text-slate-800 mb-4">Recent Job Postings</h2>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b text-left text-gray-500 text-sm">
-                  <th className="pb-3 font-medium">Job Title</th>
-                  <th className="pb-3 font-medium">Status</th>
-                  <th className="pb-3 font-medium">Applicants</th>
-                  <th className="pb-3 font-medium">Posted Date</th>
+                <tr className="border-b border-gray-200">
+                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Job Title</th>
+                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Status</th>
+                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Applicants</th>
+                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Posted Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody>
                 {recentJobs.map((job) => (
-                  <tr key={job._id}>
-                    <td className="py-3 font-medium">{job.jobTitle}</td>
-                    <td className="py-3">
+                  <tr key={job._id} className="border-b border-gray-100 hover:bg-gray-50">
+                    <td className="py-3 px-4 font-medium">{job.jobTitle}</td>
+                    <td className="py-3 px-4">
                       <span
-                        className={`px-2 py-1 rounded-full text-xs ${
+                        className={`px-3 py-1 rounded-full text-sm font-semibold ${
                           job.status === "Active"
                             ? "bg-green-100 text-green-700"
                             : "bg-gray-100 text-gray-700"
@@ -134,15 +146,15 @@ export default function RecruiterDashboard() {
                         {job.status}
                       </span>
                     </td>
-                    <td className="py-3">{job.applicantCount || 0}</td>
-                    <td className="py-3 text-gray-500">
+                    <td className="py-3 px-4">{job.applicantCount || 0}</td>
+                    <td className="py-3 px-4 text-gray-500 text-sm">
                       {new Date(job.createdAt).toLocaleDateString()}
                     </td>
                   </tr>
                 ))}
                 {recentJobs.length === 0 && (
                   <tr>
-                    <td colSpan="4" className="py-4 text-center text-gray-500">
+                    <td colSpan="4" className="py-8 text-center text-gray-500 text-sm">
                       No jobs posted yet
                     </td>
                   </tr>

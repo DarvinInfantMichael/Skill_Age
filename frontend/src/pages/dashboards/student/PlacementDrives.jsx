@@ -67,12 +67,30 @@ export default function PlacementDrives() {
     if (!drive.hasApplied) return null;
 
     const statusConfig = {
-      Applied: { color: "blue", icon: Clock },
-      "Under Review": { color: "yellow", icon: AlertCircle },
-      Shortlisted: { color: "green", icon: CheckCircle2 },
-      Rejected: { color: "red", icon: XCircle },
-      Selected: { color: "purple", icon: Award },
-      Withdrawn: { color: "gray", icon: XCircle },
+      Applied: { 
+        color: "bg-blue-100 text-blue-700", 
+        icon: Clock 
+      },
+      "Under Review": { 
+        color: "bg-yellow-100 text-yellow-700", 
+        icon: AlertCircle 
+      },
+      Shortlisted: { 
+        color: "bg-green-100 text-green-700", 
+        icon: CheckCircle2 
+      },
+      Rejected: { 
+        color: "bg-red-100 text-red-700", 
+        icon: XCircle 
+      },
+      Selected: { 
+        color: "bg-purple-100 text-purple-700", 
+        icon: Award 
+      },
+      Withdrawn: { 
+        color: "bg-gray-100 text-gray-700", 
+        icon: XCircle 
+      },
     };
 
     const config =
@@ -81,7 +99,7 @@ export default function PlacementDrives() {
 
     return (
       <div
-        className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-${config.color}-100 text-${config.color}-700`}
+        className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${config.color}`}
       >
         <Icon className="w-3 h-3" />
         {drive.applicationStatus}

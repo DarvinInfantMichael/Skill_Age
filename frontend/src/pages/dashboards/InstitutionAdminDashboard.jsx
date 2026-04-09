@@ -71,16 +71,6 @@ export default function InstitutionAdminDashboard() {
       label: "Courses",
       path: "/dashboard/institution-admin/courses",
     },
-    {
-      icon: BarChart,
-      label: "Analytics",
-      path: "/dashboard/institution-admin/analytics",
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/institution-admin/settings",
-    },
   ];
 
   useEffect(() => {
@@ -133,17 +123,17 @@ export default function InstitutionAdminDashboard() {
       <DashboardSidebar role="institution-admin" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">
+        <div className="mb-6">
+          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
             {user?.institution?.name || "Institution"} 🏫
           </h1>
-          <p className="text-gray-600">Institution Overview & Management</p>
+          <p className="text-sm text-slate-400">Institution Overview & Management</p>
         </div>
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <p className="mt-4 text-gray-600">Loading dashboard...</p>
+            <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent" />
+            <p className="mt-3 text-sm text-slate-400">Loading dashboard…</p>
           </div>
         ) : (
           <>
@@ -178,7 +168,7 @@ export default function InstitutionAdminDashboard() {
             {/* Charts and Tables */}
             <div className="grid lg:grid-cols-2 gap-6 mb-8">
               <div className="card">
-                <h3 className="text-xl font-bold mb-6">
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">
                   Students by Department
                 </h3>
                 {departmentPerformance.length > 0 ? (
@@ -203,7 +193,7 @@ export default function InstitutionAdminDashboard() {
               </div>
 
               <div className="card">
-                <h3 className="text-xl font-bold mb-4">AI Insights</h3>
+                <h3 className="text-sm font-semibold text-slate-800 mb-4">AI Insights</h3>
                 <div className="space-y-3">
                   <div className="p-4 bg-blue-50 border-l-4 border-blue-600 rounded">
                     <h4 className="font-semibold text-blue-900 mb-1">
@@ -241,7 +231,7 @@ export default function InstitutionAdminDashboard() {
             {/* Recent Students */}
             <div className="card">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold">Recent Students</h3>
+                <h3 className="text-sm font-semibold text-slate-800">Recent Students</h3>
                 <button
                   onClick={() =>
                     (window.location.href =

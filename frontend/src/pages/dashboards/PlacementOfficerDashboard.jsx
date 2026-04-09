@@ -58,11 +58,6 @@ export default function PlacementOfficerDashboard() {
       label: "AI Assistant",
       path: "/dashboard/placement-officer/assistant",
     },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/placement-officer/settings",
-    },
   ];
 
   useEffect(() => {
@@ -158,7 +153,7 @@ export default function PlacementOfficerDashboard() {
       <DashboardSidebar role="placement-officer" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="mb-5">
+        <div className="mb-6">
           <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
             Placement Management
           </h1>
@@ -170,7 +165,7 @@ export default function PlacementOfficerDashboard() {
         {loading ? (
           <div className="text-center py-12">
             <div className="inline-block animate-spin rounded-full h-7 w-7 border-2 border-indigo-500 border-t-transparent" />
-            <p className="mt-3 text-sm text-slate-400">Loading dashboard...</p>
+            <p className="mt-3 text-sm text-slate-400">Loading dashboard…</p>
           </div>
         ) : (
           <>

@@ -50,16 +50,6 @@ const menuItems = [
     label: "Courses",
     path: "/dashboard/institution-admin/courses",
   },
-  {
-    icon: BarChart,
-    label: "Analytics",
-    path: "/dashboard/institution-admin/analytics",
-  },
-  {
-    icon: Settings,
-    label: "Settings",
-    path: "/dashboard/institution-admin/settings",
-  },
 ];
 
 const initialForm = {
@@ -197,7 +187,7 @@ export default function InstitutionAdminCourses() {
       <DashboardSidebar role="institution-admin" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="flex justify-between items-start mb-8">
+        <div className="flex justify-between items-start mb-6">
           <div>
             <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
               Course Management

@@ -50,11 +50,6 @@ const menuItems = [
     label: "AI Assistant",
     path: "/dashboard/placement-officer/assistant",
   },
-  {
-    icon: Settings,
-    label: "Settings",
-    path: "/dashboard/placement-officer/settings",
-  },
 ];
 
 export default function InstitutionPlacementDashboard() {
@@ -114,7 +109,7 @@ export default function InstitutionPlacementDashboard() {
       <DashboardSidebar role="placement-officer" menuItems={menuItems} />
 
       <div className="dashboard-content">
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-lg font-semibold text-slate-900 mb-0.5">
               Placement Drives

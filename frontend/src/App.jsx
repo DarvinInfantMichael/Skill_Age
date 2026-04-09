@@ -55,7 +55,6 @@ import InstitutionAdminStudents from "./pages/dashboards/institutionadmin/Studen
 import InstitutionAdminFacultyPage from "./pages/dashboards/institutionadmin/Faculty";
 import InstitutionAdminCoursesPage from "./pages/dashboards/institutionadmin/Courses";
 import InstitutionAdminDepartmentsPage from "./pages/dashboards/institutionadmin/Departments";
-import InstitutionAdminAnalyticsPage from "./pages/dashboards/institutionadmin/Analytics";
 import InstitutionAdminPlacementOfficersPage from "./pages/dashboards/institutionadmin/PlacementOfficers";
 import InstitutionPlacementDashboard from "./pages/dashboards/placement-officer/PlacementDrives";
 import InstitutionDriveDetails from "./pages/dashboards/placement-officer/InstitutionDriveDetails";
@@ -91,93 +90,7 @@ function SuperAdminSubscriptions() {
   return <SuperAdminSubscriptionsPage />;
 }
 
-function SuperAdminAnalytics() {
-  const menuItems = [
-    {
-      icon: LayoutDashboard,
-      label: "Dashboard",
-      path: "/dashboard/super-admin",
-    },
-    {
-      icon: Building2,
-      label: "Institutions",
-      path: "/dashboard/super-admin/institutions",
-    },
-    { icon: Users, label: "Users", path: "/dashboard/super-admin/users" },
-    {
-      icon: Briefcase,
-      label: "Recruiters",
-      path: "/dashboard/super-admin/recruiters",
-    },
-    {
-      icon: CreditCard,
-      label: "Subscriptions",
-      path: "/dashboard/super-admin/subscriptions",
-    },
-    {
-      icon: BarChart,
-      label: "Analytics",
-      path: "/dashboard/super-admin/analytics",
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/super-admin/settings",
-    },
-  ];
-  return (
-    <ComingSoon
-      role="super-admin"
-      menuItems={menuItems}
-      title="Analytics"
-      description="View platform analytics"
-    />
-  );
-}
 
-function SuperAdminSettings() {
-  const menuItems = [
-    {
-      icon: LayoutDashboard,
-      label: "Dashboard",
-      path: "/dashboard/super-admin",
-    },
-    {
-      icon: Building2,
-      label: "Institutions",
-      path: "/dashboard/super-admin/institutions",
-    },
-    { icon: Users, label: "Users", path: "/dashboard/super-admin/users" },
-    {
-      icon: Briefcase,
-      label: "Recruiters",
-      path: "/dashboard/super-admin/recruiters",
-    },
-    {
-      icon: CreditCard,
-      label: "Subscriptions",
-      path: "/dashboard/super-admin/subscriptions",
-    },
-    {
-      icon: BarChart,
-      label: "Analytics",
-      path: "/dashboard/super-admin/analytics",
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/super-admin/settings",
-    },
-  ];
-  return (
-    <ComingSoon
-      role="super-admin"
-      menuItems={menuItems}
-      title="Settings"
-      description="Platform settings"
-    />
-  );
-}
 
 // Institution Admin pages
 function InstitutionAdminFaculty() {
@@ -192,62 +105,7 @@ function InstitutionAdminCourses() {
   return <InstitutionAdminCoursesPage />;
 }
 
-function InstitutionAdminAnalytics() {
-  return <InstitutionAdminAnalyticsPage />;
-}
 
-function InstitutionAdminSettings() {
-  const menuItems = [
-    {
-      icon: LayoutDashboard,
-      label: "Dashboard",
-      path: "/dashboard/institution-admin",
-    },
-    {
-      icon: Users,
-      label: "Students",
-      path: "/dashboard/institution-admin/students",
-    },
-    {
-      icon: UserCheck,
-      label: "Faculty",
-      path: "/dashboard/institution-admin/faculty",
-    },
-    {
-      icon: Briefcase,
-      label: "Placement Officers",
-      path: "/dashboard/institution-admin/placement-officers",
-    },
-    {
-      icon: Building2,
-      label: "Departments",
-      path: "/dashboard/institution-admin/departments",
-    },
-    {
-      icon: BookOpen,
-      label: "Courses",
-      path: "/dashboard/institution-admin/courses",
-    },
-    {
-      icon: BarChart,
-      label: "Analytics",
-      path: "/dashboard/institution-admin/analytics",
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      path: "/dashboard/institution-admin/settings",
-    },
-  ];
-  return (
-    <ComingSoon
-      role="institution-admin"
-      menuItems={menuItems}
-      title="Settings"
-      description="Institution settings"
-    />
-  );
-}
 
 function App() {
   return (
@@ -288,14 +146,7 @@ function App() {
             path="/dashboard/super-admin/subscriptions"
             element={<SuperAdminSubscriptions />}
           />
-          <Route
-            path="/dashboard/super-admin/analytics"
-            element={<SuperAdminAnalytics />}
-          />
-          <Route
-            path="/dashboard/super-admin/settings"
-            element={<SuperAdminSettings />}
-          />
+
 
           {/* Institution Admin Routes */}
           <Route
@@ -322,14 +173,7 @@ function App() {
             path="/dashboard/institution-admin/courses"
             element={<InstitutionAdminCourses />}
           />
-          <Route
-            path="/dashboard/institution-admin/analytics"
-            element={<InstitutionAdminAnalytics />}
-          />
-          <Route
-            path="/dashboard/institution-admin/settings"
-            element={<InstitutionAdminSettings />}
-          />
+
 
           {/* Faculty Routes */}
           <Route path="/dashboard/faculty" element={<FacultyDashboard />} />
@@ -440,48 +284,7 @@ function App() {
             path="/dashboard/placement-officer/assistant"
             element={<PlacementOfficerAIAssistant />}
           />
-          <Route
-            path="/dashboard/placement-officer/settings"
-            element={
-              <ComingSoon
-                role="placement-officer"
-                menuItems={[
-                  {
-                    icon: LayoutDashboard,
-                    label: "Dashboard",
-                    path: "/dashboard/placement-officer",
-                  },
-                  {
-                    icon: Users,
-                    label: "Students",
-                    path: "/dashboard/placement-officer/students",
-                  },
-                  {
-                    icon: Briefcase,
-                    label: "Placement Drives",
-                    path: "/dashboard/placement-officer/drives",
-                  },
-                  {
-                    icon: Building2,
-                    label: "Companies",
-                    path: "/dashboard/placement-officer/companies",
-                  },
-                  {
-                    icon: MessageSquare,
-                    label: "AI Assistant",
-                    path: "/dashboard/placement-officer/assistant",
-                  },
-                  {
-                    icon: Settings,
-                    label: "Settings",
-                    path: "/dashboard/placement-officer/settings",
-                  },
-                ]}
-                title="Settings"
-                description="Placement settings"
-              />
-            }
-          />
+
 
           {/* Recruiter Routes */}
           <Route path="/dashboard/recruiter" element={<RecruiterDashboard />} />
