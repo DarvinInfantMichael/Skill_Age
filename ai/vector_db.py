@@ -7,7 +7,14 @@ import embedding_service
 from cache_service import build_cache_key, get_json, set_json
 from mongo_service import get_database
 
-collection = get_database().get_collection("docs")
+_collection = None
+
+
+def _get_collection():
+    global _collection
+    if _collection is None:
+        _collection = get_database().get_collection("docs")
+    return _collection
 
 
 def chunk_text(text: str, chunk_size: int = 1000, overlap: int = 150) -> List[str]:
@@ -40,7 +47,7 @@ async def add_document(text: str, metadata: Dict[str, Any], doc_id: str):
         return
 
     embeddings = await embedding_service.get_bulk_embeddings(chunks)
-    await asyncio.to_thread(collection.delete_many, {"metadata.source_doc_id": doc_id})
+    await asyncio.to_thread(_get_collection().delete_many, {"metadata.source_doc_id": doc_id})
 
     total_chunks = len(chunks)
     operations = []
@@ -71,7 +78,7 @@ async def add_document(text: str, metadata: Dict[str, Any], doc_id: str):
     def _write_bulk():
         from pymongo import UpdateOne
 
-        collection.bulk_write(
+        _get_collection().bulk_write(
             [UpdateOne(item["filter"], item["update"], upsert=item["upsert"]) for item in operations],
             ordered=False,
         )
@@ -134,7 +141,7 @@ async def _vector_search(query: str, n_results: int) -> List[Dict[str, Any]]:
                 }
             },
         ]
-        return list(collection.aggregate(pipeline))
+        return list(_get_collection().aggregate(pipeline))
 
     try:
         return await asyncio.to_thread(_run_search)
@@ -149,7 +156,7 @@ async def _keyword_search(query: str, n_results: int) -> List[Dict[str, Any]]:
 
     def _run_search():
         return list(
-            collection.find(
+            _get_collection().find(
                 {"text": {"$regex": regex_pattern, "$options": "i"}},
                 {"text": 1, "metadata": 1},
             ).limit(max(15, n_results * 4))
