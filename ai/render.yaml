@@ -2,9 +2,10 @@ services:
   - type: web
     name: skillsage-ai
     runtime: python
+    pythonVersion: "3.11" # 3.14 breaks langchain's Pydantic v1 layer
     rootDir: ai
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}
     envVars:
       # ── LLM ──────────────────────────────────────────────────────────────────
       - key: AZURE_OPENAI_API_KEY
