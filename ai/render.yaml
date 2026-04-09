@@ -5,11 +5,8 @@ services:
     pythonVersion: "3.11" # 3.14 breaks langchain's Pydantic v1 layer
     rootDir: ai
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn main:app --host 0.0.0.0 --port 8000
     envVars:
-      # Render injects PORT automatically; declare it here as fallback
-      - key: PORT
-        value: "10000"
       # ── LLM ──────────────────────────────────────────────────────────────────
       - key: AZURE_OPENAI_API_KEY
         sync: false # set in Render dashboard
