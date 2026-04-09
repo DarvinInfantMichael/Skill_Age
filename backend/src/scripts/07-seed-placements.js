@@ -38,8 +38,8 @@ const DRIVE_DEFS = [
     locations: ["Bangalore", "Hyderabad"],
     mode: "Hybrid",
     status: "Active",
-    deadline: daysFromNow(10),
-    drive: daysFromNow(20),
+    deadline: daysFromNow(90),
+    drive: daysFromNow(100),
     rounds: [
       {
         name: "Online Assessment",
@@ -129,8 +129,8 @@ const DRIVE_DEFS = [
     locations: ["Bangalore", "Chennai"],
     mode: "On-site",
     status: "Active",
-    deadline: daysFromNow(7),
-    drive: daysFromNow(18),
+    deadline: daysFromNow(75),
+    drive: daysFromNow(85),
     rounds: [
       {
         name: "Online Assessment",
@@ -167,8 +167,8 @@ const DRIVE_DEFS = [
     locations: ["Bangalore", "Pune", "Chennai", "Hyderabad"],
     mode: "On-site",
     status: "Active",
-    deadline: daysFromNow(15),
-    drive: daysFromNow(25),
+    deadline: daysFromNow(105),
+    drive: daysFromNow(115),
     rounds: [
       {
         name: "InfyTQ Assessment",
@@ -243,8 +243,8 @@ const DRIVE_DEFS = [
     locations: ["Bangalore"],
     mode: "On-site",
     status: "Active",
-    deadline: daysFromNow(12),
-    drive: daysFromNow(22),
+    deadline: daysFromNow(60),
+    drive: daysFromNow(70),
     rounds: [
       {
         name: "Coding Round",
@@ -474,6 +474,15 @@ const seedPlacements = async ({
   if (!inst1 || !students.length || !recruiterUsers.length) {
     throw new Error("Missing prerequisites – run earlier seeds first.");
   }
+
+  // Clean up existing placement data before re-seeding
+  console.log("\n🧹  Clearing existing placement drives and applications...");
+  const existingDrives = await PlacementDrive.find({
+    institution: inst1._id,
+  }).select("_id");
+  const existingDriveIds = existingDrives.map((d) => d._id);
+  await Application.deleteMany({ placementDrive: { $in: existingDriveIds } });
+  await PlacementDrive.deleteMany({ institution: inst1._id });
 
   await StudentProfile.updateMany(
     { student: { $in: students.map((student) => student._id) } },

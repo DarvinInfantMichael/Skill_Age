@@ -46,10 +46,17 @@ const sendCompanyEmail = async ({ toEmail, subject, body, companyName }) => {
  */
 exports.getActiveDrives = async (req, res) => {
   try {
-    const drives = await PlacementDrive.find({
+    const query = {
       status: "Active",
       applicationDeadline: { $gte: new Date() },
-    }).sort({ applicationDeadline: 1 });
+    };
+    if (req.user.institution) {
+      query.institution = req.user.institution;
+    }
+
+    const drives = await PlacementDrive.find(query).sort({
+      applicationDeadline: 1,
+    });
 
     // Get student's applications to mark which drives they've applied to
     const studentApplications = await Application.find({

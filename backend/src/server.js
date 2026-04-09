@@ -25,7 +25,12 @@ const app = express();
 connectDB();
 
 // Middleware
-app.use(cors());
+const _frontendEnv = process.env.FRONTEND_URL || "http://localhost:5173";
+const allowedOrigins = _frontendEnv
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

@@ -41,9 +41,14 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 app = FastAPI(title="SkillSage AI Service", version="1.0.0")
 
 # Allow the Node.js backend to call us
+# Configure via CORS_ORIGINS env var – comma-separated list of allowed origins.
+# Example: CORS_ORIGINS=http://localhost:5173,https://app.skillsage.ai
+_cors_env = os.getenv("CORS_ORIGINS", "http://localhost:5173")
+CORS_ORIGINS = [o.strip() for o in _cors_env.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -212,4 +217,5 @@ async def job_matching(request: JobMatchRequest):
 # ───── Entry-point ─────
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=True)
