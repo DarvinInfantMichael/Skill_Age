@@ -263,6 +263,10 @@ export const profileService = {
   updatePlacementStatus: (data) =>
     axiosInstance.put(API_ENDPOINTS.PROFILE.UPDATE_PLACEMENT_STATUS, data),
 
+  // Online profile links
+  updateOnlineProfiles: (data) =>
+    axiosInstance.put(API_ENDPOINTS.PROFILE.UPDATE_ONLINE_PROFILES, data),
+
   // Upload profile picture
   uploadAvatar: (file) => {
     const fd = new FormData();

@@ -162,7 +162,12 @@ exports.updateBasicInfo = async (req, res) => {
       profilePicture,
       isPublic,
     } = req.body;
-    const { githubUsername, leetcodeUsername, codingStats } = req.body;
+    const {
+      githubUsername,
+      leetcodeUsername,
+      codingStats,
+      coursePlatformLinks,
+    } = req.body;
 
     let profile = await StudentProfile.findOne({ student: req.user.id });
 
@@ -185,6 +190,13 @@ exports.updateBasicInfo = async (req, res) => {
     if (codingStats !== undefined) {
       profile.codingStats = { ...(profile.codingStats || {}), ...codingStats };
       profile.markModified("codingStats");
+    }
+    if (coursePlatformLinks !== undefined) {
+      profile.coursePlatformLinks = {
+        ...(profile.coursePlatformLinks || {}),
+        ...coursePlatformLinks,
+      };
+      profile.markModified("coursePlatformLinks");
     }
 
     await profile.save();
@@ -870,5 +882,44 @@ exports.updatePlacementStatus = async (req, res) => {
   } catch (error) {
     console.error("Update placement status error:", error);
     res.status(500).json({ message: "Failed to update placement status" });
+  }
+};
+
+/**
+ * @desc    Add or update a single online / coding-practice profile link
+ * @route   PUT /api/profile/online-profiles
+ * @access  Private (Student)
+ */
+exports.updateOnlineProfiles = async (req, res) => {
+  try {
+    const { platform, url } = req.body;
+
+    if (!platform || typeof platform !== "string") {
+      return res.status(400).json({ message: "Platform key is required" });
+    }
+
+    let profile = await StudentProfile.findOne({ student: req.user.id });
+
+    if (!profile) {
+      profile = new StudentProfile({ student: req.user.id });
+    }
+
+    if (!profile.onlineProfiles || typeof profile.onlineProfiles !== "object") {
+      profile.onlineProfiles = {};
+    }
+
+    if (url && url.trim()) {
+      profile.onlineProfiles[platform] = url.trim();
+    } else {
+      delete profile.onlineProfiles[platform];
+    }
+
+    profile.markModified("onlineProfiles");
+    await profile.save();
+
+    res.json({ success: true, data: profile });
+  } catch (error) {
+    console.error("Update online profiles error:", error);
+    res.status(500).json({ message: "Failed to update online profiles" });
   }
 };

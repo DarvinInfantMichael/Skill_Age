@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Pagination, { paginate } from "../../../components/common/Pagination";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import {
   Plus,
@@ -51,6 +52,8 @@ export default function SkillsProjects() {
   const [githubProfile, setGithubProfile] = useState(null);
   const [githubRepos, setGithubRepos] = useState([]);
   const [githubLoading, setGithubLoading] = useState(false);
+  const [repoPage, setRepoPage] = useState(1);
+  const [projectPage, setProjectPage] = useState(1);
   const [skillForm, setSkillForm] = useState({
     name: "",
     category: "technical",
@@ -276,6 +279,17 @@ export default function SkillsProjects() {
           )
         : 0,
   }));
+
+  const { slice: repoSlice, totalPages: repoTotalPages } = paginate(
+    githubRepos,
+    repoPage,
+    6,
+  );
+  const { slice: projectSlice, totalPages: projectTotalPages } = paginate(
+    projects,
+    projectPage,
+    4,
+  );
 
   // Bar chart data for top skills
   const topSkills = skills
@@ -548,39 +562,46 @@ export default function SkillsProjects() {
               )}
 
               {githubRepos.length > 0 ? (
-                <div className="grid lg:grid-cols-2 gap-4">
-                  {githubRepos.map((repo) => (
-                    <a
-                      key={repo.id}
-                      href={repo.htmlUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block p-4 border border-gray-200 rounded-xl hover:border-slate-300 hover:shadow-sm transition-all"
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <p className="text-sm font-semibold text-slate-800 truncate">
-                          {repo.name}
+                <>
+                  <div className="grid lg:grid-cols-2 gap-4">
+                    {repoSlice.map((repo) => (
+                      <a
+                        key={repo.id}
+                        href={repo.htmlUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block p-4 border border-gray-200 rounded-xl hover:border-slate-300 hover:shadow-sm transition-all"
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <p className="text-sm font-semibold text-slate-800 truncate">
+                            {repo.name}
+                          </p>
+                          {repo.language && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                              {repo.language}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500 line-clamp-2 min-h-8">
+                          {repo.description || "No description provided"}
                         </p>
-                        {repo.language && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                            {repo.language}
+                        <div className="mt-3 flex items-center gap-3 text-[11px] text-slate-500">
+                          <span className="inline-flex items-center gap-1">
+                            <Star className="w-3.5 h-3.5" /> {repo.stars}
                           </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-500 line-clamp-2 min-h-8">
-                        {repo.description || "No description provided"}
-                      </p>
-                      <div className="mt-3 flex items-center gap-3 text-[11px] text-slate-500">
-                        <span className="inline-flex items-center gap-1">
-                          <Star className="w-3.5 h-3.5" /> {repo.stars}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <GitFork className="w-3.5 h-3.5" /> {repo.forks}
-                        </span>
-                      </div>
-                    </a>
-                  ))}
-                </div>
+                          <span className="inline-flex items-center gap-1">
+                            <GitFork className="w-3.5 h-3.5" /> {repo.forks}
+                          </span>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                  <Pagination
+                    page={repoPage}
+                    totalPages={repoTotalPages}
+                    onPage={setRepoPage}
+                  />
+                </>
               ) : (
                 <div className="text-center py-8 text-sm text-slate-500 border border-dashed border-gray-200 rounded-lg">
                   No GitHub repositories loaded yet.
@@ -595,7 +616,7 @@ export default function SkillsProjects() {
                 </h3>
               </div>
               <div className="grid lg:grid-cols-2 gap-6">
-                {projects.map((project) => (
+                {projectSlice.map((project) => (
                   <div
                     key={project._id}
                     className="p-5 border border-gray-200 rounded-xl hover:border-indigo-200 hover:shadow-sm transition-all group"
@@ -670,6 +691,11 @@ export default function SkillsProjects() {
                   </div>
                 ))}
               </div>
+              <Pagination
+                page={projectPage}
+                totalPages={projectTotalPages}
+                onPage={setProjectPage}
+              />
 
               {projects.length === 0 && (
                 <div className="text-center py-12">

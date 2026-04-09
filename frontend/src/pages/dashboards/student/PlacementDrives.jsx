@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Pagination, { paginate } from "../../../components/common/Pagination";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Building2,
@@ -27,6 +28,11 @@ export default function PlacementDrives() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterType, setFilterType] = useState("all");
+  const [drivePage, setDrivePage] = useState(1);
+
+  useEffect(() => {
+    setDrivePage(1);
+  }, [searchTerm, filterType]);
 
   useEffect(() => {
     fetchDrives();
@@ -67,29 +73,29 @@ export default function PlacementDrives() {
     if (!drive.hasApplied) return null;
 
     const statusConfig = {
-      Applied: { 
-        color: "bg-blue-100 text-blue-700", 
-        icon: Clock 
+      Applied: {
+        color: "bg-blue-100 text-blue-700",
+        icon: Clock,
       },
-      "Under Review": { 
-        color: "bg-yellow-100 text-yellow-700", 
-        icon: AlertCircle 
+      "Under Review": {
+        color: "bg-yellow-100 text-yellow-700",
+        icon: AlertCircle,
       },
-      Shortlisted: { 
-        color: "bg-green-100 text-green-700", 
-        icon: CheckCircle2 
+      Shortlisted: {
+        color: "bg-green-100 text-green-700",
+        icon: CheckCircle2,
       },
-      Rejected: { 
-        color: "bg-red-100 text-red-700", 
-        icon: XCircle 
+      Rejected: {
+        color: "bg-red-100 text-red-700",
+        icon: XCircle,
       },
-      Selected: { 
-        color: "bg-purple-100 text-purple-700", 
-        icon: Award 
+      Selected: {
+        color: "bg-purple-100 text-purple-700",
+        icon: Award,
       },
-      Withdrawn: { 
-        color: "bg-gray-100 text-gray-700", 
-        icon: XCircle 
+      Withdrawn: {
+        color: "bg-gray-100 text-gray-700",
+        icon: XCircle,
       },
     };
 
@@ -132,6 +138,12 @@ export default function PlacementDrives() {
       </div>
     );
   }
+
+  const { slice: driveSlice, totalPages: driveTotalPages } = paginate(
+    filteredDrives,
+    drivePage,
+    6,
+  );
 
   return (
     <div className="flex min-h-screen bg-gray-50">
@@ -208,7 +220,7 @@ export default function PlacementDrives() {
 
         {/* Drives Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {filteredDrives.map((drive) => (
+          {driveSlice.map((drive) => (
             <div
               key={drive._id}
               className="card hover:shadow-xl transition-all cursor-pointer group"
@@ -339,6 +351,11 @@ export default function PlacementDrives() {
             </div>
           ))}
         </div>
+        <Pagination
+          page={drivePage}
+          totalPages={driveTotalPages}
+          onPage={setDrivePage}
+        />
 
         {filteredDrives.length === 0 && (
           <div className="card text-center py-12">

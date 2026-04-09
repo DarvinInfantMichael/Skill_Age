@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { profileService } from "../../../services";
 import { studentMenuItems } from "../../../constants/studentMenu";
+import Pagination, { paginate } from "../../../components/common/Pagination";
 
 // ─── constants ────────────────────────────────────────────────────────────────
 
@@ -43,6 +44,20 @@ const SECTIONS = [
   { id: "achievements", label: "Achievements" },
   { id: "placements", label: "Placements" },
   { id: "preferences", label: "Career Preferences" },
+  { id: "online", label: "Online Profiles" },
+];
+
+const ONLINE_PLATFORMS = [
+  { key: "linkedin", label: "LinkedIn" },
+  { key: "github", label: "GitHub" },
+  { key: "portfolio", label: "Portfolio / Website" },
+  { key: "leetcode", label: "LeetCode" },
+  { key: "hackerrank", label: "HackerRank" },
+  { key: "codechef", label: "CodeChef" },
+  { key: "codeforces", label: "Codeforces" },
+  { key: "gfg", label: "GeeksForGeeks" },
+  { key: "hackerearth", label: "HackerEarth" },
+  { key: "kaggle", label: "Kaggle" },
 ];
 
 const inputCls =
@@ -164,6 +179,14 @@ export default function Profile() {
   const avatarInputRef = useRef(null);
   const resumeInputRef = useRef(null);
 
+  // Pagination state for long sections
+  const [projPage, setProjPage] = useState(1);
+  const [internPage, setInternPage] = useState(1);
+  const [hackPage, setHackPage] = useState(1);
+  const [pubPage, setPubPage] = useState(1);
+  const [certPage, setCertPage] = useState(1);
+  const [appPage, setAppPage] = useState(1);
+
   // Section refs (rules of hooks — must be declared unconditionally)
   const overviewRef = useRef(null);
   const personalRef = useRef(null);
@@ -174,6 +197,7 @@ export default function Profile() {
   const achievementsRef = useRef(null);
   const placementsRef = useRef(null);
   const preferencesRef = useRef(null);
+  const onlineRef = useRef(null);
 
   const sectionRefs = {
     overview: overviewRef,
@@ -185,6 +209,7 @@ export default function Profile() {
     achievements: achievementsRef,
     placements: placementsRef,
     preferences: preferencesRef,
+    online: onlineRef,
   };
 
   useEffect(() => {
@@ -374,6 +399,9 @@ export default function Profile() {
           break;
         case "placementStatus":
           await profileService.updatePlacementStatus(formData);
+          break;
+        case "onlineProfile":
+          await profileService.updateOnlineProfiles(formData);
           break;
       }
       await fetchProfile();
@@ -1008,7 +1036,11 @@ export default function Profile() {
                     Certifications
                   </p>
                   <div className="space-y-3">
-                    {(profile?.certifications ?? []).map((cert) => (
+                    {(() => {
+                      const { slice: certSlice, totalPages: certTotal } = paginate(profile?.certifications ?? [], certPage, 6);
+                      return (
+                        <>
+                          {certSlice.map((cert) => (
                       <div
                         key={cert._id}
                         className="flex items-start justify-between rounded-lg border border-gray-100 p-3"
@@ -1047,6 +1079,10 @@ export default function Profile() {
                         </button>
                       </div>
                     ))}
+                          <Pagination page={certPage} totalPages={certTotal} onPage={setCertPage} />
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               )}
@@ -1070,7 +1106,11 @@ export default function Profile() {
             >
               {(profile?.projects ?? []).length > 0 ? (
                 <div className="space-y-3">
-                  {(profile?.projects ?? []).map((proj) => (
+                  {(() => {
+                    const { slice, totalPages } = paginate(profile.projects, projPage, 5);
+                    return (
+                      <>
+                        {slice.map((proj) => (
                     <div
                       key={proj._id}
                       className="group rounded-lg border border-gray-100 p-4"
@@ -1136,6 +1176,10 @@ export default function Profile() {
                       </div>
                     </div>
                   ))}
+                        <Pagination page={projPage} totalPages={totalPages} onPage={setProjPage} />
+                      </>
+                    );
+                  })()}
                 </div>
               ) : (
                 <EmptySlate
@@ -1171,7 +1215,11 @@ export default function Profile() {
             >
               {(profile?.internships ?? []).length > 0 ? (
                 <div className="space-y-3">
-                  {(profile?.internships ?? []).map((intern) => (
+                  {(() => {
+                    const { slice, totalPages } = paginate(profile.internships, internPage, 5);
+                    return (
+                      <>
+                        {slice.map((intern) => (
                     <div
                       key={intern._id}
                       className="group rounded-lg border border-gray-100 p-4"
@@ -1226,6 +1274,10 @@ export default function Profile() {
                       </div>
                     </div>
                   ))}
+                        <Pagination page={internPage} totalPages={totalPages} onPage={setInternPage} />
+                      </>
+                    );
+                  })()}
                 </div>
               ) : (
                 <EmptySlate
@@ -1282,7 +1334,11 @@ export default function Profile() {
                     Hackathons &amp; Competitions
                   </p>
                   <div className="space-y-2">
-                    {(profile?.hackathons ?? []).map((hack) => (
+                    {(() => {
+                      const { slice, totalPages } = paginate(profile.hackathons, hackPage, 5);
+                      return (
+                        <>
+                          {slice.map((hack) => (
                       <div
                         key={hack._id}
                         className="group flex items-start justify-between rounded-lg border border-gray-100 p-3"
@@ -1309,7 +1365,11 @@ export default function Profile() {
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
-                    ))}
+                    ))}  
+                          <Pagination page={hackPage} totalPages={totalPages} onPage={setHackPage} />
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               )}
@@ -1321,7 +1381,11 @@ export default function Profile() {
                     Research Publications
                   </p>
                   <div className="space-y-2">
-                    {(profile?.publications ?? []).map((pub) => (
+                    {(() => {
+                      const { slice, totalPages } = paginate(profile.publications, pubPage, 5);
+                      return (
+                        <>
+                          {slice.map((pub) => (
                       <div
                         key={pub._id}
                         className="group flex items-start justify-between rounded-lg border border-gray-100 p-3"
@@ -1354,7 +1418,11 @@ export default function Profile() {
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
-                    ))}
+                    ))}  
+                          <Pagination page={pubPage} totalPages={totalPages} onPage={setPubPage} />
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               )}
@@ -1576,7 +1644,11 @@ export default function Profile() {
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                     Application History
                   </p>
-                  {(profile?.jobApplications ?? []).map((app) => (
+                  {(() => {
+                    const { slice, totalPages } = paginate(profile.jobApplications, appPage, 5);
+                    return (
+                      <>
+                        {slice.map((app) => (
                     <div
                       key={app._id}
                       className="group flex items-start justify-between rounded-lg border border-gray-100 p-4"
@@ -1614,6 +1686,10 @@ export default function Profile() {
                       </button>
                     </div>
                   ))}
+                        <Pagination page={appPage} totalPages={totalPages} onPage={setAppPage} />
+                      </>
+                    );
+                  })()}
                 </div>
               ) : (
                 <EmptySlate message="No applications added yet" />
@@ -1718,6 +1794,120 @@ export default function Profile() {
                 <EmptySlate message="No career preferences set yet" />
               )}
             </SectionCard>
+
+            {/* ─────────── Online Profiles ─────────── */}
+            <SectionCard
+              id="online"
+              sectionRef={onlineRef}
+              title="Online Profiles"
+              description="Coding platforms and professional profile links"
+              action={
+                <button
+                  onClick={() =>
+                    handleOpenModal("onlineProfile", {
+                      platform:
+                        ONLINE_PLATFORMS.find(
+                          (p) => !(profile?.onlineProfiles ?? {})[p.key],
+                        )?.key ?? ONLINE_PLATFORMS[0].key,
+                      url: "",
+                    })
+                  }
+                  className="btn btn-secondary"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Profile
+                </button>
+              }
+            >
+              {Object.keys(profile?.onlineProfiles ?? {}).length > 0 ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {ONLINE_PLATFORMS.filter(
+                    (p) => (profile?.onlineProfiles ?? {})[p.key],
+                  ).map((p) => (
+                    <div
+                      key={p.key}
+                      className="flex items-center justify-between rounded-lg border border-gray-100 p-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-slate-500">
+                          {p.label}
+                        </p>
+                        <a
+                          href={profile.onlineProfiles[p.key]}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-xs text-indigo-600 hover:underline truncate max-w-[200px]"
+                        >
+                          <ExternalLink className="h-3 w-3 shrink-0" />
+                          <span className="truncate">
+                            {profile.onlineProfiles[p.key].replace(
+                              /^https?:\/\//,
+                              "",
+                            )}
+                          </span>
+                        </a>
+                      </div>
+                      <div className="flex items-center gap-1 ml-2 shrink-0">
+                        <button
+                          onClick={() =>
+                            handleOpenModal("onlineProfile", {
+                              platform: p.key,
+                              url: profile.onlineProfiles[p.key],
+                            })
+                          }
+                          className="rounded p-1 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
+                          title="Edit"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={async () => {
+                            if (!window.confirm("Remove this profile link?"))
+                              return;
+                            try {
+                              setSaving(true);
+                              await profileService.updateOnlineProfiles({
+                                platform: p.key,
+                                url: "",
+                              });
+                              await fetchProfile();
+                              setSuccess("Removed");
+                              setTimeout(() => setSuccess(""), 3000);
+                            } catch {
+                              setError("Failed to remove");
+                            } finally {
+                              setSaving(false);
+                            }
+                          }}
+                          className="rounded p-1 text-slate-300 hover:text-red-400 hover:bg-red-50"
+                          title="Remove"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptySlate
+                  message="No online profiles added yet"
+                  action={
+                    <button
+                      onClick={() =>
+                        handleOpenModal("onlineProfile", {
+                          platform: ONLINE_PLATFORMS[0].key,
+                          url: "",
+                        })
+                      }
+                      className="btn btn-secondary"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add Profile
+                    </button>
+                  }
+                />
+              )}
+            </SectionCard>
           </main>
         </div>
       </div>
@@ -1753,6 +1943,7 @@ const MODAL_TITLES = {
   preferences: "Update Career Preferences",
   jobApplication: "Job Application",
   placementStatus: "Update Placement Status",
+  onlineProfile: "Online Profile",
 };
 
 function ProfileModal({
@@ -2524,6 +2715,37 @@ function ProfileModal({
                     </div>
                   </div>
                 )}
+              </>
+            )}
+
+            {/* ── Online Profile ── */}
+            {type === "onlineProfile" && (
+              <>
+                <FormField label="Platform" required>
+                  <select
+                    required
+                    value={data.platform ?? ""}
+                    onChange={(e) => set("platform", e.target.value)}
+                    className={inputCls}
+                  >
+                    {ONLINE_PLATFORMS.map((p) => (
+                      <option key={p.key} value={p.key}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField label="Profile URL" required>
+                  <input
+                    type="url"
+                    required
+                    value={data.url ?? ""}
+                    onChange={(e) => set("url", e.target.value)}
+                    className={inputCls}
+                    placeholder="https://"
+                    autoFocus
+                  />
+                </FormField>
               </>
             )}
 

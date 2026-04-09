@@ -140,6 +140,7 @@ export const API_ENDPOINTS = {
     DELETE_JOB_APPLICATION: (id) => `/profile/job-application/${id}`,
     UPDATE_PLACEMENT_STATUS: "/profile/placement-status",
     UPLOAD_RESUME: "/profile/upload-resume",
+    UPDATE_ONLINE_PROFILES: "/profile/online-profiles",
   },
 
   // Placement Drives

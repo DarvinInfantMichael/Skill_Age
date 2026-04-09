@@ -209,6 +209,12 @@ const studentProfileSchema = new mongoose.Schema(
     githubUsername: { type: String, trim: true },
     leetcodeUsername: { type: String, trim: true },
 
+    // Online / coding-practice profile links  { leetcode: "https://...", github: "..." }
+    onlineProfiles: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
+
     // Course platform links
     coursePlatformLinks: {
       type: mongoose.Schema.Types.Mixed,

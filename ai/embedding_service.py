@@ -1,7 +1,6 @@
 import os
 from typing import List, Optional
 
-from sentence_transformers import SentenceTransformer
 from cache_service import build_cache_key, get_json, set_json
 
 local_model = None
@@ -41,6 +40,14 @@ def _get_azure_embedding_client():
 def _get_local_model():
     global local_model
     if local_model is None:
+        try:
+            from sentence_transformers import SentenceTransformer
+        except ImportError:
+            raise RuntimeError(
+                "sentence-transformers is not installed and no Azure embedding credentials are "
+                "configured. Either set AZURE_OPENAI_API_KEY / AZURE_OPENAI_EMBEDDING_DEPLOYMENT "
+                "or install sentence-transformers manually."
+            )
         model_name = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2")
         local_model = SentenceTransformer(model_name)
     return local_model

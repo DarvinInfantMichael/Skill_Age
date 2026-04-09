@@ -78,6 +78,55 @@ python main.py
 
 _The service will start on `http://localhost:8000`_
 
+## 🚂 Deploying to Railway
+
+### One-time setup
+
+1. Install the [Railway CLI](https://docs.railway.app/develop/cli): `npm i -g @railway/cli`
+2. Log in: `railway login`
+
+### Deploy (monorepo – run from the repo root)
+
+```bash
+railway init          # creates a new project (first time only)
+railway up --service skillsage-ai --source ai/
+```
+
+Or link to an existing project first:
+
+```bash
+railway link          # select your project
+railway up --service skillsage-ai --source ai/
+```
+
+### Environment variables
+
+Set these in the Railway dashboard under **Variables** for the service:
+
+| Variable                            | Required | Notes                                                                     |
+| ----------------------------------- | -------- | ------------------------------------------------------------------------- |
+| `AZURE_OPENAI_API_KEY`              | ✅       |                                                                           |
+| `AZURE_OPENAI_ENDPOINT`             | ✅       |                                                                           |
+| `AZURE_OPENAI_DEPLOYMENT`           | ✅       | e.g. `gpt-4o`                                                             |
+| `AZURE_OPENAI_API_VERSION`          | ✅       | e.g. `2024-02-15-preview`                                                 |
+| `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` | ✅       | e.g. `text-embedding-3-small`                                             |
+| `AZURE_OPENAI_EMBEDDING_MODEL`      | ✅       | e.g. `text-embedding-3-small`                                             |
+| `EMBEDDING_MODEL`                   | ✅       | `all-MiniLM-L6-v2`                                                        |
+| `MONGODB_URI`                       | ✅       |                                                                           |
+| `MONGODB_DB_NAME`                   | ✅       | `skillsage`                                                               |
+| `CORS_ORIGINS`                      | ✅       | Your Node.js backend URL, e.g. `https://skillsage-backend.up.railway.app` |
+| `GROQ_API_KEY`                      | optional | fallback LLM                                                              |
+| `REDIS_URL`                         | optional | Railway Redis add-on variable                                             |
+| `REDIS_DISABLED`                    | optional | Set `1` to disable Redis entirely                                         |
+
+> Railway injects `PORT` automatically — the start command already uses it.
+
+### Railway project structure tip
+
+In the Railway dashboard, set the **Root Directory** of the service to `ai` so Railway only watches that folder for changes.
+
+---
+
 ## 🧪 API Endpoints
 
 - `GET /`: Health check.

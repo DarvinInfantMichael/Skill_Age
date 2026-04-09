@@ -34,6 +34,7 @@ const {
   updateJobApplication,
   deleteJobApplication,
   updatePlacementStatus,
+  updateOnlineProfiles,
 } = require("../controllers/studentProfileController");
 
 // All routes require authentication and student role
@@ -92,5 +93,8 @@ router.post("/job-application", addJobApplication);
 router.put("/job-application/:id", updateJobApplication);
 router.delete("/job-application/:id", deleteJobApplication);
 router.put("/placement-status", updatePlacementStatus);
+
+// Online / coding-practice profile links
+router.put("/online-profiles", updateOnlineProfiles);
 
 module.exports = router;
