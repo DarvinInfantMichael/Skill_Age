@@ -1,30 +1,30 @@
 {
   "dataset": "evaluation/data/skill_extraction_gold.jsonl",
   "current_extractor": {
-    "micro_precision": 1.0,
-    "micro_recall": 0.8824,
+    "micro_precision": 0.9375,
+    "micro_recall": 0.9375,
     "micro_f1": 0.9375,
-    "macro_precision": 1.0,
-    "macro_recall": 0.91,
-    "macro_f1": 0.9492,
-    "tp": 15,
-    "fp": 0,
-    "fn": 2,
-    "samples": 5
+    "macro_precision": 0.9533,
+    "macro_recall": 0.9467,
+    "macro_f1": 0.9426,
+    "tp": 75,
+    "fp": 5,
+    "fn": 5,
+    "samples": 25
   },
   "tfidf_baseline": {
-    "micro_precision": 0.9375,
-    "micro_recall": 0.8824,
-    "micro_f1": 0.9091,
-    "macro_precision": 0.95,
-    "macro_recall": 0.91,
-    "macro_f1": 0.9206,
-    "tp": 15,
-    "fp": 1,
-    "fn": 2,
-    "samples": 5
+    "micro_precision": 0.8235,
+    "micro_recall": 0.35,
+    "micro_f1": 0.4912,
+    "macro_precision": 0.55,
+    "macro_recall": 0.3653,
+    "macro_f1": 0.4161,
+    "tp": 28,
+    "fp": 6,
+    "fn": 52,
+    "samples": 25
   },
-  "delta_micro_f1": 0.0284,
+  "delta_micro_f1": 0.4463,
   "details": [
     {
       "id": "s1",
@@ -38,7 +38,9 @@
       "current_pred": [
         "docker",
         "express",
+        "javascript",
         "mongodb",
+        "nodejs",
         "react"
       ],
       "tfidf_pred": [
@@ -58,6 +60,7 @@
       ],
       "current_pred": [
         "data science",
+        "machine learning",
         "nlp",
         "python"
       ],
@@ -117,6 +120,322 @@
       "tfidf_pred": [
         "aws",
         "kubernetes"
+      ]
+    },
+    {
+      "id": "s6",
+      "gold_skills": [
+        "flask",
+        "python",
+        "redis",
+        "rest api"
+      ],
+      "current_pred": [
+        "flask",
+        "redis",
+        "rest api"
+      ],
+      "tfidf_pred": []
+    },
+    {
+      "id": "s7",
+      "gold_skills": [
+        "android",
+        "firebase",
+        "kotlin"
+      ],
+      "current_pred": [
+        "android",
+        "firebase",
+        "kotlin"
+      ],
+      "tfidf_pred": []
+    },
+    {
+      "id": "s8",
+      "gold_skills": [
+        "data analysis",
+        "postgresql",
+        "scala"
+      ],
+      "current_pred": [
+        "data analysis",
+        "postgresql",
+        "scala"
+      ],
+      "tfidf_pred": [
+        "postgresql",
+        "sql"
+      ]
+    },
+    {
+      "id": "s9",
+      "gold_skills": [
+        "aws",
+        "ci/cd",
+        "docker"
+      ],
+      "current_pred": [
+        "aws",
+        "ci/cd",
+        "docker",
+        "git"
+      ],
+      "tfidf_pred": [
+        "aws",
+        "docker"
+      ]
+    },
+    {
+      "id": "s10",
+      "gold_skills": [
+        "dart",
+        "flutter",
+        "supabase"
+      ],
+      "current_pred": [
+        "dart",
+        "flutter",
+        "supabase"
+      ],
+      "tfidf_pred": []
+    },
+    {
+      "id": "s11",
+      "gold_skills": [
+        "java",
+        "kubernetes",
+        "microservices",
+        "spring"
+      ],
+      "current_pred": [
+        "kubernetes",
+        "microservices",
+        "spring"
+      ],
+      "tfidf_pred": [
+        "kubernetes"
+      ]
+    },
+    {
+      "id": "s12",
+      "gold_skills": [
+        "computer vision",
+        "deep learning",
+        "pytorch"
+      ],
+      "current_pred": [
+        "computer vision",
+        "pytorch"
+      ],
+      "tfidf_pred": []
+    },
+    {
+      "id": "s13",
+      "gold_skills": [
+        "graphql",
+        "nextjs",
+        "typescript"
+      ],
+      "current_pred": [
+        "graphql",
+        "javascript",
+        "nextjs",
+        "typescript"
+      ],
+      "tfidf_pred": []
+    },
+    {
+      "id": "s14",
+      "gold_skills": [
+        "django",
+        "gcp",
+        "postgresql",
+        "python"
+      ],
+      "current_pred": [
+        "django",
+        "gcp",
+        "postgresql"
+      ],
+      "tfidf_pred": [
+        "postgresql",
+        "sql"
+      ]
+    },
+    {
+      "id": "s15",
+      "gold_skills": [
+        "javascript",
+        "rest api",
+        "tailwindcss",
+        "vue"
+      ],
+      "current_pred": [
+        "javascript",
+        "rest api",
+        "tailwindcss",
+        "vue"
+      ],
+      "tfidf_pred": [
+        "css"
+      ]
+    },
+    {
+      "id": "s16",
+      "gold_skills": [
+        "mysql",
+        "nestjs",
+        "terraform"
+      ],
+      "current_pred": [
+        "mysql",
+        "nestjs",
+        "terraform"
+      ],
+      "tfidf_pred": [
+        "sql"
+      ]
+    },
+    {
+      "id": "s17",
+      "gold_skills": [
+        "langchain",
+        "llm",
+        "nlp"
+      ],
+      "current_pred": [
+        "langchain",
+        "llm",
+        "nlp"
+      ],
+      "tfidf_pred": [
+        "nlp"
+      ]
+    },
+    {
+      "id": "s18",
+      "gold_skills": [
+        "azure",
+        "terraform"
+      ],
+      "current_pred": [
+        "azure",
+        "terraform"
+      ],
+      "tfidf_pred": []
+    },
+    {
+      "id": "s19",
+      "gold_skills": [
+        "data analysis",
+        "numpy",
+        "pandas",
+        "python"
+      ],
+      "current_pred": [
+        "data analysis",
+        "numpy",
+        "pandas",
+        "python"
+      ],
+      "tfidf_pred": [
+        "python"
+      ]
+    },
+    {
+      "id": "s20",
+      "gold_skills": [
+        "ios",
+        "rest api",
+        "swift"
+      ],
+      "current_pred": [
+        "ios",
+        "rest api",
+        "swift"
+      ],
+      "tfidf_pred": []
+    },
+    {
+      "id": "s21",
+      "gold_skills": [
+        "angular",
+        "express",
+        "mongodb"
+      ],
+      "current_pred": [
+        "angular",
+        "express",
+        "javascript",
+        "mongodb"
+      ],
+      "tfidf_pred": [
+        "express",
+        "mongodb"
+      ]
+    },
+    {
+      "id": "s22",
+      "gold_skills": [
+        "docker",
+        "machine learning",
+        "python",
+        "scikit-learn"
+      ],
+      "current_pred": [
+        "docker",
+        "machine learning",
+        "scikit-learn"
+      ],
+      "tfidf_pred": [
+        "docker",
+        "machine learning"
+      ]
+    },
+    {
+      "id": "s23",
+      "gold_skills": [
+        "aws"
+      ],
+      "current_pred": [
+        "aws"
+      ],
+      "tfidf_pred": [
+        "aws"
+      ]
+    },
+    {
+      "id": "s24",
+      "gold_skills": [
+        "firebase",
+        "react native",
+        "redux"
+      ],
+      "current_pred": [
+        "firebase",
+        "react",
+        "react native",
+        "redux"
+      ],
+      "tfidf_pred": [
+        "react"
+      ]
+    },
+    {
+      "id": "s25",
+      "gold_skills": [
+        "elasticsearch",
+        "fastapi",
+        "python"
+      ],
+      "current_pred": [
+        "elasticsearch",
+        "fastapi",
+        "python"
+      ],
+      "tfidf_pred": [
+        "python"
       ]
     }
   ]

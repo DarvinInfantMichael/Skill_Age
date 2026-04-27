@@ -7,6 +7,10 @@ import embedding_service
 from cache_service import build_cache_key, get_json, set_json
 from mongo_service import get_database
 
+# Minimum combined relevance score to include a document in context.
+# Documents below this threshold are noise and hurt LLM response quality.
+MIN_RELEVANCE_SCORE = float(__import__("os").getenv("RAG_MIN_RELEVANCE_SCORE", "0.55"))
+
 _collection = None
 
 
@@ -129,8 +133,8 @@ async def _vector_search(query: str, n_results: int) -> List[Dict[str, Any]]:
                     "index": "vector_index",
                     "path": "embedding",
                     "queryVector": query_embedding,
-                    "numCandidates": max(100, n_results * 20),
-                    "limit": max(12, n_results * 3),
+                    "numCandidates": max(50, n_results * 10),
+                    "limit": max(8, n_results * 2),
                 }
             },
             {
@@ -199,7 +203,14 @@ def _rerank(query: str, vector_results: List[Dict[str, Any]], keyword_results: L
         ranked.append(result)
 
     ranked.sort(key=lambda item: item.get("combinedScore", 0), reverse=True)
-    return ranked[:limit]
+
+    # Filter out low-relevance results that would pollute LLM context
+    filtered = [r for r in ranked if r.get("combinedScore", 0) >= MIN_RELEVANCE_SCORE]
+    if not filtered and ranked:
+        # If all results are below threshold, keep the single best one
+        filtered = ranked[:1]
+
+    return filtered[:limit]
 
 
 async def retrieve_documents(query: str, n_results: int = 5) -> List[Dict[str, Any]]:
@@ -232,4 +243,13 @@ def _format_context(results: List[Dict[str, Any]]) -> str:
 async def query_vector_db(query: str, n_results: int = 5) -> str:
     results = await retrieve_documents(query, n_results=n_results)
     return _format_context(results)
+
+
+async def health() -> dict:
+    """Check vector DB readiness."""
+    try:
+        count = await asyncio.to_thread(lambda: _get_collection().count_documents({}))
+        return {"status": "ok", "document_count": count}
+    except Exception as exc:
+        return {"status": "error", "error": str(exc)}
 

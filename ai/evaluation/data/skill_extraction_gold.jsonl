@@ -3,3 +3,23 @@
 {"id":"s3","text":"Implemented backend APIs in Java and SQL with PostgreSQL.","gold_skills":["java","sql","postgresql"]}
 {"id":"s4","text":"Created responsive website with HTML, CSS, JavaScript.","gold_skills":["html","css","javascript"]}
 {"id":"s5","text":"Worked on cloud deployment using AWS and Kubernetes.","gold_skills":["aws","kubernetes"]}
+{"id":"s6","text":"Built a REST API using Flask and deployed it on Heroku with Redis caching.","gold_skills":["flask","python","rest api","redis"]}
+{"id":"s7","text":"Developed an Android application using Kotlin with Firebase backend.","gold_skills":["android","kotlin","firebase"]}
+{"id":"s8","text":"Created a data pipeline with Apache Spark using Scala and PostgreSQL for analytics.","gold_skills":["scala","postgresql","data analysis"]}
+{"id":"s9","text":"Implemented CI/CD pipeline with GitHub Actions, Docker containers on AWS ECS.","gold_skills":["ci/cd","docker","aws"]}
+{"id":"s10","text":"Built a cross-platform mobile app with Flutter and Dart, backed by Supabase.","gold_skills":["flutter","dart","supabase"]}
+{"id":"s11","text":"Designed microservices architecture using Spring Boot with Kubernetes orchestration.","gold_skills":["spring","microservices","kubernetes","java"]}
+{"id":"s12","text":"Implemented computer vision model using PyTorch for image classification tasks.","gold_skills":["computer vision","pytorch","deep learning"]}
+{"id":"s13","text":"Built real-time chat application with Next.js, TypeScript, and GraphQL subscriptions.","gold_skills":["nextjs","typescript","graphql"]}
+{"id":"s14","text":"Created an e-commerce platform using Django, PostgreSQL, and deployed on GCP.","gold_skills":["django","postgresql","gcp","python"]}
+{"id":"s15","text":"Developed a Vue.js dashboard with TailwindCSS and integrated with REST APIs.","gold_skills":["vue","tailwindcss","rest api","javascript"]}
+{"id":"s16","text":"Built NestJS backend with MySQL database and Terraform infrastructure as code.","gold_skills":["nestjs","mysql","terraform"]}
+{"id":"s17","text":"Worked on NLP project using LangChain and LLM for RAG-based document Q&A.","gold_skills":["nlp","langchain","llm"]}
+{"id":"s18","text":"Automated infrastructure provisioning with Terraform on Azure cloud.","gold_skills":["terraform","azure"]}
+{"id":"s19","text":"Developed data analysis dashboards using Python pandas and NumPy for EDA.","gold_skills":["python","pandas","numpy","data analysis"]}
+{"id":"s20","text":"Built iOS application using Swift with CoreData and integrated with REST endpoints.","gold_skills":["ios","swift","rest api"]}
+{"id":"s21","text":"Designed and implemented a full-stack application using Angular, Express.js, and MongoDB.","gold_skills":["angular","express","mongodb"]}
+{"id":"s22","text":"Created a machine learning pipeline with scikit-learn and deployed using Docker.","gold_skills":["machine learning","scikit-learn","docker","python"]}
+{"id":"s23","text":"Built serverless functions on AWS Lambda with DynamoDB and API Gateway.","gold_skills":["aws"]}
+{"id":"s24","text":"Developed a React Native mobile app with Redux state management and Firebase auth.","gold_skills":["react native","redux","firebase"]}
+{"id":"s25","text":"Implemented a search engine using Elasticsearch with Python and built a FastAPI interface.","gold_skills":["elasticsearch","python","fastapi"]}

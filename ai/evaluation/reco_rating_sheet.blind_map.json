@@ -1,8 +1,8 @@
 {
   "c1:response_1": "ai_guidance",
   "c1:response_2": "rule_based",
-  "c2:response_1": "ai_guidance",
-  "c2:response_2": "rule_based",
-  "c3:response_1": "rule_based",
-  "c3:response_2": "ai_guidance"
+  "c2:response_1": "rule_based",
+  "c2:response_2": "ai_guidance",
+  "c3:response_1": "ai_guidance",
+  "c3:response_2": "rule_based"
 }

@@ -17,8 +17,9 @@ import asyncio
 import json
 import os
 import re
+import time
 import traceback
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, AsyncIterator
 
 from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate
@@ -29,9 +30,28 @@ from vector_db import query_vector_db
 
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
+# ── Configuration ────────────────────────────────────────────────
+LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", "30"))
+LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.7"))
+# Approximate character budget for context sent to LLM.
+# ~4 chars/token → 8000 chars ≈ 2000 tokens, leaving room for system prompt + response.
+MAX_CONTEXT_CHARS = int(os.getenv("MAX_CONTEXT_CHARS", "8000"))
+
 # ────────────────────────────────────────────────────────────────
 #  Helpers
 # ────────────────────────────────────────────────────────────────
+
+def _truncate_context(text: str, max_chars: int = MAX_CONTEXT_CHARS) -> str:
+    """Truncate context to a safe token budget so we don't blow the LLM context window."""
+    if not text or len(text) <= max_chars:
+        return text
+    truncated = text[:max_chars]
+    # Try to cut at a clean line boundary
+    last_newline = truncated.rfind("\n")
+    if last_newline > max_chars * 0.7:
+        truncated = truncated[:last_newline]
+    return truncated + "\n\n[… context truncated for brevity …]"
+
 
 def _get_llm():
     """Return a tuple (llm_instance, provider_name) or (None, None) if keys are missing."""
@@ -61,7 +81,8 @@ def _get_llm():
                 openai_api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-02-15-preview"),
                 azure_endpoint=endpoint,
                 api_key=azure_key,
-                temperature=0.7,
+                temperature=LLM_TEMPERATURE,
+                request_timeout=LLM_TIMEOUT_SECONDS,
             )
             print("[RAG] ✅ AzureChatOpenAI initialized successfully")
             return llm, "Azure OpenAI"
@@ -75,8 +96,9 @@ def _get_llm():
             print(f"[RAG] Attempting ChatGroq (model=llama-3.1-8b-instant)")
             llm = ChatGroq(
                 model_name="llama-3.1-8b-instant",
-                temperature=0.7,
-                api_key=groq_key
+                temperature=LLM_TEMPERATURE,
+                api_key=groq_key,
+                request_timeout=LLM_TIMEOUT_SECONDS,
             )
             print("[RAG] ✅ ChatGroq initialized successfully")
             return llm, "Groq"
@@ -406,6 +428,89 @@ Your mission is to answer the student's query with precision, while seamlessly w
 Be the mentor that helps this student land their dream job!"""
 
 
+def _get_llm_by_provider(provider: str):
+    """Get a specific LLM provider without fallback — used for per-request failover."""
+    if provider == "azure":
+        azure_key = os.getenv("AZURE_OPENAI_API_KEY")
+        if not azure_key:
+            return None
+        try:
+            from langchain_openai import AzureChatOpenAI
+            endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
+            if endpoint and "/openai/v1/" in endpoint:
+                endpoint = endpoint.split("/openai/v1/")[0]
+            if endpoint and not endpoint.endswith("/"):
+                endpoint += "/"
+            return AzureChatOpenAI(
+                azure_deployment=os.getenv("AZURE_OPENAI_DEPLOYMENT", "gpt-4o"),
+                openai_api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-02-15-preview"),
+                azure_endpoint=endpoint,
+                api_key=azure_key,
+                temperature=LLM_TEMPERATURE,
+                request_timeout=LLM_TIMEOUT_SECONDS,
+            )
+        except Exception:
+            return None
+    if provider == "groq":
+        groq_key = os.getenv("GROQ_API_KEY")
+        if not groq_key:
+            return None
+        try:
+            from langchain_groq import ChatGroq
+            return ChatGroq(
+                model_name="llama-3.1-8b-instant",
+                temperature=LLM_TEMPERATURE,
+                api_key=groq_key,
+                request_timeout=LLM_TIMEOUT_SECONDS,
+            )
+        except Exception:
+            return None
+    return None
+
+
+async def _invoke_with_failover(chat_messages: list) -> Optional[str]:
+    """Try Azure → Groq → None, independently per request.
+
+    This is better than the original approach which decided the provider
+    once at init time. If Azure has a transient outage, we now fall back
+    to Groq for that specific request instead of failing entirely.
+    """
+    for provider in ["azure", "groq"]:
+        llm = _get_llm_by_provider(provider)
+        if not llm:
+            continue
+        try:
+            start = time.perf_counter()
+            response = await asyncio.wait_for(
+                llm.ainvoke(chat_messages),
+                timeout=LLM_TIMEOUT_SECONDS,
+            )
+            elapsed = time.perf_counter() - start
+            print(f"[RAG] ✅ {provider} responded in {elapsed:.2f}s")
+            return response.content
+        except asyncio.TimeoutError:
+            print(f"[RAG] ⏱️ {provider} timed out after {LLM_TIMEOUT_SECONDS}s, trying next provider…")
+        except Exception as e:
+            print(f"[RAG] ❌ {provider} failed: {e}, trying next provider…")
+    return None
+
+
+async def _stream_with_failover(chat_messages: list) -> AsyncIterator[str]:
+    """Streaming version of failover — yields chunks as they arrive."""
+    for provider in ["azure", "groq"]:
+        llm = _get_llm_by_provider(provider)
+        if not llm:
+            continue
+        try:
+            async for chunk in llm.astream(chat_messages):
+                if chunk.content:
+                    yield chunk.content
+            return  # success — don't try next provider
+        except Exception as e:
+            print(f"[RAG] ❌ {provider} streaming failed: {e}, trying next provider…")
+    # If all providers fail, yield nothing (caller handles fallback)
+
+
 async def generate_guidance(
     user_id: str,
     query: str,
@@ -415,6 +520,25 @@ async def generate_guidance(
     institution_id: Optional[str] = None,
 ) -> str:
     """Generate RAG-enhanced placement guidance."""
+
+    # ── Cache check FIRST – before any DB/LLM calls ──
+    # Key is intentionally based on identity + query only, NOT on the resolved
+    # student-data dict (which serialises ObjectIds/datetimes differently each
+    # fetch and would cause a cache miss on every repeated request).
+    response_cache_key = build_cache_key(
+        "ai-response",
+        user_id,
+        user_role,
+        institution_id,
+        query,
+        messages[-6:] if messages else [],
+    )
+    cached_response = await get_json(response_cache_key)
+    if cached_response:
+        print(f"[RAG] Cache HIT – returning cached response for: {query[:60]}")
+        return cached_response
+
+    print(f"[RAG] Cache MISS – fetching context and calling LLM for: {query[:60]}")
 
     async def _resolve_context():
         if student_data is not None:
@@ -430,21 +554,6 @@ async def generate_guidance(
     retrieval_task = asyncio.create_task(query_vector_db(query))
 
     resolved_context, scope = await context_task
-    response_cache_key = build_cache_key(
-        "ai-response",
-        user_id,
-        user_role,
-        institution_id,
-        query,
-        resolved_context,
-        messages[-6:] if messages else [],
-    )
-    cached_response = await get_json(response_cache_key)
-    if cached_response:
-        if not retrieval_task.done():
-            retrieval_task.cancel()
-        return cached_response
-
     context_data, scope = resolved_context, scope
     try:
         doc_context = await retrieval_task
@@ -452,44 +561,99 @@ async def generate_guidance(
         print(f"[RAG] Vector DB query error: {e}")
         doc_context = ""
 
-    student_context = format_authorized_context(user_role, context_data, scope)
+    # ── Token budget control: truncate contexts before they blow the LLM window ──
+    student_context = _truncate_context(
+        format_authorized_context(user_role, context_data, scope),
+        max_chars=MAX_CONTEXT_CHARS,
+    )
+    doc_context = _truncate_context(doc_context, max_chars=MAX_CONTEXT_CHARS // 2)
 
-    llm, provider_name = _get_llm()
-    if llm:
-        try:
-            sys_msg_content = SYSTEM_PROMPT.format(
-                scope=scope,
-                student_context=student_context,
-                doc_context=doc_context,
-                query=query
-            )
-            
-            chat_messages = [SystemMessage(content=sys_msg_content)]
-            
-            # Add conversation history
-            if messages:
-                for msg in messages:
-                    if msg.get("role") == "user":
-                        chat_messages.append(HumanMessage(content=msg.get("content", "")))
-                    elif msg.get("role") == "assistant":
-                        chat_messages.append(AIMessage(content=msg.get("content", "")))
-            
-            # Add current query as last message (duplicate of what's in system prompt but clear for chat models)
-            chat_messages.append(HumanMessage(content=query))
+    # ── Build chat messages ──
+    sys_msg_content = SYSTEM_PROMPT.format(
+        scope=scope,
+        student_context=student_context,
+        doc_context=doc_context,
+        query=query,
+    )
+    chat_messages = [SystemMessage(content=sys_msg_content)]
+    if messages:
+        for msg in messages[-6:]:
+            if msg.get("role") == "user":
+                chat_messages.append(HumanMessage(content=msg.get("content", "")))
+            elif msg.get("role") == "assistant":
+                chat_messages.append(AIMessage(content=msg.get("content", "")))
+    chat_messages.append(HumanMessage(content=query))
 
-            response = await llm.ainvoke(chat_messages)
-            await set_json(response_cache_key, response.content, ttl_seconds=600)
-            return response.content
-        except Exception as e:
-            print(f"[RAG] LLM call failed, falling back to rule-based: {e}")
-            traceback.print_exc()
-            fallback = _build_fallback_guidance(query, context_data, doc_context)
-            await set_json(response_cache_key, fallback, ttl_seconds=300)
-            return fallback
+    # ── Per-request failover: Azure → Groq → rule-based ──
+    llm_response = await _invoke_with_failover(chat_messages)
+    if llm_response:
+        await set_json(response_cache_key, llm_response, ttl_seconds=600)
+        return llm_response
 
+    print("[RAG] All LLM providers failed, using rule-based fallback")
     fallback = _build_fallback_guidance(query, context_data, doc_context)
     await set_json(response_cache_key, fallback, ttl_seconds=300)
     return fallback
+
+
+async def generate_guidance_stream(
+    user_id: str,
+    query: str,
+    student_data: Optional[Dict[str, Any]] = None,
+    messages: Optional[List[Dict[str, str]]] = None,
+    user_role: str = "student",
+    institution_id: Optional[str] = None,
+) -> AsyncIterator[str]:
+    """Streaming version of generate_guidance — yields chunks as they arrive from the LLM."""
+
+    async def _resolve_context():
+        if student_data is not None:
+            return student_data, "Context provided by gateway."
+        return await fetch_role_scoped_context(
+            user_id=user_id,
+            user_role=user_role,
+            institution_id=institution_id,
+            query=query,
+        )
+
+    context_task = asyncio.create_task(_resolve_context())
+    retrieval_task = asyncio.create_task(query_vector_db(query))
+
+    resolved_context, scope = await context_task
+    context_data = resolved_context
+    try:
+        doc_context = await retrieval_task
+    except Exception:
+        doc_context = ""
+
+    student_context = _truncate_context(
+        format_authorized_context(user_role, context_data, scope),
+        max_chars=MAX_CONTEXT_CHARS,
+    )
+    doc_context = _truncate_context(doc_context, max_chars=MAX_CONTEXT_CHARS // 2)
+
+    sys_msg_content = SYSTEM_PROMPT.format(
+        scope=scope,
+        student_context=student_context,
+        doc_context=doc_context,
+        query=query,
+    )
+    chat_messages = [SystemMessage(content=sys_msg_content)]
+    if messages:
+        for msg in messages[-6:]:
+            if msg.get("role") == "user":
+                chat_messages.append(HumanMessage(content=msg.get("content", "")))
+            elif msg.get("role") == "assistant":
+                chat_messages.append(AIMessage(content=msg.get("content", "")))
+    chat_messages.append(HumanMessage(content=query))
+
+    streamed_any = False
+    async for chunk in _stream_with_failover(chat_messages):
+        streamed_any = True
+        yield chunk
+
+    if not streamed_any:
+        yield _build_fallback_guidance(query, context_data, doc_context)
 
 
 # ────────────────────────────────────────────────────────────────

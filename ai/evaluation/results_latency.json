@@ -1,15 +1,15 @@
 {
-  "runs": 2,
+  "runs": 3,
   "cases": 3,
-  "samples": 6,
-  "mean_seconds": 0.0014,
-  "mean_milliseconds": 1.38,
-  "p50_seconds": 0.0008,
-  "p50_milliseconds": 0.78,
-  "p95_seconds": 0.0044,
-  "p95_milliseconds": 4.41,
-  "min_seconds": 0.0007,
-  "max_seconds": 0.0044,
-  "range_seconds": "0.0007-0.0044",
-  "range_milliseconds": "0.74-4.41"
+  "samples": 9,
+  "mean_seconds": 1.9647,
+  "mean_milliseconds": 1964.66,
+  "p50_seconds": 0.0352,
+  "p50_milliseconds": 35.21,
+  "p95_seconds": 5.9797,
+  "p95_milliseconds": 5979.71,
+  "min_seconds": 0.0311,
+  "max_seconds": 5.9797,
+  "range_seconds": "0.0311-5.9797",
+  "range_milliseconds": "31.14-5979.71"
 }

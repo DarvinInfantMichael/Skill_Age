@@ -309,7 +309,10 @@ async def retrieve_student_context(user_id: str, institution_id: Optional[str] =
     cache_key = build_cache_key("student-context", user_id, institution_id)
     cached = await get_json(cache_key)
     if cached:
+        print(f"[Context] Cache HIT – student profile served from cache for user {user_id[:8]}…")
         return cached
+
+    print(f"[Context] Cache MISS – fetching student profile from MongoDB for user {user_id[:8]}…")
 
     profile, academic_records, skill_projects, assignments, placement_drives, courses, placements, applications, experiences = await asyncio.gather(
         _run_sync(_fetch_student_profile_sync, user_id),

@@ -1,9 +1,11 @@
 import os
+import time
 from typing import List, Optional
 
 from cache_service import build_cache_key, get_json, set_json
 
 local_model = None
+_model_load_time: Optional[float] = None
 
 
 def _normalize_azure_endpoint(endpoint: Optional[str]) -> Optional[str]:
@@ -51,6 +53,34 @@ def _get_local_model():
         model_name = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2")
         local_model = SentenceTransformer(model_name)
     return local_model
+
+
+def eagerly_load_local_model() -> None:
+    """Pre-load the local embedding model during startup to eliminate cold-start latency.
+
+    Call this from FastAPI's startup event so the first real request doesn't
+    pay a 4-6 second penalty for model downloading/loading.
+    """
+    global _model_load_time
+    start = time.perf_counter()
+    try:
+        _get_local_model()
+        _model_load_time = time.perf_counter() - start
+        print(f"[Embedding] ✅ Local model pre-loaded in {_model_load_time:.2f}s")
+    except Exception as exc:
+        _model_load_time = -1
+        print(f"[Embedding] ⚠️ Local model pre-load failed (will try Azure at runtime): {exc}")
+
+
+def get_model_status() -> dict:
+    """Return model readiness status for health checks."""
+    azure_client, azure_deployment = _get_azure_embedding_client()
+    return {
+        "local_model_loaded": local_model is not None,
+        "local_model_load_time_seconds": round(_model_load_time, 3) if _model_load_time and _model_load_time > 0 else None,
+        "azure_configured": azure_client is not None,
+        "azure_deployment": azure_deployment,
+    }
 
 
 async def _get_azure_embeddings(texts: List[str]) -> Optional[List[List[float]]]:
