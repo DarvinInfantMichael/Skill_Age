@@ -1,5 +1,6 @@
 const StudentProfile = require("../models/StudentProfile");
 const cloudinary = require("cloudinary").v2;
+const axios = require("axios");
 
 // Configure Cloudinary
 cloudinary.config({
@@ -190,6 +191,28 @@ exports.updateBasicInfo = async (req, res) => {
     if (codingStats !== undefined) {
       profile.codingStats = { ...(profile.codingStats || {}), ...codingStats };
       profile.markModified("codingStats");
+      
+      // Ingest into AI service as embeddings
+      const aiServiceUrl = process.env.AI_SERVICE_URL || "http://localhost:8000";
+      try {
+        const textToEmbed = `Student Coding Practice Stats for user ${profile.leetcodeUsername || profile.githubUsername || 'student'}. 
+LeetCode/Coding Platforms Total Solved: ${profile.codingStats.totalSolved || 0}. 
+Breakdown: Easy (${profile.codingStats.easy || 0}), Medium (${profile.codingStats.medium || 0}), Hard (${profile.codingStats.hard || 0}). 
+Streak: ${profile.codingStats.streak || 0}. Ranking: ${profile.codingStats.ranking || 'N/A'}.`;
+        
+        axios.post(`${aiServiceUrl}/ingest-document`, {
+          text: textToEmbed,
+          metadata: {
+            source: "coding_stats",
+            title: "Coding Practice Stats",
+            tags: ["leetcode", "github", "coding", "stats"],
+            student_id: profile.student.toString()
+          },
+          doc_id: `coding_stats_${profile.student.toString()}`
+        }).catch(err => console.error("Failed to ingest coding stats to AI service:", err.message));
+      } catch (err) {
+        console.error("AI service ingestion error:", err.message);
+      }
     }
     if (coursePlatformLinks !== undefined) {
       profile.coursePlatformLinks = {

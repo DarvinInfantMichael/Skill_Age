@@ -98,6 +98,9 @@ class RAGService {
         linkedIn: profile.linkedinUrl,
         github: profile.githubUrl,
         portfolio: profile.portfolioUrl,
+        leetcodeUsername: profile.leetcodeUsername,
+        githubUsername: profile.githubUsername,
+        codingStats: profile.codingStats,
       };
     } catch (error) {
       console.error("Error fetching student profile:", error);
@@ -366,6 +369,15 @@ Skills: ${p.skills.length > 0 ? p.skills.join(", ") : "None listed"}
 Certifications: ${p.certifications.length > 0 ? p.certifications.map((c) => c.name).join(", ") : "None"}
 Career Goals: ${p.careerGoals || "Not specified"}
 Interests: ${p.interests.length > 0 ? p.interests.join(", ") : "None listed"}`);
+
+      // Coding Practice Stats
+      if (p.codingStats) {
+        sections.push(`## Coding Practice Stats
+LeetCode/Coding Platforms Total Solved: ${p.codingStats.totalSolved || 0}
+Breakdown: Easy (${p.codingStats.easy || 0}), Medium (${p.codingStats.medium || 0}), Hard (${p.codingStats.hard || 0})
+Streak: ${p.codingStats.streak || 0}
+Ranking: ${p.codingStats.ranking || "N/A"}`);
+      }
     }
 
     // Academic Performance
@@ -506,6 +518,7 @@ ${expList}`);
       ],
       skill: ["skill", "learn", "technology", "tech", "certification"],
       assignment: ["assignment", "homework", "due", "submit", "deadline"],
+      coding: ["leetcode", "code", "problem", "algorithm", "data structure", "competitive", "dsa", "solve", "solved", "easy", "medium", "hard", "ranking"],
     };
 
     // Determine relevant sections based on query
@@ -514,7 +527,7 @@ ${expList}`);
       relevance[category] = words.some((word) => lowerQuery.includes(word));
     }
 
-    // Always include profile
+    // Always include profile (which now contains codingStats)
     const relevantContext = {
       profile: fullContext.profile,
     };
@@ -619,6 +632,26 @@ ${expList}`);
           message:
             "Having at least 3-4 quality projects significantly improves placement chances. Start a new project this month!",
         });
+      }
+
+      // Coding Practice recommendations
+      if (context.profile?.codingStats) {
+        const stats = context.profile.codingStats;
+        if (stats.totalSolved < 50) {
+          recommendations.push({
+            type: "coding",
+            priority: "high",
+            title: "Improve Problem Solving Skills",
+            message: "You have solved fewer than 50 coding problems. Regular practice on LeetCode or similar platforms is essential for technical interviews.",
+          });
+        } else if (stats.medium < 20 || stats.hard < 5) {
+          recommendations.push({
+            type: "coding",
+            priority: "medium",
+            title: "Tackle Harder Problems",
+            message: "You have a good number of solved problems! Try challenging yourself more with Medium and Hard problems to prepare for top-tier companies.",
+          });
+        }
       }
 
       // Skills recommendations

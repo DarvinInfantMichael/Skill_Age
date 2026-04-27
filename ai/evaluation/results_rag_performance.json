@@ -1,0 +1,135 @@
+{
+  "mode": "direct",
+  "cases": 10,
+  "rag_accuracy_score": 98.0,
+  "latency": {
+    "mean_ms": 1682.84,
+    "p50_ms": 23.56,
+    "max_ms": 6637.98
+  },
+  "per_case": [
+    {
+      "case_id": "c1",
+      "query": "Give me placement preparation recommendations for this month.",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "addresses_low_cgpa": true,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 6637.98
+    },
+    {
+      "case_id": "c2",
+      "query": "What should I improve before applying to product companies?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 4421.64
+    },
+    {
+      "case_id": "c3",
+      "query": "I am from CSE and want backend roles, suggest next steps.",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "addresses_low_cgpa": true,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 5592.8
+    },
+    {
+      "case_id": "c4",
+      "query": "How should I prepare for my upcoming TCS interview?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 22.43
+    },
+    {
+      "case_id": "c5",
+      "query": "What certifications should I pursue for cloud computing roles?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 23.0
+    },
+    {
+      "case_id": "c6",
+      "query": "I have low CGPA, can I still get placed in good companies?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "addresses_low_cgpa": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 38.72
+    },
+    {
+      "case_id": "c7",
+      "query": "Review my skills for data science placement drives.",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 23.41
+    },
+    {
+      "case_id": "c8",
+      "query": "Help me choose between frontend and backend career path.",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 22.42
+    },
+    {
+      "case_id": "c9",
+      "query": "What projects should I build to strengthen my resume for DevOps roles?",
+      "score": 80.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "addresses_low_cgpa": false,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 22.25
+    },
+    {
+      "case_id": "c10",
+      "query": "I got rejected from 3 companies, what am I doing wrong?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "addresses_low_cgpa": true,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 23.72
+    }
+  ]
+}
