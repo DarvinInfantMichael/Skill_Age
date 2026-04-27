@@ -46,31 +46,34 @@ const sendCompanyEmail = async ({ toEmail, subject, body, companyName }) => {
  */
 exports.getActiveDrives = async (req, res) => {
   try {
-    const baseFilter = {
-      status: "Active",
-      applicationDeadline: { $gte: new Date() },
+    // approvalStatus may be missing on older seeded docs — treat missing as "not_required"
+    const approvedStatuses = { $in: ["not_required", "approved", null, undefined] };
+    const approvalMatch = {
+      $or: [
+        { approvalStatus: { $in: ["not_required", "approved"] } },
+        { approvalStatus: { $exists: false } },
+      ],
     };
 
-    // Build an OR query:
-    //  1. Campus drives belonging to the student's institution that are approved
-    //  2. Public external jobs/internships (no approval needed)
-    //  3. Placement-officer-created campus drives (approvalStatus = not_required)
-    const orClauses = [
-      { visibility: "public", approvalStatus: "not_required" },
+    // Build visibility/institution clauses
+    const visibilityClauses = [
+      // Public drives (no institution needed)
+      { $and: [{ $or: [{ visibility: "public" }, { visibility: { $exists: false } }, { type: "External" }] }, approvalMatch] },
     ];
     if (req.user.institution) {
-      orClauses.push({
-        institution: req.user.institution,
-        visibility: "campus",
-        approvalStatus: { $in: ["not_required", "approved"] },
+      visibilityClauses.push({
+        $and: [
+          { institution: req.user.institution },
+          approvalMatch,
+        ],
       });
     }
 
-    const query = { ...baseFilter, $or: orClauses };
-
-    const drives = await PlacementDrive.find(query).sort({
-      applicationDeadline: 1,
-    });
+    // Fetch all drives the student is allowed to see (Active + Completed for history)
+    const drives = await PlacementDrive.find({
+      status: { $in: ["Active", "Completed"] },
+      $or: visibilityClauses,
+    }).sort({ applicationDeadline: 1 });
 
     // Filter by student's department if drive has targetDepartments set
     const studentDept = req.user.department || "";

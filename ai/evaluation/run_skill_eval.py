@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
-from skill_extractor import extract_skills  # noqa: E402
+from app.services.skills.extractor import extract_skills  # noqa: E402
 
 
 SKILL_VOCAB = [

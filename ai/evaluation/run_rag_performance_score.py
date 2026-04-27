@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import json
+import re
 import statistics
 import time
 from pathlib import Path
@@ -111,7 +112,7 @@ def _score_response(guidance: str, expectations: Dict[str, Any]) -> Tuple[float,
 
 
 async def _run_direct(cases: List[dict]) -> Dict[str, Any]:
-    from rag_pipeline import generate_guidance
+    from app.services.guidance.rag import generate_guidance
 
     per_case = []
     timings_ms = []

@@ -42,6 +42,7 @@ const CompanyReview = require("../models/CompanyReview");
 const { seedSkillsProjects } = require("./05-seed-skills-projects");
 const { seedCoursesAssignments } = require("./06-seed-courses-assignments");
 const { seedReviews } = require("./08-seed-reviews");
+const { seedMoreDrives } = require("./09-seed-more-drives");
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const clearAll = async () => {
@@ -1050,6 +1051,8 @@ const run = async () => {
       institution: inst._id,
       recruiter: rec._id,
       type: "Campus",
+      visibility: "campus",
+      approvalStatus: "not_required",
       companyName: dd.company,
       companyWebsite: `https://${dd.company.toLowerCase().replace(/\s+/g, "")}.com`,
       companySize: "10000+",
@@ -1555,6 +1558,16 @@ const run = async () => {
   await seedReviews({
     studentsArg: abcuStudents.slice(0, 10),
     drivesArg: [driveGoogle, driveAmazon, driveInfosys],
+  });
+
+  // ── More drives: Zoho, Swiggy, Razorpay, Deloitte, Accenture, PhonePe ─────
+  console.log("\n" + "━".repeat(55));
+  console.log("10  More Drives + Joe's 10+ attended drives");
+  console.log("━".repeat(55));
+  await seedMoreDrives({
+    inst1Arg: abcu,
+    studentsArg: abcuStudents,
+    placementOfficerArg: abcuPO,
   });
 
   // ── Summary ───────────────────────────────────────────────────────────────

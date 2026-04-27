@@ -1,30 +1,30 @@
 {
-  "dataset": "evaluation/data/skill_extraction_gold.jsonl",
+  "dataset": "data/skill_extraction_gold.jsonl",
   "current_extractor": {
-    "micro_precision": 0.9375,
-    "micro_recall": 0.9375,
-    "micro_f1": 0.9375,
-    "macro_precision": 0.9533,
-    "macro_recall": 0.9467,
-    "macro_f1": 0.9426,
-    "tp": 75,
-    "fp": 5,
-    "fn": 5,
-    "samples": 25
+    "micro_precision": 1.0,
+    "micro_recall": 0.9892,
+    "micro_f1": 0.9946,
+    "macro_precision": 1.0,
+    "macro_recall": 0.9917,
+    "macro_f1": 0.9952,
+    "tp": 92,
+    "fp": 0,
+    "fn": 1,
+    "samples": 30
   },
   "tfidf_baseline": {
-    "micro_precision": 0.8235,
-    "micro_recall": 0.35,
-    "micro_f1": 0.4912,
-    "macro_precision": 0.55,
-    "macro_recall": 0.3653,
-    "macro_f1": 0.4161,
-    "tp": 28,
-    "fp": 6,
-    "fn": 52,
-    "samples": 25
+    "micro_precision": 0.8095,
+    "micro_recall": 0.3656,
+    "micro_f1": 0.5037,
+    "macro_precision": 0.5639,
+    "macro_recall": 0.3767,
+    "macro_f1": 0.429,
+    "tp": 34,
+    "fp": 8,
+    "fn": 59,
+    "samples": 30
   },
-  "delta_micro_f1": 0.4463,
+  "delta_micro_f1": 0.4909,
   "details": [
     {
       "id": "s1",
@@ -38,7 +38,6 @@
       "current_pred": [
         "docker",
         "express",
-        "javascript",
         "mongodb",
         "nodejs",
         "react"
@@ -132,6 +131,7 @@
       ],
       "current_pred": [
         "flask",
+        "python",
         "redis",
         "rest api"
       ],
@@ -178,8 +178,7 @@
       "current_pred": [
         "aws",
         "ci/cd",
-        "docker",
-        "git"
+        "docker"
       ],
       "tfidf_pred": [
         "aws",
@@ -209,6 +208,7 @@
         "spring"
       ],
       "current_pred": [
+        "java",
         "kubernetes",
         "microservices",
         "spring"
@@ -226,6 +226,7 @@
       ],
       "current_pred": [
         "computer vision",
+        "deep learning",
         "pytorch"
       ],
       "tfidf_pred": []
@@ -239,7 +240,6 @@
       ],
       "current_pred": [
         "graphql",
-        "javascript",
         "nextjs",
         "typescript"
       ],
@@ -256,7 +256,8 @@
       "current_pred": [
         "django",
         "gcp",
-        "postgresql"
+        "postgresql",
+        "python"
       ],
       "tfidf_pred": [
         "postgresql",
@@ -272,7 +273,6 @@
         "vue"
       ],
       "current_pred": [
-        "javascript",
         "rest api",
         "tailwindcss",
         "vue"
@@ -367,7 +367,6 @@
       "current_pred": [
         "angular",
         "express",
-        "javascript",
         "mongodb"
       ],
       "tfidf_pred": [
@@ -386,6 +385,7 @@
       "current_pred": [
         "docker",
         "machine learning",
+        "python",
         "scikit-learn"
       ],
       "tfidf_pred": [
@@ -414,7 +414,6 @@
       ],
       "current_pred": [
         "firebase",
-        "react",
         "react native",
         "redux"
       ],
@@ -436,6 +435,84 @@
       ],
       "tfidf_pred": [
         "python"
+      ]
+    },
+    {
+      "id": "s26",
+      "gold_skills": [
+        "javascript",
+        "react",
+        "redux"
+      ],
+      "current_pred": [
+        "javascript",
+        "react",
+        "redux"
+      ],
+      "tfidf_pred": [
+        "java",
+        "javascript",
+        "react"
+      ]
+    },
+    {
+      "id": "s27",
+      "gold_skills": [
+        "aws",
+        "docker",
+        "terraform"
+      ],
+      "current_pred": [
+        "aws",
+        "docker",
+        "terraform"
+      ],
+      "tfidf_pred": [
+        "aws",
+        "docker"
+      ]
+    },
+    {
+      "id": "s28",
+      "gold_skills": [
+        "postgresql",
+        "redis"
+      ],
+      "current_pred": [
+        "postgresql",
+        "redis"
+      ],
+      "tfidf_pred": [
+        "postgresql",
+        "sql"
+      ]
+    },
+    {
+      "id": "s29",
+      "gold_skills": [
+        "flutter",
+        "kotlin"
+      ],
+      "current_pred": [
+        "flutter",
+        "kotlin"
+      ],
+      "tfidf_pred": []
+    },
+    {
+      "id": "s30",
+      "gold_skills": [
+        "c++",
+        "embedded systems",
+        "rtos"
+      ],
+      "current_pred": [
+        "c++",
+        "embedded systems",
+        "rtos"
+      ],
+      "tfidf_pred": [
+        "c++"
       ]
     }
   ]

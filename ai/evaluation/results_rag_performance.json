@@ -1,11 +1,11 @@
 {
   "mode": "direct",
-  "cases": 10,
-  "rag_accuracy_score": 98.0,
+  "cases": 50,
+  "rag_accuracy_score": 94.1,
   "latency": {
-    "mean_ms": 1682.84,
-    "p50_ms": 23.56,
-    "max_ms": 6637.98
+    "mean_ms": 4584.31,
+    "p50_ms": 3822.09,
+    "max_ms": 31308.43
   },
   "per_case": [
     {
@@ -15,11 +15,12 @@
       "checks": {
         "has_actionable_steps": true,
         "is_personalized": true,
+        "uses_data_numbers": true,
         "addresses_low_cgpa": true,
         "addresses_project_gap": true,
         "addresses_skill_gaps": true
       },
-      "latency_ms": 6637.98
+      "latency_ms": 6399.99
     },
     {
       "case_id": "c2",
@@ -28,10 +29,11 @@
       "checks": {
         "has_actionable_steps": true,
         "is_personalized": true,
+        "uses_data_numbers": true,
         "addresses_project_gap": true,
         "addresses_skill_gaps": true
       },
-      "latency_ms": 4421.64
+      "latency_ms": 3332.04
     },
     {
       "case_id": "c3",
@@ -40,11 +42,12 @@
       "checks": {
         "has_actionable_steps": true,
         "is_personalized": true,
+        "uses_data_numbers": true,
         "addresses_low_cgpa": true,
         "addresses_project_gap": true,
         "addresses_skill_gaps": true
       },
-      "latency_ms": 5592.8
+      "latency_ms": 31308.43
     },
     {
       "case_id": "c4",
@@ -53,9 +56,10 @@
       "checks": {
         "has_actionable_steps": true,
         "is_personalized": true,
+        "uses_data_numbers": true,
         "addresses_skill_gaps": true
       },
-      "latency_ms": 22.43
+      "latency_ms": 3877.74
     },
     {
       "case_id": "c5",
@@ -64,10 +68,11 @@
       "checks": {
         "has_actionable_steps": true,
         "is_personalized": true,
+        "uses_data_numbers": true,
         "addresses_project_gap": true,
         "addresses_skill_gaps": true
       },
-      "latency_ms": 23.0
+      "latency_ms": 2891.55
     },
     {
       "case_id": "c6",
@@ -76,10 +81,11 @@
       "checks": {
         "has_actionable_steps": true,
         "is_personalized": true,
+        "uses_data_numbers": true,
         "addresses_low_cgpa": true,
         "addresses_skill_gaps": true
       },
-      "latency_ms": 38.72
+      "latency_ms": 3061.51
     },
     {
       "case_id": "c7",
@@ -88,10 +94,11 @@
       "checks": {
         "has_actionable_steps": true,
         "is_personalized": true,
+        "uses_data_numbers": true,
         "addresses_project_gap": true,
         "addresses_skill_gaps": true
       },
-      "latency_ms": 23.41
+      "latency_ms": 3275.33
     },
     {
       "case_id": "c8",
@@ -100,23 +107,25 @@
       "checks": {
         "has_actionable_steps": true,
         "is_personalized": true,
+        "uses_data_numbers": true,
         "addresses_project_gap": true,
         "addresses_skill_gaps": true
       },
-      "latency_ms": 22.42
+      "latency_ms": 3687.33
     },
     {
       "case_id": "c9",
       "query": "What projects should I build to strengthen my resume for DevOps roles?",
-      "score": 80.0,
+      "score": 83.33,
       "checks": {
         "has_actionable_steps": true,
         "is_personalized": true,
+        "uses_data_numbers": true,
         "addresses_low_cgpa": false,
         "addresses_project_gap": true,
         "addresses_skill_gaps": true
       },
-      "latency_ms": 22.25
+      "latency_ms": 4840.97
     },
     {
       "case_id": "c10",
@@ -125,11 +134,499 @@
       "checks": {
         "has_actionable_steps": true,
         "is_personalized": true,
+        "uses_data_numbers": true,
         "addresses_low_cgpa": true,
         "addresses_project_gap": true,
         "addresses_skill_gaps": true
       },
-      "latency_ms": 23.72
+      "latency_ms": 3606.02
+    },
+    {
+      "case_id": "c11",
+      "query": "I want to get into mobile app development.",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 3433.69
+    },
+    {
+      "case_id": "c12",
+      "query": "Are my skills fit for block chain roles?",
+      "score": 83.33,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_low_cgpa": false,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 2974.89
+    },
+    {
+      "case_id": "c13",
+      "query": "Any tips for cybersecurity interviews?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 3636.24
+    },
+    {
+      "case_id": "c14",
+      "query": "How can I improve my frontend portfolio?",
+      "score": 83.33,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_low_cgpa": false,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": true
+      },
+      "latency_ms": 4587.7
+    },
+    {
+      "case_id": "c15",
+      "query": "Should I aim for QA or Dev?",
+      "score": 80.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true,
+        "addresses_skill_gaps": false
+      },
+      "latency_ms": 3157.15
+    },
+    {
+      "case_id": "c16",
+      "query": "I am an electrical engineer trying to break into IoT software.",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 4404.01
+    },
+    {
+      "case_id": "c17",
+      "query": "What certifications do I really need for cloud computing roles?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 427.11
+    },
+    {
+      "case_id": "c18",
+      "query": "I have experience with Python but weak in DS/Algo. How do I clear OA rounds?",
+      "score": 75.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": false
+      },
+      "latency_ms": 3823.22
+    },
+    {
+      "case_id": "c19",
+      "query": "Which project topics are trending for full-stack developers?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 6305.32
+    },
+    {
+      "case_id": "c20",
+      "query": "How many projects do I need to stand out for a mobile dev role?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 5624.24
+    },
+    {
+      "case_id": "c21",
+      "query": "My CGPA is 6.5. What kind of companies can I realistically target?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3868.73
+    },
+    {
+      "case_id": "c22",
+      "query": "Is competitive programming still necessary if my open source contributions are strong?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3069.85
+    },
+    {
+      "case_id": "c23",
+      "query": "What should I know before my first mock interview?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 4862.18
+    },
+    {
+      "case_id": "c24",
+      "query": "How to convert an internship to a full-time offer?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 5772.98
+    },
+    {
+      "case_id": "c25",
+      "query": "I only know HTML, CSS, and basic JavaScript. Can I get a job?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3976.93
+    },
+    {
+      "case_id": "c26",
+      "query": "Should I focus on React or learn Angular for enterprise jobs?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3660.54
+    },
+    {
+      "case_id": "c27",
+      "query": "What is the best language to learn for backend development?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3730.57
+    },
+    {
+      "case_id": "c28",
+      "query": "How can I improve my resume for product management roles?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 5551.93
+    },
+    {
+      "case_id": "c29",
+      "query": "Can you review my past placement drive rejections?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3487.67
+    },
+    {
+      "case_id": "c30",
+      "query": "What are common system design questions for freshers?",
+      "score": 75.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": false
+      },
+      "latency_ms": 3752.92
+    },
+    {
+      "case_id": "c31",
+      "query": "How to negotiate a salary offer as a fresher?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3915.56
+    },
+    {
+      "case_id": "c32",
+      "query": "If I want to work in AI, should I start with PyTorch or TensorFlow?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 4987.66
+    },
+    {
+      "case_id": "c33",
+      "query": "Where can I find remote internships?",
+      "score": 75.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": false
+      },
+      "latency_ms": 8729.45
+    },
+    {
+      "case_id": "c34",
+      "query": "Is doing an MBA better than getting a specialized master's right after undergrad?",
+      "score": 75.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": false
+      },
+      "latency_ms": 3820.96
+    },
+    {
+      "case_id": "c35",
+      "query": "How do I deal with burnout during placement season?",
+      "score": 75.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": false
+      },
+      "latency_ms": 4027.97
+    },
+    {
+      "case_id": "c36",
+      "query": "Can you give me tips for behavioral interviews?",
+      "score": 75.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": false
+      },
+      "latency_ms": 4351.01
+    },
+    {
+      "case_id": "c37",
+      "query": "I'm a mechanical engineer but want to do data analytics. Is it possible?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 4214.68
+    },
+    {
+      "case_id": "c38",
+      "query": "What should I include in an SDE resume?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3844.01
+    },
+    {
+      "case_id": "c39",
+      "query": "How beneficial are hackathons?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3197.88
+    },
+    {
+      "case_id": "c40",
+      "query": "Are cover letters really necessary in software engineering?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3477.01
+    },
+    {
+      "case_id": "c41",
+      "query": "What is the difference between a product company and a service company?",
+      "score": 75.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": false
+      },
+      "latency_ms": 3625.1
+    },
+    {
+      "case_id": "c42",
+      "query": "What is a typical roadmap for learning cybersecurity?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 4050.26
+    },
+    {
+      "case_id": "c43",
+      "query": "How important is GitHub activity?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 4508.62
+    },
+    {
+      "case_id": "c44",
+      "query": "When should I start applying for full-time jobs?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3222.06
+    },
+    {
+      "case_id": "c45",
+      "query": "How to research a company before an interview?",
+      "score": 75.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": false
+      },
+      "latency_ms": 5483.37
+    },
+    {
+      "case_id": "c46",
+      "query": "Can you recommend resources for learning system design?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3462.82
+    },
+    {
+      "case_id": "c47",
+      "query": "What's the best way to leverage LinkedIn for finding a job?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 4142.33
+    },
+    {
+      "case_id": "c48",
+      "query": "What are soft skills and why are they important?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3157.9
+    },
+    {
+      "case_id": "c49",
+      "query": "How to stay motivated after multiple rejections?",
+      "score": 75.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": false
+      },
+      "latency_ms": 2938.28
+    },
+    {
+      "case_id": "c50",
+      "query": "Should I apply for jobs where I don't meet all the requirements?",
+      "score": 100.0,
+      "checks": {
+        "has_actionable_steps": true,
+        "is_personalized": true,
+        "uses_data_numbers": true,
+        "addresses_project_gap": true
+      },
+      "latency_ms": 3669.74
     }
   ]
 }

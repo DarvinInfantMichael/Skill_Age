@@ -45,7 +45,7 @@ class Settings:
     SEMANTIC_CACHE_THRESHOLD: float = float(os.getenv("SEMANTIC_CACHE_THRESHOLD", "0.92"))
     SEMANTIC_CACHE_SIZE: int = int(os.getenv("SEMANTIC_CACHE_SIZE", "50"))
     # HyDE: set to "0" to disable hypothetical document generation (saves ~8s on cold LLM)
-    HYDE_ENABLED: bool = os.getenv("HYDE_ENABLED", "1") == "1"
+    HYDE_ENABLED: bool = os.getenv("HYDE_ENABLED", "0") == "1"
     # MMR lambda: 1.0 = pure relevance, 0.0 = pure diversity
     MMR_LAMBDA: float = float(os.getenv("MMR_LAMBDA", "0.6"))
     # RRF constant (higher = less rank-sensitive)

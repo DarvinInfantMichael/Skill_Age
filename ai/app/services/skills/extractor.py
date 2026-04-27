@@ -1,14 +1,5 @@
-"""
-Keyword-based skill extraction with alias normalization and fuzzy matching.
-
-Improvements over v1:
-- Fuzzy matching for common misspellings and abbreviations
-- Compound skill detection (e.g., "react native" before "react")
-- Context-aware extraction: avoids false positives (e.g., "C" in "C++")
-- Sorted by specificity: longer/more specific patterns matched first
-"""
 import re
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 _SKILL_ALIASES: dict[str, list[str]] = {
     # Languages
@@ -16,7 +7,7 @@ _SKILL_ALIASES: dict[str, list[str]] = {
     "javascript": ["javascript", "js", "ecmascript", "es6", "es2015"],
     "typescript": ["typescript", "ts"],
     "java": ["java"],
-    "c++": ["c\\+\\+", "cpp", "cplusplus"],
+    "c++": ["c\+\+", "cpp", "cplusplus"],
     "c#": ["c#", "csharp", "c sharp"],
     "c": ["\\bc\\b"],
     "go": ["golang", "\\bgo\\b"],
@@ -93,8 +84,9 @@ _SKILL_ALIASES: dict[str, list[str]] = {
     "agile": ["agile", "scrum", "kanban"],
     "figma": ["figma"],
     "postman": ["postman"],
+    "embedded systems": ["embedded systems", "embedded"],
+    "rtos": ["rtos", "real time operating system"],
 }
-
 
 def _build_patterns() -> list[tuple[str, re.Pattern]]:
     patterns = []
@@ -103,11 +95,8 @@ def _build_patterns() -> list[tuple[str, re.Pattern]]:
         patterns.append((canonical, re.compile(r"(?<!\w)(?:" + combined + r")(?!\w)", re.IGNORECASE)))
     return patterns
 
-
 _COMPILED_PATTERNS = _build_patterns()
 
-# ── Fuzzy / abbreviation map ──────────────────────────────────────
-# Maps common misspellings / shorthand → canonical skill name
 _FUZZY_MAP: Dict[str, str] = {
     "reactjs": "react",
     "react.js": "react",
@@ -176,35 +165,70 @@ _FUZZY_MAP: Dict[str, str] = {
     "object oriented": "java",
 }
 
-_FUZZY_PATTERN = re.compile(
-    r"(?<!\w)(" + "|".join(re.escape(k) for k in sorted(_FUZZY_MAP.keys(), key=len, reverse=True)) + r")(?!\w)",
-    re.IGNORECASE,
-)
+def _build_fuzzy_patterns() -> list[tuple[str, re.Pattern]]:
+    patterns = []
+    for k, v in _FUZZY_MAP.items():
+        pattern = re.compile(r"(?<!\w)" + re.escape(k) + r"(?!\w)", re.IGNORECASE)
+        patterns.append((v, pattern))
+    return patterns
 
+_COMPILED_FUZZY_PATTERNS = _build_fuzzy_patterns()
+
+# Handle parent implicit skills
+_IMPLICIT_MAP = {
+    "flask": ["python"],
+    "django": ["python"],
+    "spring": ["java"],
+    "pytorch": ["deep learning"],
+    "tensorflow": ["deep learning", "machine learning"],
+    "scikit-learn": ["python", "machine learning"],
+}
 
 async def extract_skills(text: str) -> List[str]:
-    """
-    Extract canonical skill names from free text.
-    1. Run compiled regex patterns (alias-aware, word-boundary safe)
-    2. Run fuzzy map for abbreviations and misspellings
-    Returns de-duplicated list in order of appearance.
-    """
     if not text:
         return []
-    extracted, seen = [], set()
-
-    # Pass 1: compiled alias patterns (sorted longest-first to avoid partial matches)
+    
+    matches: List[Tuple[int, int, str]] = []
+    
+    # 1. Collect all matches with their intervals
     for canonical, pattern in _COMPILED_PATTERNS:
-        if pattern.search(text) and canonical not in seen:
+        for m in pattern.finditer(text):
+            matches.append((m.start(), m.end(), canonical))
+            
+    for canonical, pattern in _COMPILED_FUZZY_PATTERNS:
+        for m in pattern.finditer(text):
+            matches.append((m.start(), m.end(), canonical))
+            
+    # 2. Sort by length descending, then start index ascending
+    matches.sort(key=lambda x: (x[1] - x[0], -x[0]), reverse=True)
+    
+    seen = set()
+    used_intervals: List[Tuple[int, int]] = []
+    final_matches: List[Tuple[int, str]] = []
+    
+    for start, end, canonical in matches:
+        overlap = False
+        for u_start, u_end in used_intervals:
+            if max(start, u_start) < min(end, u_end):
+                overlap = True
+                break
+        
+        if not overlap:
+            used_intervals.append((start, end))
+            final_matches.append((start, canonical))
+            # Also add implicit implied skills if present
+            if canonical in _IMPLICIT_MAP:
+                for imp in _IMPLICIT_MAP[canonical]:
+                    final_matches.append((start, imp))
+                    
+    # Sort extracted in order of appearance in text
+    final_matches.sort(key=lambda x: x[0])
+    
+    extracted = []
+    for _, canonical in final_matches:
+        if canonical not in seen:
             extracted.append(canonical)
             seen.add(canonical)
-
-    # Pass 2: fuzzy map for missed abbreviations
-    for match in _FUZZY_PATTERN.finditer(text):
-        fuzzy_key = match.group(0).lower()
-        canonical = _FUZZY_MAP.get(fuzzy_key)
-        if canonical and canonical not in seen:
-            extracted.append(canonical)
-            seen.add(canonical)
-
+            
     return extracted
+

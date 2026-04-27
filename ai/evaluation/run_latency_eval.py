@@ -42,6 +42,7 @@ async def run(cases_path: Path, ai_url: str, runs: int, out_path: Path) -> None:
 
     async with httpx.AsyncClient(timeout=90.0) as client:
         for _ in range(runs):
+            if concurrent:
             for row in cases:
                 payload = {
                     "user_id": row.get("user_id", "eval-user"),

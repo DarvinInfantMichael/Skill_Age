@@ -7,6 +7,7 @@ import {
   Map,
   User,
   Target,
+  MessageSquare,
 } from "lucide-react";
 import { Code2, GraduationCap } from "lucide-react";
 
@@ -33,5 +34,10 @@ export const studentMenuItems = [
     path: "/dashboard/student/readiness",
   },
   { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
+  {
+    icon: MessageSquare,
+    label: "AI Assistant",
+    path: "/dashboard/student/assistant",
+  },
   { icon: User, label: "Profile", path: "/dashboard/student/profile" },
 ];

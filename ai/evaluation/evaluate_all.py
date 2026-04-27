@@ -45,16 +45,17 @@ def print_metrics():
     else:
         print("\n1. SKILL EXTRACTION PERFORMANCE: [Data not found]")
 
-    # 2. RAG Performance & Accuracy
+    # 2. RAG Guidance Quality (heuristic checklist score — NOT F1)
     rag_eval = load_json("results_rag_performance.json")
     if rag_eval and "rag_accuracy_score" in rag_eval:
         score = rag_eval["rag_accuracy_score"]
         cases = rag_eval.get("cases", 0)
-        print("\n2. RAG GUIDANCE & RECOMMENDATION SCORE:")
-        print(f"     Guidance Accuracy Score  : {score:.2f}%")
+        print("\n2. RAG GUIDANCE QUALITY SCORE (heuristic, not F1):")
+        print(f"     Checklist Quality Score  : {score:.2f}%")
+        print(f"     (% of quality checks passed: personalization, actionability, data usage, gap coverage)")
         print(f"     Total Eval Cases Tested  : {cases}")
     else:
-        print("\n2. RAG ACCURACY & GUIDANCE SCORE: [Data not found]")
+        print("\n2. RAG GUIDANCE QUALITY SCORE: [Data not found]")
 
     # 3. Latency Metrics
     lat_eval = load_json("results_latency.json")
@@ -78,9 +79,9 @@ def main():
 
     if not args.skip_run:
         print("Starting offline evaluation runs (Skill extraction and RAG performance)...")
-        run_cmd("python run_skill_eval.py --dataset data/skill_extraction_gold.jsonl --out results_skill_eval.json", 
+        run_cmd("python3 run_skill_eval.py --dataset data/skill_extraction_gold.jsonl --out results_skill_eval.json", 
                 "Running Skill Extraction Evaluation...")
-        run_cmd("python run_rag_performance_score.py --mode direct --dataset data/reco_eval_cases.jsonl --out results_rag_performance.json",
+        run_cmd("python3 run_rag_performance_score.py --mode direct --dataset data/reco_eval_cases.jsonl --out results_rag_performance.json",
                 "Running RAG Guidance Score Evaluation...")
         print("\nNote: Skipping Latency/API Evaluation as it requires the API server to be running.")
         print("You can run `python run_latency_eval.py` separately while the server is active to update latency stats.")

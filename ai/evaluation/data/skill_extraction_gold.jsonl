@@ -23,3 +23,8 @@
 {"id":"s23","text":"Built serverless functions on AWS Lambda with DynamoDB and API Gateway.","gold_skills":["aws"]}
 {"id":"s24","text":"Developed a React Native mobile app with Redux state management and Firebase auth.","gold_skills":["react native","redux","firebase"]}
 {"id":"s25","text":"Implemented a search engine using Elasticsearch with Python and built a FastAPI interface.","gold_skills":["elasticsearch","python","fastapi"]}
+{"id":"s26","text":"Worked heavily with React, Redux, and modern JavaScript building an e-commerce dashboard.","gold_skills":["react","redux","javascript"]}
+{"id":"s27","text":"Led the migration of on-premise servers to AWS using Terraform and Docker.","gold_skills":["aws","terraform","docker"]}
+{"id":"s28","text":"Optimized PostgreSQL queries to improve performance by 40% and implemented caching in Redis.","gold_skills":["postgresql","redis"]}
+{"id":"s29","text":"Developed mobile applications using Flutter and Kotlin for an external client.","gold_skills":["flutter","kotlin"]}
+{"id":"s30","text":"Experience with C++, embedded systems, and RTOS development.","gold_skills":["c++","embedded systems","rtos"]}
