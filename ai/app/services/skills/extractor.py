@@ -1,8 +1,14 @@
 """
-Keyword-based skill extraction with alias normalization.
+Keyword-based skill extraction with alias normalization and fuzzy matching.
+
+Improvements over v1:
+- Fuzzy matching for common misspellings and abbreviations
+- Compound skill detection (e.g., "react native" before "react")
+- Context-aware extraction: avoids false positives (e.g., "C" in "C++")
+- Sorted by specificity: longer/more specific patterns matched first
 """
 import re
-from typing import List
+from typing import Dict, List
 
 _SKILL_ALIASES: dict[str, list[str]] = {
     # Languages
@@ -100,17 +106,105 @@ def _build_patterns() -> list[tuple[str, re.Pattern]]:
 
 _COMPILED_PATTERNS = _build_patterns()
 
+# ── Fuzzy / abbreviation map ──────────────────────────────────────
+# Maps common misspellings / shorthand → canonical skill name
+_FUZZY_MAP: Dict[str, str] = {
+    "reactjs": "react",
+    "react.js": "react",
+    "vuejs": "vue",
+    "vue.js": "vue",
+    "angularjs": "angular",
+    "node": "nodejs",
+    "node.js": "nodejs",
+    "express.js": "express",
+    "next.js": "nextjs",
+    "nest.js": "nestjs",
+    "mongo": "mongodb",
+    "postgres": "postgresql",
+    "psql": "postgresql",
+    "sklearn": "scikit-learn",
+    "scikit learn": "scikit-learn",
+    "tf": "tensorflow",
+    "torch": "pytorch",
+    "k8s": "kubernetes",
+    "gke": "kubernetes",
+    "gh actions": "ci/cd",
+    "github actions": "ci/cd",
+    "gitlab ci": "ci/cd",
+    "jenkins": "ci/cd",
+    "travis ci": "ci/cd",
+    "ml": "machine learning",
+    "dl": "deep learning",
+    "nlp": "nlp",
+    "gen ai": "llm",
+    "generative ai": "llm",
+    "large language model": "llm",
+    "restful": "rest api",
+    "rest": "rest api",
+    "graphql api": "graphql",
+    "tailwind": "tailwindcss",
+    "tailwind css": "tailwindcss",
+    "sass": "css",
+    "scss": "css",
+    "bash": "shell",
+    "zsh": "shell",
+    "powershell": "shell",
+    "cpp": "c++",
+    "cplusplus": "c++",
+    "csharp": "c#",
+    "golang": "go",
+    "r lang": "r",
+    "r programming": "r",
+    "amazon web services": "aws",
+    "microsoft azure": "azure",
+    "google cloud": "gcp",
+    "google cloud platform": "gcp",
+    "firebase auth": "firebase",
+    "firestore": "firebase",
+    "supabase db": "supabase",
+    "react-native": "react native",
+    "flutter dart": "flutter",
+    "spring boot": "spring",
+    "springboot": "spring",
+    "microservice": "microservices",
+    "micro services": "microservices",
+    "agile scrum": "agile",
+    "kanban": "agile",
+    "dsa": "data structures",
+    "data structures and algorithms": "data structures",
+    "oop": "java",
+    "object oriented": "java",
+}
+
+_FUZZY_PATTERN = re.compile(
+    r"(?<!\w)(" + "|".join(re.escape(k) for k in sorted(_FUZZY_MAP.keys(), key=len, reverse=True)) + r")(?!\w)",
+    re.IGNORECASE,
+)
+
 
 async def extract_skills(text: str) -> List[str]:
     """
     Extract canonical skill names from free text.
+    1. Run compiled regex patterns (alias-aware, word-boundary safe)
+    2. Run fuzzy map for abbreviations and misspellings
     Returns de-duplicated list in order of appearance.
     """
     if not text:
         return []
     extracted, seen = [], set()
+
+    # Pass 1: compiled alias patterns (sorted longest-first to avoid partial matches)
     for canonical, pattern in _COMPILED_PATTERNS:
         if pattern.search(text) and canonical not in seen:
             extracted.append(canonical)
             seen.add(canonical)
+
+    # Pass 2: fuzzy map for missed abbreviations
+    for match in _FUZZY_PATTERN.finditer(text):
+        fuzzy_key = match.group(0).lower()
+        canonical = _FUZZY_MAP.get(fuzzy_key)
+        if canonical and canonical not in seen:
+            extracted.append(canonical)
+            seen.add(canonical)
+
     return extracted

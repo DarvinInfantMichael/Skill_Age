@@ -99,6 +99,16 @@ exports.postJob = async (req, res) => {
         });
     }
 
+    const isCampus = req.body.visibility === "campus";
+
+    // Campus drives require a target institution
+    if (isCampus && !req.body.targetInstitution) {
+      return res.status(400).json({
+        success: false,
+        message: "Campus drives require a target institution",
+      });
+    }
+
     const driveData = {
       ...req.body,
       companyName: req.body.companyName || profile.companyName,
@@ -106,8 +116,14 @@ exports.postJob = async (req, res) => {
       companyWebsite: req.body.companyWebsite || profile.website,
       industry: req.body.industry || profile.industry,
       recruiter: req.user.id,
-      type: "External", // Distinct from Campus drives
+      type: "External",
+      visibility: isCampus ? "campus" : "public",
+      category: req.body.jobType === "Internship" ? "Internship" : "Job",
       status: "Active",
+      // Campus drives start as pending approval; public drives are auto-approved
+      approvalStatus: isCampus ? "pending" : "not_required",
+      institution: isCampus ? req.body.targetInstitution : undefined,
+      targetDepartments: isCampus ? (req.body.targetDepartments || []) : [],
     };
 
     const drive = await PlacementDrive.create(driveData);

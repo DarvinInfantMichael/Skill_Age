@@ -36,11 +36,15 @@ import StudentSettings from "./pages/dashboards/student/StudentSettings";
 import PlacementDrives from "./pages/dashboards/student/PlacementDrives";
 import DriveDetails from "./pages/dashboards/student/DriveDetails";
 import MyApplications from "./pages/dashboards/student/MyApplications";
+import StudentPlacementReadiness from "./pages/dashboards/student/PlacementReadiness";
+import StudentQuizzes from "./pages/dashboards/student/Quizzes";
 
 // Faculty Sub-pages
 import FacultyCourses from "./pages/dashboards/faculty/Courses";
 import FacultyStudents from "./pages/dashboards/faculty/Students";
 import FacultyAssignments from "./pages/dashboards/faculty/Assignments";
+import FacultyAttendance from "./pages/dashboards/faculty/Attendance";
+import FacultyQuizzes from "./pages/dashboards/faculty/Quizzes";
 import FacultyPerformance from "./pages/dashboards/faculty/Performance";
 import FacultySettings from "./pages/dashboards/faculty/FacultySettings";
 
@@ -61,6 +65,7 @@ import InstitutionDriveDetails from "./pages/dashboards/placement-officer/Instit
 import PlacementOfficerStudentsPage from "./pages/dashboards/placement-officer/Students";
 import PlacementOfficerCompaniesPage from "./pages/dashboards/placement-officer/Companies";
 import PlacementOfficerCompanyDetailsPage from "./pages/dashboards/placement-officer/CompanyDetails";
+import PlacementAnalyticsPage from "./pages/dashboards/placement-officer/Analytics";
 
 // Recruiter Pages
 import RecruiterDashboard from "./pages/dashboards/recruiter/RecruiterDashboard";
@@ -190,6 +195,14 @@ function App() {
             element={<FacultyAssignments />}
           />
           <Route
+            path="/dashboard/faculty/attendance"
+            element={<FacultyAttendance />}
+          />
+          <Route
+            path="/dashboard/faculty/quizzes"
+            element={<FacultyQuizzes />}
+          />
+          <Route
             path="/dashboard/faculty/performance"
             element={<FacultyPerformance />}
           />
@@ -243,6 +256,14 @@ function App() {
             element={<StudentRoadmapDetail />}
           />
           <Route
+            path="/dashboard/student/readiness"
+            element={<StudentPlacementReadiness />}
+          />
+          <Route
+            path="/dashboard/student/quizzes"
+            element={<StudentQuizzes />}
+          />
+          <Route
             path="/dashboard/student/assistant"
             element={<StudentAIAssistant />}
           />
@@ -279,6 +300,10 @@ function App() {
           <Route
             path="/dashboard/placement-officer/companies/:companyName"
             element={<PlacementOfficerCompanyDetailsPage />}
+          />
+          <Route
+            path="/dashboard/placement-officer/analytics"
+            element={<PlacementAnalyticsPage />}
           />
           <Route
             path="/dashboard/placement-officer/assistant"

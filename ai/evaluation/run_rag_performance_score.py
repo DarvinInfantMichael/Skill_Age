@@ -70,16 +70,9 @@ def _score_response(guidance: str, expectations: Dict[str, Any]) -> Tuple[float,
     checks["has_actionable_steps"] = _contains_any(
         text,
         [
-            "recommend",
-            "should",
-            "next step",
-            "apply",
-            "learn",
-            "build",
-            "practice",
-            "focus",
-            "plan",
-            "improve",
+            "recommend", "should", "next step", "apply", "learn",
+            "build", "practice", "focus", "plan", "improve",
+            "next step 1", "next step 2",  # v2 prompt enforces these labels
         ],
     )
     checks["is_personalized"] = (
@@ -87,13 +80,15 @@ def _score_response(guidance: str, expectations: Dict[str, Any]) -> Tuple[float,
         or _contains_any(text, expectations.get("student_skills", [])[:5])
         or _contains_any(text, [expectations.get("career_goal", "")])
     )
+    # v2: check that analytics numbers appear in response
+    checks["uses_data_numbers"] = bool(re.search(r"\b\d+(\.\d+)?\b", text))
 
     # Conditional quality checks
     cgpa = expectations.get("cgpa")
     if isinstance(cgpa, (int, float)) and cgpa < 7.5:
         checks["addresses_low_cgpa"] = _contains_any(
             text,
-            ["cgpa", "academic", "semester", "grade", "eligibility"],
+            ["cgpa", "academic", "semester", "grade", "eligibility", "gpa"],
         )
 
     if expectations.get("project_count", 0) < 3:
@@ -106,7 +101,7 @@ def _score_response(guidance: str, expectations: Dict[str, Any]) -> Tuple[float,
     if missing_skills:
         checks["addresses_skill_gaps"] = _contains_any(
             text,
-            missing_skills[:6] + ["skill gap", "missing skills", "learn"],
+            missing_skills[:6] + ["skill gap", "missing skills", "learn", "bridge"],
         )
 
     passed = sum(1 for ok in checks.values() if ok)

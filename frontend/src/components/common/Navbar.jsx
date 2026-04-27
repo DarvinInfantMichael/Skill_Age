@@ -27,7 +27,7 @@ export default function Navbar({ minimal = false }) {
 
   const handleLogout = async () => {
     await logout();
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   const dashboardPath = user ? (ROLE_DASHBOARD[user.role] || "/dashboard/student") : "/dashboard/student";

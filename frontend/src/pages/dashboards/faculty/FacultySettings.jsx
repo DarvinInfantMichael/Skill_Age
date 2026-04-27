@@ -1,3 +1,6 @@
+import { useContext } from "react";
+import { useNavigate } from "react-router-dom";
+import { AuthContext } from "../../../context/AuthContext";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import {
   LayoutDashboard,
@@ -39,8 +42,12 @@ export default function FacultySettings() {
     { icon: Settings, label: "Settings", path: "/dashboard/faculty/settings" },
   ];
 
-  const handleLogout = () => {
-    window.location.href = "/login";
+  const { logout } = useContext(AuthContext);
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
   };
 
   return (

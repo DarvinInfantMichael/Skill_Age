@@ -17,6 +17,7 @@ const aiRoutes = require("./routes/aiRoutes");
 const studentProfileRoutes = require("./routes/studentProfileRoutes");
 const placementDriveRoutes = require("./routes/placementDriveRoutes");
 const integrationRoutes = require("./routes/integrationRoutes");
+const quizRoutes = require("./routes/quizRoutes");
 
 // Initialize app
 const app = express();
@@ -49,6 +50,7 @@ app.use("/api/profile", studentProfileRoutes);
 app.use("/api/placement-drives", placementDriveRoutes);
 app.use("/api/recruiter", require("./routes/recruiterRoutes"));
 app.use("/api/integrations", integrationRoutes);
+app.use("/api/quizzes", quizRoutes);
 
 // Health check route
 app.get("/api/health", (req, res) => {

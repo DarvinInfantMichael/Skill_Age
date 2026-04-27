@@ -18,9 +18,12 @@ const {
   updateDrive,
   getDriveApplications,
   updateApplicationStatus,
+  updateApplicationRounds,
   getInstitutionDrives,
   sendCompanyMail,
   getCompanyMailHistory,
+  getCampusDriveRequests,
+  reviewCampusDriveRequest,
 } = require("../controllers/placementDriveController");
 
 // Public/Student routes
@@ -74,11 +77,32 @@ router.put(
   authorize("institutionadmin", "faculty", "placement_officer"),
   updateApplicationStatus,
 );
+router.put(
+  "/applications/:id/rounds",
+  protect,
+  authorize("institutionadmin", "faculty", "placement_officer"),
+  updateApplicationRounds,
+);
 router.get(
   "/institution/drives",
   protect,
   authorize("institutionadmin", "faculty", "placement_officer"),
   getInstitutionDrives,
+);
+
+// Campus drive request routes (recruiter → placement officer approval)
+router.get(
+  "/campus-requests",
+  protect,
+  authorize("institutionadmin", "faculty", "placement_officer"),
+  getCampusDriveRequests,
+);
+
+router.put(
+  "/campus-requests/:id/review",
+  protect,
+  authorize("institutionadmin", "faculty", "placement_officer"),
+  reviewCampusDriveRequest,
 );
 
 router.get(

@@ -84,6 +84,8 @@ export const academicService = {
   update: (id, data) =>
     axiosInstance.put(API_ENDPOINTS.ACADEMICS.UPDATE(id), data),
   delete: (id) => axiosInstance.delete(API_ENDPOINTS.ACADEMICS.DELETE(id)),
+  markAttendance: (data) =>
+    axiosInstance.post(API_ENDPOINTS.ACADEMICS.MARK_ATTENDANCE, data),
 };
 
 /**
@@ -332,6 +334,11 @@ export const placementDriveService = {
       API_ENDPOINTS.PLACEMENT_DRIVES.UPDATE_APPLICATION_STATUS(id),
       data,
     ),
+  updateApplicationRounds: (id, data) =>
+    axiosInstance.put(
+      API_ENDPOINTS.PLACEMENT_DRIVES.UPDATE_APPLICATION_ROUNDS(id),
+      data,
+    ),
   getInstitutionDrives: () =>
     axiosInstance.get(API_ENDPOINTS.PLACEMENT_DRIVES.GET_INSTITUTION_DRIVES),
   getCompanyMails: (companyName) =>
@@ -341,6 +348,13 @@ export const placementDriveService = {
   sendCompanyMail: (companyName, data) =>
     axiosInstance.post(
       API_ENDPOINTS.PLACEMENT_DRIVES.SEND_COMPANY_MAIL(companyName),
+      data,
+    ),
+  getCampusDriveRequests: () =>
+    axiosInstance.get(API_ENDPOINTS.PLACEMENT_DRIVES.GET_CAMPUS_REQUESTS),
+  reviewCampusDriveRequest: (id, data) =>
+    axiosInstance.put(
+      API_ENDPOINTS.PLACEMENT_DRIVES.REVIEW_CAMPUS_REQUEST(id),
       data,
     ),
 };
@@ -371,6 +385,22 @@ export const integrationService = {
     axiosInstance.get(API_ENDPOINTS.INTEGRATIONS.LEETCODE_SYNC),
   syncLeetCode: (username) =>
     axiosInstance.post(API_ENDPOINTS.INTEGRATIONS.LEETCODE_SYNC, { username }),
+};
+
+/**
+ * Quiz Service
+ */
+export const quizService = {
+  getAll: (params) =>
+    axiosInstance.get(API_ENDPOINTS.QUIZZES.GET_ALL, { params }),
+  getOne: (id) => axiosInstance.get(API_ENDPOINTS.QUIZZES.GET_ONE(id)),
+  create: (data) => axiosInstance.post(API_ENDPOINTS.QUIZZES.CREATE, data),
+  update: (id, data) =>
+    axiosInstance.put(API_ENDPOINTS.QUIZZES.UPDATE(id), data),
+  delete: (id) => axiosInstance.delete(API_ENDPOINTS.QUIZZES.DELETE(id)),
+  submit: (id, data) =>
+    axiosInstance.post(API_ENDPOINTS.QUIZZES.SUBMIT(id), data),
+  getResults: (id) => axiosInstance.get(API_ENDPOINTS.QUIZZES.RESULTS(id)),
 };
 
 export default {

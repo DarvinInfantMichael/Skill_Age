@@ -1,4 +1,4 @@
-import { useState, useContext } from "react";
+import { useState, useContext, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   GraduationCap,
@@ -24,8 +24,24 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const { login } = useContext(AuthContext);
+  const { login, isAuthenticated, user, loading: authLoading } = useContext(AuthContext);
   const navigate = useNavigate();
+
+  const roleRoutes = {
+    superadmin: "/dashboard/super-admin",
+    institutionadmin: "/dashboard/institution-admin",
+    faculty: "/dashboard/faculty",
+    student: "/dashboard/student",
+    recruiter: "/dashboard/recruiter",
+    placement_officer: "/dashboard/placement-officer",
+  };
+
+  // Redirect to dashboard if already logged in
+  useEffect(() => {
+    if (!authLoading && isAuthenticated && user) {
+      navigate(roleRoutes[user.role] || "/dashboard/student", { replace: true });
+    }
+  }, [authLoading, isAuthenticated, user]);
 
   // Demo credentials for different roles
   const demoCredentials = {
@@ -92,15 +108,6 @@ export default function Login() {
       const user = await login(credentials.email, credentials.password);
 
       // Route based on user role from backend
-      const roleRoutes = {
-        superadmin: "/dashboard/super-admin",
-        institutionadmin: "/dashboard/institution-admin",
-        faculty: "/dashboard/faculty",
-        student: "/dashboard/student",
-        recruiter: "/dashboard/recruiter",
-        placement_officer: "/dashboard/placement-officer",
-      };
-
       navigate(roleRoutes[user.role] || "/dashboard/student");
     } catch (err) {
       setError(
@@ -119,15 +126,6 @@ export default function Login() {
       const user = await login(formData.email, formData.password);
 
       // Route based on user role from backend
-      const roleRoutes = {
-        superadmin: "/dashboard/super-admin",
-        institutionadmin: "/dashboard/institution-admin",
-        faculty: "/dashboard/faculty",
-        student: "/dashboard/student",
-        recruiter: "/dashboard/recruiter",
-        placement_officer: "/dashboard/placement-officer",
-      };
-
       navigate(roleRoutes[user.role] || "/dashboard/student");
     } catch (err) {
       setError(err.response?.data?.message || "Invalid email or password");

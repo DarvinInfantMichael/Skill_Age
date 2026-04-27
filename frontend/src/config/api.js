@@ -62,6 +62,7 @@ export const API_ENDPOINTS = {
     GET_ONE: (id) => `/academics/${id}`,
     UPDATE: (id) => `/academics/${id}`,
     DELETE: (id) => `/academics/${id}`,
+    MARK_ATTENDANCE: "/academics/attendance",
   },
 
   // Skills & Projects
@@ -165,11 +166,16 @@ export const API_ENDPOINTS = {
       `/placement-drives/drives/${id}/applications`,
     UPDATE_APPLICATION_STATUS: (id) =>
       `/placement-drives/applications/${id}/status`,
+    UPDATE_APPLICATION_ROUNDS: (id) =>
+      `/placement-drives/applications/${id}/rounds`,
     GET_INSTITUTION_DRIVES: "/placement-drives/institution/drives",
     GET_COMPANY_MAILS: (companyName) =>
       `/placement-drives/companies/${encodeURIComponent(companyName)}/mails`,
     SEND_COMPANY_MAIL: (companyName) =>
       `/placement-drives/companies/${encodeURIComponent(companyName)}/mails/send`,
+    GET_CAMPUS_REQUESTS: "/placement-drives/campus-requests",
+    REVIEW_CAMPUS_REQUEST: (id) =>
+      `/placement-drives/campus-requests/${id}/review`,
   },
 
   // Recruiter
@@ -190,6 +196,17 @@ export const API_ENDPOINTS = {
     LEETCODE_SYNC: `/integrations/leetcode/sync`,
     LEETCODE_STATS: (username) =>
       `/integrations/leetcode/${encodeURIComponent(username)}`,
+  },
+
+  // Quizzes
+  QUIZZES: {
+    GET_ALL: "/quizzes",
+    CREATE: "/quizzes",
+    GET_ONE: (id) => `/quizzes/${id}`,
+    UPDATE: (id) => `/quizzes/${id}`,
+    DELETE: (id) => `/quizzes/${id}`,
+    SUBMIT: (id) => `/quizzes/${id}/submit`,
+    RESULTS: (id) => `/quizzes/${id}/results`,
   },
 };
 

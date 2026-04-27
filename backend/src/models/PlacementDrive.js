@@ -19,6 +19,37 @@ const placementDriveSchema = new mongoose.Schema(
       default: "Campus",
     },
 
+    // Visibility: "campus" = only students of the linked institution see it
+    //             "public"  = all students on the platform can see it
+    visibility: {
+      type: String,
+      enum: ["campus", "public"],
+      default: "campus",
+    },
+
+    // For recruiter-initiated campus drives: approval workflow
+    // "not_required" = placement-officer-created drives (auto approved)
+    // "pending"      = recruiter submitted, awaiting placement officer approval
+    // "approved"     = placement officer approved, visible to students
+    // "rejected"     = placement officer rejected
+    approvalStatus: {
+      type: String,
+      enum: ["not_required", "pending", "approved", "rejected"],
+      default: "not_required",
+    },
+
+    approvalNote: String, // Rejection reason or approval note from placement officer
+
+    // Departments that can see this drive (empty = all departments)
+    targetDepartments: [String],
+
+    // For External jobs: "Job" or "Internship" category label
+    category: {
+      type: String,
+      enum: ["Job", "Internship", "Campus Drive"],
+      default: "Campus Drive",
+    },
+
     // Company Information
     companyName: {
       type: String,

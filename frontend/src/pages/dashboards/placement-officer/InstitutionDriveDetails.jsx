@@ -18,6 +18,10 @@ import {
   MessageSquare,
   Target,
   Calendar,
+  ChevronDown,
+  ChevronUp,
+  Plus,
+  Save,
 } from "lucide-react";
 import { placementDriveService } from "../../../services";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
@@ -62,6 +66,11 @@ export default function InstitutionDriveDetails() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [cgpaFilter, setCgpaFilter] = useState("");
 
+  // Round management
+  const [expandedRounds, setExpandedRounds] = useState({}); // appId -> bool
+  const [roundEdits, setRoundEdits] = useState({}); // appId -> rounds[]
+  const [savingRounds, setSavingRounds] = useState({});
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -96,6 +105,48 @@ export default function InstitutionDriveDetails() {
     } catch (error) {
       console.error("Failed to update status:", error);
       alert("Failed to update status");
+    }
+  };
+
+  const toggleRounds = (appId, currentRounds) => {
+    setExpandedRounds((prev) => ({ ...prev, [appId]: !prev[appId] }));
+    if (!roundEdits[appId]) {
+      // Initialize with current rounds or drive's selection rounds
+      const initial = currentRounds?.length
+        ? currentRounds.map((r) => ({ ...r }))
+        : (drive?.selectionRounds || []).map((r) => ({
+            roundName: r.name,
+            status: "Pending",
+            scheduledDate: "",
+            feedback: "",
+            score: "",
+          }));
+      setRoundEdits((prev) => ({ ...prev, [appId]: initial }));
+    }
+  };
+
+  const updateRoundField = (appId, idx, field, value) => {
+    setRoundEdits((prev) => {
+      const rounds = [...(prev[appId] || [])];
+      rounds[idx] = { ...rounds[idx], [field]: value };
+      return { ...prev, [appId]: rounds };
+    });
+  };
+
+  const saveRounds = async (appId) => {
+    try {
+      setSavingRounds((prev) => ({ ...prev, [appId]: true }));
+      const rounds = roundEdits[appId] || [];
+      await placementDriveService.updateApplicationRounds(appId, { rounds });
+      setApplications((prev) =>
+        prev.map((app) => (app._id === appId ? { ...app, rounds } : app)),
+      );
+      setExpandedRounds((prev) => ({ ...prev, [appId]: false }));
+    } catch (error) {
+      console.error("Failed to save rounds:", error);
+      alert("Failed to save rounds");
+    } finally {
+      setSavingRounds((prev) => ({ ...prev, [appId]: false }));
     }
   };
 

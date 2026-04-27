@@ -6,6 +6,7 @@ import {
   FileText,
   Map,
   User,
+  Target,
 } from "lucide-react";
 import { Code2, GraduationCap } from "lucide-react";
 
@@ -25,6 +26,11 @@ export const studentMenuItems = [
     icon: Briefcase,
     label: "Placements",
     path: "/dashboard/student/placements",
+  },
+  {
+    icon: Target,
+    label: "Readiness",
+    path: "/dashboard/student/readiness",
   },
   { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
   { icon: User, label: "Profile", path: "/dashboard/student/profile" },

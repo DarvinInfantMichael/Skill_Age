@@ -23,6 +23,7 @@ import {
 import { placementDriveService } from "../../../services";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import CreateDriveModal from "./CreateDriveModal";
+import ReviewCampusRequestModal from "./ReviewCampusRequestModal";
 
 const menuItems = [
   {
@@ -59,9 +60,13 @@ export default function InstitutionPlacementDashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [activeTab, setActiveTab] = useState("drives"); // 'drives' or 'requests'
+  const [campusRequests, setCampusRequests] = useState([]);
+  const [selectedRequest, setSelectedRequest] = useState(null);
 
   useEffect(() => {
     fetchDrives();
+    fetchCampusRequests();
   }, []);
 
   const fetchDrives = async () => {
@@ -74,6 +79,16 @@ export default function InstitutionPlacementDashboard() {
       setDrives([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchCampusRequests = async () => {
+    try {
+      const response = await placementDriveService.getCampusDriveRequests();
+      setCampusRequests(response.data.data || []);
+    } catch (error) {
+      console.error("Failed to fetch campus requests:", error);
+      setCampusRequests([]);
     }
   };
 
@@ -136,8 +151,38 @@ export default function InstitutionPlacementDashboard() {
           </div>
         ) : (
           <>
-            {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div className="flex border-b border-gray-200 mb-6 gap-6">
+              <button
+                className={`pb-3 font-medium text-sm transition-colors border-b-2 ${
+                  activeTab === "drives"
+                    ? "border-blue-600 text-blue-600"
+                    : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                }`}
+                onClick={() => setActiveTab("drives")}
+              >
+                Institution Drives
+              </button>
+              <button
+                className={`pb-3 font-medium text-sm transition-colors border-b-2 flex items-center gap-2 ${
+                  activeTab === "requests"
+                    ? "border-blue-600 text-blue-600"
+                    : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                }`}
+                onClick={() => setActiveTab("requests")}
+              >
+                Recruiter Requests
+                {campusRequests.filter(r => r.approvalStatus === "pending").length > 0 && (
+                  <span className="bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                    {campusRequests.filter(r => r.approvalStatus === "pending").length}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {activeTab === "drives" && (
+              <>
+                {/* Stats Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               <StatsCard
                 icon={Briefcase}
                 label="Active Drives"
@@ -288,13 +333,106 @@ export default function InstitutionPlacementDashboard() {
           </>
         )}
 
-        {/* Create Modal */}
-        {showCreateModal && (
+        {activeTab === "requests" && (
+          <div className="space-y-4">
+            {campusRequests.length === 0 ? (
+              <div className="card text-center py-16 bg-white border-dashed border-2">
+                <Users className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-xl font-bold text-gray-400">
+                  No requests found
+                </h3>
+                <p className="text-gray-400">
+                  You have no campus drive requests from recruiters.
+                </p>
+              </div>
+            ) : (
+              campusRequests.map((req) => (
+                <div
+                  key={req._id}
+                  className="card hover:shadow-lg transition-all border-l-4 border-l-purple-500"
+                >
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div className="flex items-center gap-4">
+                      <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 flex items-center justify-center text-xl font-bold text-purple-600 shadow-sm">
+                        {(req.companyName || "??")
+                          .substring(0, 2)
+                          .toUpperCase()}
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-xl text-gray-900">
+                          {req.companyName}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
+                          <span className="text-gray-600 font-medium">
+                            {req.jobTitle}
+                          </span>
+                          <span className="text-gray-300">•</span>
+                          <span className="text-sm text-gray-500">
+                            By Recruiter: {req.recruiter?.firstName} {req.recruiter?.lastName}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <span
+                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                          req.approvalStatus === "pending"
+                            ? "bg-yellow-100 text-yellow-700"
+                            : req.approvalStatus === "approved"
+                            ? "bg-green-100 text-green-700"
+                            : "bg-red-100 text-red-700"
+                        }`}
+                      >
+                        {req.approvalStatus.toUpperCase()}
+                      </span>
+                      
+                      {req.approvalStatus === "pending" && (
+                        <button
+                          onClick={() => setSelectedRequest(req)}
+                          className="btn btn-primary py-2 px-4 text-sm bg-purple-600 hover:bg-purple-700 text-white"
+                        >
+                          Review Request
+                        </button>
+                      )}
+                      
+                      {req.approvalStatus !== "pending" && (
+                         <button
+                         onClick={() => navigate(`/dashboard/placement-officer/drives/${req._id}`)}
+                         className="btn btn-secondary py-2 px-4 text-sm"
+                       >
+                         View Details
+                       </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+        </>
+      )}
+
+      {/* Modals */}
+      {showCreateModal && (
           <CreateDriveModal
             onClose={() => setShowCreateModal(false)}
             onSuccess={() => {
               fetchDrives();
               setShowCreateModal(false);
+            }}
+          />
+        )}
+
+        {selectedRequest && (
+          <ReviewCampusRequestModal
+            drive={selectedRequest}
+            onClose={() => setSelectedRequest(null)}
+            onSuccess={() => {
+              fetchCampusRequests();
+              fetchDrives(); // Also refresh drives as it might be added
+              setSelectedRequest(null);
             }}
           />
         )}

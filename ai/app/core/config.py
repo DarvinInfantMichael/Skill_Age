@@ -44,6 +44,12 @@ class Settings:
     RAG_CONTEXT_CHAR_BUDGET: int = int(os.getenv("RAG_CONTEXT_CHAR_BUDGET", "4000"))
     SEMANTIC_CACHE_THRESHOLD: float = float(os.getenv("SEMANTIC_CACHE_THRESHOLD", "0.92"))
     SEMANTIC_CACHE_SIZE: int = int(os.getenv("SEMANTIC_CACHE_SIZE", "50"))
+    # HyDE: set to "0" to disable hypothetical document generation (saves ~8s on cold LLM)
+    HYDE_ENABLED: bool = os.getenv("HYDE_ENABLED", "1") == "1"
+    # MMR lambda: 1.0 = pure relevance, 0.0 = pure diversity
+    MMR_LAMBDA: float = float(os.getenv("MMR_LAMBDA", "0.6"))
+    # RRF constant (higher = less rank-sensitive)
+    RRF_K: int = int(os.getenv("RRF_K", "60"))
 
     # Server
     PORT: int = int(os.getenv("PORT", "8000"))

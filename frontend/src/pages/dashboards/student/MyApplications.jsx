@@ -11,10 +11,14 @@ import {
   MapPin,
   DollarSign,
   Eye,
+  Star,
+  MessageSquare,
 } from "lucide-react";
 import { placementDriveService } from "../../../services";
 import { studentMenuItems } from "../../../constants/studentMenu";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
+import ReviewFormModal from "../../../components/placement/ReviewFormModal";
+import ExperienceFormModal from "../../../components/placement/ExperienceFormModal";
 
 export default function MyApplications() {
   const navigate = useNavigate();
@@ -22,6 +26,10 @@ export default function MyApplications() {
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState("all");
   const [appPage, setAppPage] = useState(1);
+
+  // Review / Experience modals
+  const [reviewModal, setReviewModal] = useState(null); // { driveId, companyName }
+  const [experienceModal, setExperienceModal] = useState(null);
 
   useEffect(() => {
     setAppPage(1);
@@ -214,6 +222,8 @@ export default function MyApplications() {
                     const statusConfig = getStatusConfig(app.status);
                     const StatusIcon = statusConfig.icon;
                     const drive = app.placementDrive;
+                    // Students who attended (shortlisted/selected/rejected after rounds) can review
+                    const canReview = ["Shortlisted", "Selected", "Rejected"].includes(app.status);
 
                     return (
                       <div
@@ -283,41 +293,44 @@ export default function MyApplications() {
                           </div>
                         </div>
 
-                        {/* Progress Tracker */}
+                        {/* Interview Rounds Progress */}
                         {app.rounds && app.rounds.length > 0 && (
                           <div className="border-t pt-4 mb-4">
                             <p className="text-sm font-semibold mb-3">
-                              Interview Progress
+                              Interview Rounds
                             </p>
-                            <div className="flex items-center gap-2 overflow-x-auto">
+                            <div className="flex items-center gap-2 overflow-x-auto pb-1">
                               {app.rounds.map((round, idx) => (
-                                <div key={idx} className="flex items-center">
+                                <div key={idx} className="flex items-center shrink-0">
                                   <div
-                                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg whitespace-nowrap ${
+                                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg whitespace-nowrap text-xs font-medium ${
                                       round.status === "Cleared"
                                         ? "bg-green-100 text-green-700"
                                         : round.status === "Rejected"
                                           ? "bg-red-100 text-red-700"
                                           : round.status === "Completed"
                                             ? "bg-blue-100 text-blue-700"
-                                            : "bg-gray-100 text-gray-600"
+                                            : round.status === "Scheduled"
+                                              ? "bg-yellow-100 text-yellow-700"
+                                              : "bg-gray-100 text-gray-600"
                                     }`}
                                   >
                                     {round.status === "Cleared" && (
-                                      <CheckCircle2 className="w-4 h-4" />
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
                                     )}
                                     {round.status === "Rejected" && (
-                                      <XCircle className="w-4 h-4" />
+                                      <XCircle className="w-3.5 h-3.5" />
                                     )}
-                                    {round.status === "Pending" && (
-                                      <Clock className="w-4 h-4" />
+                                    {(round.status === "Pending" || round.status === "Scheduled") && (
+                                      <Clock className="w-3.5 h-3.5" />
                                     )}
-                                    <span className="text-xs font-medium">
-                                      {round.roundName}
-                                    </span>
+                                    {round.roundName}
+                                    {round.score != null && (
+                                      <span className="ml-1 opacity-70">({round.score})</span>
+                                    )}
                                   </div>
                                   {idx < app.rounds.length - 1 && (
-                                    <div className="w-8 h-0.5 bg-gray-300 mx-1"></div>
+                                    <div className="w-6 h-0.5 bg-gray-300 mx-1"></div>
                                   )}
                                 </div>
                               ))}
@@ -337,7 +350,7 @@ export default function MyApplications() {
                               </div>
                               {app.offerDetails.salary && (
                                 <p className="text-sm text-green-800 mb-1">
-                                  Package: {drive.salary.currency}{" "}
+                                  Package: {drive.salary?.currency}{" "}
                                   {app.offerDetails.salary.toLocaleString()}
                                   /year
                                 </p>
@@ -355,7 +368,7 @@ export default function MyApplications() {
                         )}
 
                         {/* Actions */}
-                        <div className="flex items-center justify-between pt-4 border-t">
+                        <div className="flex items-center justify-between pt-4 border-t gap-3 flex-wrap">
                           <div className="text-sm text-gray-600">
                             <p>
                               Readiness Score:{" "}
@@ -366,17 +379,47 @@ export default function MyApplications() {
                               </span>
                             </p>
                           </div>
-                          <button
-                            onClick={() =>
-                              navigate(
-                                `/dashboard/student/placements/${drive._id}`,
-                              )
-                            }
-                            className="btn btn-secondary flex items-center gap-2"
-                          >
-                            <Eye className="w-4 h-4" />
-                            View Drive
-                          </button>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {canReview && (
+                              <>
+                                <button
+                                  onClick={() =>
+                                    setReviewModal({
+                                      driveId: drive._id,
+                                      companyName: drive.companyName,
+                                    })
+                                  }
+                                  className="btn btn-secondary flex items-center gap-1.5 text-xs"
+                                >
+                                  <Star className="w-3.5 h-3.5" />
+                                  Write Review
+                                </button>
+                                <button
+                                  onClick={() =>
+                                    setExperienceModal({
+                                      driveId: drive._id,
+                                      companyName: drive.companyName,
+                                    })
+                                  }
+                                  className="btn btn-secondary flex items-center gap-1.5 text-xs"
+                                >
+                                  <MessageSquare className="w-3.5 h-3.5" />
+                                  Share Experience
+                                </button>
+                              </>
+                            )}
+                            <button
+                              onClick={() =>
+                                navigate(
+                                  `/dashboard/student/placements/${drive._id}`,
+                                )
+                              }
+                              className="btn btn-secondary flex items-center gap-2"
+                            >
+                              <Eye className="w-4 h-4" />
+                              View Drive
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -392,6 +435,32 @@ export default function MyApplications() {
           </>
         )}
       </div>
+
+      {/* Review Modal */}
+      {reviewModal && (
+        <ReviewFormModal
+          driveId={reviewModal.driveId}
+          companyName={reviewModal.companyName}
+          onClose={() => setReviewModal(null)}
+          onSuccess={() => {
+            setReviewModal(null);
+            fetchApplications();
+          }}
+        />
+      )}
+
+      {/* Experience Modal */}
+      {experienceModal && (
+        <ExperienceFormModal
+          driveId={experienceModal.driveId}
+          companyName={experienceModal.companyName}
+          onClose={() => setExperienceModal(null)}
+          onSuccess={() => {
+            setExperienceModal(null);
+            fetchApplications();
+          }}
+        />
+      )}
     </div>
   );
 }

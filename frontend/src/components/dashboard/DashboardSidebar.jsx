@@ -1,10 +1,13 @@
-import { useState, useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useState, useEffect, useContext } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, ChevronLeft, ChevronRight } from "lucide-react";
 import logo from "../../assets/3.png";
+import { AuthContext } from "../../context/AuthContext";
 
 export default function DashboardSidebar({ role, menuItems }) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { logout } = useContext(AuthContext);
   const [isCollapsed, setIsCollapsed] = useState(() => {
     const saved = localStorage.getItem("sidebar-collapsed");
     return saved === "true";
@@ -142,7 +145,7 @@ export default function DashboardSidebar({ role, menuItems }) {
         className={`absolute bottom-0 left-0 right-0 p-4 border-t border-gray-100 bg-white ${isCollapsed ? "px-2" : ""}`}
       >
         <button
-          onClick={() => (window.location.href = "/login")}
+          onClick={async () => { await logout(); navigate("/login", { replace: true }); }}
           title={isCollapsed ? "Logout" : ""}
           className={`flex items-center gap-3 w-full px-4 py-2.5 rounded-xl text-red-500 hover:bg-red-50 hover:text-red-600 transition-all duration-200 font-medium text-sm ${isCollapsed ? "justify-center px-0 w-10 mx-auto" : ""}`}
         >

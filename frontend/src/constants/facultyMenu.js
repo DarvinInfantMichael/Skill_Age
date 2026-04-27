@@ -6,6 +6,8 @@ import {
   BarChart,
   Settings,
   MessageSquare,
+  CalendarCheck,
+  HelpCircle,
 } from "lucide-react";
 
 export const facultyMenuItems = [
@@ -16,6 +18,16 @@ export const facultyMenuItems = [
     icon: FileText,
     label: "Assignments",
     path: "/dashboard/faculty/assignments",
+  },
+  {
+    icon: HelpCircle,
+    label: "Quizzes",
+    path: "/dashboard/faculty/quizzes",
+  },
+  {
+    icon: CalendarCheck,
+    label: "Attendance",
+    path: "/dashboard/faculty/attendance",
   },
   {
     icon: BarChart,

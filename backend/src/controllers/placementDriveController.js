@@ -46,16 +46,39 @@ const sendCompanyEmail = async ({ toEmail, subject, body, companyName }) => {
  */
 exports.getActiveDrives = async (req, res) => {
   try {
-    const query = {
+    const baseFilter = {
       status: "Active",
       applicationDeadline: { $gte: new Date() },
     };
+
+    // Build an OR query:
+    //  1. Campus drives belonging to the student's institution that are approved
+    //  2. Public external jobs/internships (no approval needed)
+    //  3. Placement-officer-created campus drives (approvalStatus = not_required)
+    const orClauses = [
+      { visibility: "public", approvalStatus: "not_required" },
+    ];
     if (req.user.institution) {
-      query.institution = req.user.institution;
+      orClauses.push({
+        institution: req.user.institution,
+        visibility: "campus",
+        approvalStatus: { $in: ["not_required", "approved"] },
+      });
     }
+
+    const query = { ...baseFilter, $or: orClauses };
 
     const drives = await PlacementDrive.find(query).sort({
       applicationDeadline: 1,
+    });
+
+    // Filter by student's department if drive has targetDepartments set
+    const studentDept = req.user.department || "";
+    const visibleDrives = drives.filter((drive) => {
+      if (!drive.targetDepartments || drive.targetDepartments.length === 0) return true;
+      return drive.targetDepartments.some(
+        (d) => d.toLowerCase() === studentDept.toLowerCase()
+      );
     });
 
     // Get student's applications to mark which drives they've applied to
@@ -68,7 +91,7 @@ exports.getActiveDrives = async (req, res) => {
       applicationMap[app.placementDrive.toString()] = app.status;
     });
 
-    const drivesWithStatus = drives.map((drive) => ({
+    const drivesWithStatus = visibleDrives.map((drive) => ({
       ...drive.toObject(),
       hasApplied: !!applicationMap[drive._id.toString()],
       applicationStatus: applicationMap[drive._id.toString()] || null,
@@ -484,6 +507,9 @@ exports.createDrive = async (req, res) => {
       ...req.body,
       institution: req.user.institution,
       createdBy: req.user.id,
+      type: "Campus",
+      visibility: "campus",
+      category: "Campus Drive",
     });
 
     res.status(201).json({ success: true, data: drive });
@@ -568,7 +594,7 @@ exports.getDriveApplications = async (req, res) => {
  */
 exports.updateApplicationStatus = async (req, res) => {
   try {
-    const { status, internalNotes, rating } = req.body;
+    const { status, internalNotes, rating, offerDetails } = req.body;
 
     const application = await Application.findById(req.params.id);
 
@@ -579,6 +605,7 @@ exports.updateApplicationStatus = async (req, res) => {
     if (status) application.status = status;
     if (internalNotes !== undefined) application.internalNotes = internalNotes;
     if (rating !== undefined) application.rating = rating;
+    if (offerDetails !== undefined) application.offerDetails = { ...application.offerDetails, ...offerDetails };
 
     await application.save();
 
@@ -598,6 +625,31 @@ exports.updateApplicationStatus = async (req, res) => {
 };
 
 /**
+ * @desc    Update interview rounds for an application
+ * @route   PUT /api/placements/applications/:id/rounds
+ * @access  Private (Institution Admin / Placement Officer)
+ */
+exports.updateApplicationRounds = async (req, res) => {
+  try {
+    const { rounds } = req.body;
+
+    const application = await Application.findById(req.params.id);
+
+    if (!application) {
+      return res.status(404).json({ message: "Application not found" });
+    }
+
+    application.rounds = rounds;
+    await application.save();
+
+    res.json({ success: true, data: application });
+  } catch (error) {
+    console.error("Update rounds error:", error);
+    res.status(500).json({ message: "Failed to update interview rounds" });
+  }
+};
+
+/**
  * @desc    Get institution's placement drives
  * @route   GET /api/placements/institution/drives
  * @access  Private (Institution Admin / Placement Officer)
@@ -612,6 +664,66 @@ exports.getInstitutionDrives = async (req, res) => {
   } catch (error) {
     console.error("Get institution drives error:", error);
     res.status(500).json({ message: "Failed to fetch drives" });
+  }
+};
+
+/**
+ * @desc    Get pending campus drive requests from recruiters (for placement officer)
+ * @route   GET /api/placement-drives/campus-requests
+ * @access  Private (Institution Admin / Placement Officer)
+ */
+exports.getCampusDriveRequests = async (req, res) => {
+  try {
+    const drives = await PlacementDrive.find({
+      institution: req.user.institution,
+      type: "External",
+      visibility: "campus",
+    })
+      .populate("recruiter", "firstName lastName email")
+      .sort({ createdAt: -1 });
+
+    res.json({ success: true, data: drives });
+  } catch (error) {
+    console.error("Get campus requests error:", error);
+    res.status(500).json({ message: "Failed to fetch campus drive requests" });
+  }
+};
+
+/**
+ * @desc    Approve or reject a recruiter campus drive request
+ * @route   PUT /api/placement-drives/campus-requests/:id/review
+ * @access  Private (Institution Admin / Placement Officer)
+ */
+exports.reviewCampusDriveRequest = async (req, res) => {
+  try {
+    const { action, note, targetDepartments } = req.body; // action: "approve" | "reject"
+
+    if (!["approve", "reject"].includes(action)) {
+      return res.status(400).json({ message: "action must be approve or reject" });
+    }
+
+    const drive = await PlacementDrive.findOne({
+      _id: req.params.id,
+      institution: req.user.institution,
+      type: "External",
+      visibility: "campus",
+    });
+
+    if (!drive) {
+      return res.status(404).json({ message: "Campus drive request not found" });
+    }
+
+    drive.approvalStatus = action === "approve" ? "approved" : "rejected";
+    drive.approvalNote = note || "";
+    if (action === "approve" && targetDepartments) {
+      drive.targetDepartments = targetDepartments;
+    }
+    await drive.save();
+
+    res.json({ success: true, data: drive });
+  } catch (error) {
+    console.error("Review campus drive error:", error);
+    res.status(500).json({ message: "Failed to review campus drive request" });
   }
 };
 

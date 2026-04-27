@@ -1,5 +1,14 @@
 """
-Hybrid retrieval engine: MongoDB Atlas $vectorSearch + BM25 + semantic cache.
+Hybrid retrieval engine: MongoDB Atlas $vectorSearch + BM25 + MMR + RRF + query expansion.
+
+Improvements over v1:
+- Reciprocal Rank Fusion (RRF) replaces simple weighted sum for more robust merging
+- Maximal Marginal Relevance (MMR) for result diversity (avoids redundant chunks)
+- Query expansion: synonyms + skill aliases injected before retrieval
+- Sentence-aware chunking with better boundary detection
+- Chunk adjacency stitching: adjacent chunks from same doc are merged for coherence
+- Tighter BM25 with real corpus-level IDF from retrieved set
+- Relevance score normalization before fusion
 """
 import asyncio
 import math
@@ -21,6 +30,24 @@ _semantic_cache_ring: List[Tuple[List[float], str]] = []
 
 _BM25_K1 = 1.5
 _BM25_B = 0.75
+_RRF_K = settings.RRF_K
+
+# ── Query expansion synonyms ─────────────────────────────────────
+_QUERY_EXPANSIONS: Dict[str, List[str]] = {
+    "placement": ["job", "recruitment", "hiring", "campus drive", "offer"],
+    "interview": ["technical round", "hr round", "coding test", "assessment"],
+    "resume": ["cv", "curriculum vitae", "profile"],
+    "skill": ["technology", "tech stack", "competency", "expertise"],
+    "project": ["portfolio", "github", "work sample", "build"],
+    "cgpa": ["gpa", "grade", "academic performance", "marks"],
+    "internship": ["intern", "apprenticeship", "work experience"],
+    "certification": ["certificate", "course completion", "credential"],
+    "devops": ["docker", "kubernetes", "ci/cd", "terraform", "cloud"],
+    "frontend": ["react", "angular", "vue", "html", "css", "ui"],
+    "backend": ["nodejs", "django", "spring", "api", "server"],
+    "data science": ["machine learning", "ml", "analytics", "python", "pandas"],
+    "fullstack": ["full stack", "mern", "mean", "end to end"],
+}
 
 
 # ── Helpers ──────────────────────────────────────────────────────
@@ -58,27 +85,79 @@ def _get_collection():
     return _collection
 
 
-# ── Text chunking ────────────────────────────────────────────────
+# ── Query expansion ───────────────────────────────────────────────
 
-def chunk_text(text: str, chunk_size: int = 1000, overlap: int = 150) -> List[str]:
+def expand_query(query: str) -> str:
+    """
+    Expand query with domain synonyms to improve recall.
+    Returns original query + relevant expansion terms appended.
+    """
+    q_lower = query.lower()
+    expansions: List[str] = []
+    for keyword, synonyms in _QUERY_EXPANSIONS.items():
+        if keyword in q_lower:
+            expansions.extend(synonyms[:2])  # add top 2 synonyms per match
+    if expansions:
+        unique = list(dict.fromkeys(expansions))  # deduplicate, preserve order
+        return f"{query} {' '.join(unique)}"
+    return query
+
+
+# ── Text chunking ─────────────────────────────────────────────────
+
+def chunk_text(text: str, chunk_size: int = 800, overlap: int = 120) -> List[str]:
+    """
+    Sentence-aware chunking: splits at sentence boundaries when possible,
+    falls back to word boundaries. Smaller default chunk_size (800 vs 1000)
+    for more precise retrieval.
+    """
     if not text:
         return []
     cleaned = re.sub(r"\s+", " ", text).strip()
     if len(cleaned) <= chunk_size:
         return [cleaned]
-    chunks, start = [], 0
-    while start < len(cleaned):
-        end = min(len(cleaned), start + chunk_size)
-        chunk = cleaned[start:end]
-        if end < len(cleaned):
-            last_space = chunk.rfind(" ")
-            if last_space > chunk_size * 0.6:
-                chunk = chunk[:last_space]
-                end = start + last_space
-        chunks.append(chunk.strip())
-        if end >= len(cleaned):
-            break
-        start = max(end - overlap, start + 1)
+
+    # Try to split on sentence boundaries first
+    sentence_endings = re.compile(r'(?<=[.!?])\s+')
+    sentences = sentence_endings.split(cleaned)
+
+    chunks: List[str] = []
+    current = ""
+    for sentence in sentences:
+        if len(current) + len(sentence) + 1 <= chunk_size:
+            current = f"{current} {sentence}".strip() if current else sentence
+        else:
+            if current:
+                chunks.append(current.strip())
+            # If single sentence exceeds chunk_size, split at word boundary
+            if len(sentence) > chunk_size:
+                words = sentence.split()
+                sub = ""
+                for word in words:
+                    if len(sub) + len(word) + 1 <= chunk_size:
+                        sub = f"{sub} {word}".strip() if sub else word
+                    else:
+                        if sub:
+                            chunks.append(sub)
+                        sub = word
+                if sub:
+                    current = sub
+                else:
+                    current = ""
+            else:
+                current = sentence
+
+    if current:
+        chunks.append(current.strip())
+
+    # Apply overlap by prepending tail of previous chunk
+    if overlap > 0 and len(chunks) > 1:
+        overlapped = [chunks[0]]
+        for i in range(1, len(chunks)):
+            tail = chunks[i - 1][-overlap:].strip()
+            overlapped.append(f"{tail} {chunks[i]}".strip())
+        return overlapped
+
     return chunks
 
 
@@ -121,21 +200,42 @@ async def add_document(text: str, metadata: Dict[str, Any], doc_id: str):
 # ── BM25 scoring ─────────────────────────────────────────────────
 
 def _bm25_score(text: str, query_terms: List[str], metadata: Dict[str, Any],
-                avg_doc_len: float = 500.0, corpus_size: int = 100) -> float:
+                avg_doc_len: float = 500.0, corpus_size: int = 100,
+                df_map: Optional[Dict[str, int]] = None) -> float:
+    """
+    BM25 with real IDF from retrieved corpus when df_map is provided.
+    Falls back to estimated IDF otherwise.
+    """
     haystack = f"{text} {(metadata or {}).get('title', '')} {' '.join((metadata or {}).get('tags', []))}".lower()
-    doc_len = len(haystack.split())
+    doc_words = haystack.split()
+    doc_len = len(doc_words)
     if not query_terms or doc_len == 0:
         return 0.0
     score = 0.0
     for term in query_terms:
-        tf = haystack.split().count(term) + haystack.count(term) * 0.5
-        idf = math.log(1 + (corpus_size - 1 + 0.5) / (1 + 0.5))
-        if len(term) > 5:
-            idf *= 1.3
+        tf = doc_words.count(term)
+        if df_map is not None:
+            df = df_map.get(term, 0)
+            idf = math.log((corpus_size - df + 0.5) / (df + 0.5) + 1)
+        else:
+            idf = math.log(1 + (corpus_size - 1 + 0.5) / (1 + 0.5))
+            if len(term) > 5:
+                idf *= 1.3
         numerator = tf * (_BM25_K1 + 1)
         denominator = tf + _BM25_K1 * (1 - _BM25_B + _BM25_B * doc_len / max(avg_doc_len, 1))
         score += idf * (numerator / max(denominator, 0.001))
     return min(1.0, score / max(len(query_terms) * 3, 1))
+
+
+def _build_df_map(docs: List[Dict], query_terms: List[str]) -> Dict[str, int]:
+    """Build document-frequency map from retrieved corpus for accurate IDF."""
+    df: Dict[str, int] = {}
+    for doc in docs:
+        text = (doc.get("text", "") + " " + str((doc.get("metadata") or {}).get("title", ""))).lower()
+        for term in query_terms:
+            if term in text:
+                df[term] = df.get(term, 0) + 1
+    return df
 
 
 def _metadata_boost(metadata: Dict[str, Any], query_terms: List[str]) -> float:
@@ -155,10 +255,174 @@ def _metadata_boost(metadata: Dict[str, Any], query_terms: List[str]) -> float:
     return min(boost, 0.2)
 
 
+# ── Reciprocal Rank Fusion ────────────────────────────────────────
+
+def _rrf_score(rank: int, k: int = _RRF_K) -> float:
+    """RRF score for a document at a given rank (1-indexed)."""
+    return 1.0 / (k + rank)
+
+
+def _reciprocal_rank_fusion(
+    ranked_lists: List[List[Dict]],
+    id_key: str = "_id",
+) -> List[Dict]:
+    """
+    Merge multiple ranked lists using Reciprocal Rank Fusion.
+    More robust than weighted sum — doesn't require score normalization.
+    """
+    rrf_scores: Dict[str, float] = {}
+    doc_store: Dict[str, Dict] = {}
+
+    for ranked_list in ranked_lists:
+        for rank, doc in enumerate(ranked_list, start=1):
+            doc_id = str(doc.get(id_key, ""))
+            if not doc_id:
+                continue
+            rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + _rrf_score(rank)
+            if doc_id not in doc_store:
+                doc_store[doc_id] = doc
+
+    result = []
+    for doc_id, score in sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True):
+        doc = {**doc_store[doc_id], "rrfScore": round(score, 6)}
+        result.append(doc)
+    return result
+
+
+# ── Maximal Marginal Relevance ────────────────────────────────────
+
+async def _mmr_rerank(
+    query: str,
+    docs: List[Dict],
+    top_k: int = 5,
+    lambda_param: float = 0.6,
+) -> List[Dict]:
+    """
+    MMR selects documents that are both relevant to the query AND diverse
+    from already-selected documents. lambda_param controls relevance vs diversity.
+    lambda=1.0 → pure relevance, lambda=0.0 → pure diversity.
+    """
+    if not docs:
+        return []
+    if len(docs) <= top_k:
+        return docs
+
+    query_emb = await embedding_service.get_embeddings(query)
+
+    # Get or compute embeddings for each doc
+    doc_embs: List[Optional[List[float]]] = []
+    texts_to_embed = []
+    text_indices = []
+    for i, doc in enumerate(docs):
+        if "embedding" in doc and doc["embedding"]:
+            doc_embs.append(doc["embedding"])
+        else:
+            doc_embs.append(None)
+            texts_to_embed.append(doc.get("text", ""))
+            text_indices.append(i)
+
+    if texts_to_embed:
+        computed = await embedding_service.get_bulk_embeddings(texts_to_embed)
+        for idx, emb in zip(text_indices, computed):
+            doc_embs[idx] = emb
+
+    # Compute relevance scores (query-doc similarity)
+    relevance = []
+    for emb in doc_embs:
+        if emb:
+            relevance.append(_cosine_similarity(query_emb, emb))
+        else:
+            relevance.append(0.0)
+
+    selected_indices: List[int] = []
+    remaining = list(range(len(docs)))
+
+    while len(selected_indices) < top_k and remaining:
+        best_idx = -1
+        best_score = -float("inf")
+
+        for i in remaining:
+            rel = relevance[i]
+            if not selected_indices:
+                mmr = rel
+            else:
+                # Max similarity to already selected docs
+                max_sim = max(
+                    _cosine_similarity(doc_embs[i], doc_embs[j])
+                    for j in selected_indices
+                    if doc_embs[i] and doc_embs[j]
+                ) if doc_embs[i] else 0.0
+                mmr = lambda_param * rel - (1 - lambda_param) * max_sim
+
+            if mmr > best_score:
+                best_score = mmr
+                best_idx = i
+
+        if best_idx == -1:
+            break
+        selected_indices.append(best_idx)
+        remaining.remove(best_idx)
+
+    return [docs[i] for i in selected_indices]
+
+
+# ── Chunk adjacency stitching ─────────────────────────────────────
+
+def _stitch_adjacent_chunks(docs: List[Dict]) -> List[Dict]:
+    """
+    If two consecutive chunks from the same source document are both retrieved,
+    merge them into one to preserve context continuity.
+    """
+    if not docs:
+        return docs
+
+    # Group by source_doc_id
+    by_source: Dict[str, List[Dict]] = {}
+    for doc in docs:
+        meta = doc.get("metadata") or {}
+        src = meta.get("source_doc_id") or str(doc.get("_id", ""))
+        by_source.setdefault(src, []).append(doc)
+
+    result = []
+    seen_ids: set = set()
+
+    for doc in docs:
+        doc_id = str(doc.get("_id", ""))
+        if doc_id in seen_ids:
+            continue
+
+        meta = doc.get("metadata") or {}
+        src = meta.get("source_doc_id")
+        chunk_idx = meta.get("chunk_index")
+
+        if src and chunk_idx is not None:
+            # Look for the next chunk
+            siblings = by_source.get(src, [])
+            next_chunk = next(
+                (s for s in siblings
+                 if (s.get("metadata") or {}).get("chunk_index") == chunk_idx + 1
+                 and str(s.get("_id", "")) not in seen_ids),
+                None,
+            )
+            if next_chunk:
+                merged_text = doc.get("text", "") + " " + next_chunk.get("text", "")
+                merged = {**doc, "text": merged_text.strip(), "_stitched": True}
+                seen_ids.add(str(next_chunk.get("_id", "")))
+                result.append(merged)
+                seen_ids.add(doc_id)
+                continue
+
+        result.append(doc)
+        seen_ids.add(doc_id)
+
+    return result
+
+
 # ── Search ───────────────────────────────────────────────────────
 
 async def _vector_search(query: str, n_results: int) -> List[Dict[str, Any]]:
-    query_embedding = await embedding_service.get_embeddings(query)
+    expanded = expand_query(query)
+    query_embedding = await embedding_service.get_embeddings(expanded)
 
     def _run():
         pipeline = [
@@ -166,10 +430,10 @@ async def _vector_search(query: str, n_results: int) -> List[Dict[str, Any]]:
                 "index": "vector_index",
                 "path": "embedding",
                 "queryVector": query_embedding,
-                "numCandidates": max(50, n_results * 10),
-                "limit": max(8, n_results * 2),
+                "numCandidates": max(100, n_results * 15),
+                "limit": max(10, n_results * 3),
             }},
-            {"$project": {"text": 1, "metadata": 1, "vectorScore": {"$meta": "vectorSearchScore"}}},
+            {"$project": {"text": 1, "metadata": 1, "embedding": 1, "vectorScore": {"$meta": "vectorSearchScore"}}},
         ]
         return list(_get_collection().aggregate(pipeline))
 
@@ -181,49 +445,62 @@ async def _vector_search(query: str, n_results: int) -> List[Dict[str, Any]]:
 
 
 async def _keyword_search(query: str, n_results: int) -> List[Dict[str, Any]]:
-    query_terms = [t for t in re.findall(r"\w+", query.lower()) if len(t) > 2]
-    regex_pattern = "|".join(re.escape(t) for t in query_terms) or re.escape(query)
+    expanded = expand_query(query)
+    query_terms = [t for t in re.findall(r"\w+", expanded.lower()) if len(t) > 2]
+    # Use original query terms for regex (not expanded — avoids false positives)
+    orig_terms = [t for t in re.findall(r"\w+", query.lower()) if len(t) > 2]
+    regex_pattern = "|".join(re.escape(t) for t in orig_terms) or re.escape(query)
 
     def _run():
         return list(_get_collection().find(
             {"text": {"$regex": regex_pattern, "$options": "i"}},
             {"text": 1, "metadata": 1},
-        ).limit(max(15, n_results * 4)))
+        ).limit(max(20, n_results * 5)))
 
     results = await asyncio.to_thread(_run)
+    if not results:
+        return []
+
+    # Build real IDF from retrieved corpus
+    df_map = _build_df_map(results, query_terms)
+    avg_len = sum(len(r.get("text", "").split()) for r in results) / max(len(results), 1)
+
     for r in results:
-        r["keywordScore"] = _bm25_score(r.get("text", ""), query_terms, r.get("metadata", {}),
-                                        corpus_size=max(len(results), 10))
+        r["keywordScore"] = _bm25_score(
+            r.get("text", ""), query_terms, r.get("metadata", {}),
+            avg_doc_len=avg_len, corpus_size=max(len(results), 10),
+            df_map=df_map,
+        )
     return [r for r in results if r.get("keywordScore", 0) > 0]
 
 
 def _rerank(query: str, vector_results: List[Dict], keyword_results: List[Dict], limit: int) -> List[Dict]:
+    """
+    Merge vector and keyword results using Reciprocal Rank Fusion,
+    then apply metadata boost on top.
+    """
     query_terms = [t for t in re.findall(r"\w+", query.lower()) if len(t) > 2]
-    merged: Dict[str, Dict] = {}
-    for r in vector_results:
-        doc_id = str(r.get("_id"))
-        merged[doc_id] = {**r, "vectorScore": max(0.0, min(1.0, float(r.get("vectorScore", 0)))), "keywordScore": 0.0}
-    for r in keyword_results:
-        doc_id = str(r.get("_id"))
-        existing = merged.get(doc_id, {**r, "vectorScore": 0.0, "keywordScore": 0.0})
-        existing["keywordScore"] = max(existing.get("keywordScore", 0.0), r.get("keywordScore", 0.0))
-        existing.setdefault("text", r.get("text"))
-        existing.setdefault("metadata", r.get("metadata", {}))
-        merged[doc_id] = existing
 
-    ranked = []
-    for r in merged.values():
-        meta = r.get("metadata", {}) or {}
-        kw = r.get("keywordScore", 0.0) or _bm25_score(r.get("text", ""), query_terms, meta, corpus_size=max(len(merged), 10))
-        combined = r.get("vectorScore", 0.0) * 0.65 + kw * 0.25 + _metadata_boost(meta, query_terms)
-        r["keywordScore"] = kw
-        r["combinedScore"] = round(combined, 5)
-        ranked.append(r)
+    # Sort each list by its own score before RRF
+    v_sorted = sorted(vector_results, key=lambda x: x.get("vectorScore", 0), reverse=True)
+    k_sorted = sorted(keyword_results, key=lambda x: x.get("keywordScore", 0), reverse=True)
 
-    ranked.sort(key=lambda x: x.get("combinedScore", 0), reverse=True)
-    filtered = [r for r in ranked if r.get("combinedScore", 0) >= MIN_RELEVANCE_SCORE]
-    if not filtered and ranked:
-        filtered = ranked[:1]
+    fused = _reciprocal_rank_fusion([v_sorted, k_sorted])
+
+    # Apply metadata boost on top of RRF score
+    for doc in fused:
+        meta = doc.get("metadata") or {}
+        boost = _metadata_boost(meta, query_terms)
+        doc["combinedScore"] = round(doc.get("rrfScore", 0) + boost * 0.1, 6)
+
+    fused.sort(key=lambda x: x.get("combinedScore", 0), reverse=True)
+
+    # Filter by minimum relevance (use rrfScore threshold)
+    min_rrf = _rrf_score(limit * 3)  # score of a doc ranked 3x the limit
+    filtered = [r for r in fused if r.get("rrfScore", 0) >= min_rrf]
+    if not filtered and fused:
+        filtered = fused[:1]
+
     return filtered[:limit]
 
 
@@ -241,16 +518,29 @@ def _budget_context(results: List[Dict], char_budget: int = CONTEXT_CHAR_BUDGET)
 # ── Public API ───────────────────────────────────────────────────
 
 async def retrieve_documents(query: str, n_results: int = 5) -> List[Dict[str, Any]]:
-    key = build_cache_key("retrieval", normalize_query(query), n_results)
+    key = build_cache_key("retrieval-v2", normalize_query(query), n_results)
     cached = await get_json(key)
     if cached:
         return cached
+
     vector_results, keyword_results = await asyncio.gather(
         _vector_search(query, n_results),
         _keyword_search(query, n_results),
     )
-    ranked = _rerank(query, vector_results, keyword_results, n_results * 2)
-    budgeted = _budget_context(ranked)
+
+    # RRF merge
+    ranked = _rerank(query, vector_results, keyword_results, n_results * 3)
+
+    # Stitch adjacent chunks for coherence
+    stitched = _stitch_adjacent_chunks(ranked)
+
+    # MMR for diversity — run only when we have more candidates than needed
+    if len(stitched) > n_results:
+        diverse = await _mmr_rerank(query, stitched, top_k=n_results * 2, lambda_param=settings.MMR_LAMBDA)
+    else:
+        diverse = stitched
+
+    budgeted = _budget_context(diverse)
     await set_json(key, budgeted, ttl_seconds=300)
     return budgeted
 
@@ -263,7 +553,8 @@ def _format_context(results: List[Dict]) -> str:
         meta = item.get("metadata", {}) or {}
         title = meta.get("title") or meta.get("source") or "Document"
         source = meta.get("source") or "knowledge-base"
-        blocks.append(f"[{title} | {source}]\n{item.get('text', '')}")
+        score = item.get("combinedScore") or item.get("rrfScore") or 0
+        blocks.append(f"[{title} | {source} | relevance={score:.3f}]\n{item.get('text', '')}")
     return "\n---\n".join(blocks)
 
 

@@ -3,8 +3,8 @@ import {
   Users,
   Briefcase,
   Building2,
-  Settings,
   MessageSquare,
+  BarChart2,
 } from "lucide-react";
 
 export const placementOfficerMenuItems = [
@@ -29,13 +29,13 @@ export const placementOfficerMenuItems = [
     path: "/dashboard/placement-officer/companies",
   },
   {
+    icon: BarChart2,
+    label: "Analytics",
+    path: "/dashboard/placement-officer/analytics",
+  },
+  {
     icon: MessageSquare,
     label: "AI Assistant",
     path: "/dashboard/placement-officer/assistant",
-  },
-  {
-    icon: Settings,
-    label: "Settings",
-    path: "/dashboard/placement-officer/settings",
   },
 ];

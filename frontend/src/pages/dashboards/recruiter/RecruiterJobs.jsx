@@ -8,15 +8,13 @@ import {
   Search,
   Users,
   Edit,
-  Trash2,
   Settings,
   MessageSquare,
-  Eye,
-  X,
-  ChevronDown,
+  Globe,
+  Building2,
 } from "lucide-react";
 import { recruiterService } from "../../../services/recruiterService";
-import CreateDriveModal from "../placement-officer/CreateDriveModal";
+import PostJobModal from "./PostJobModal";
 
 export default function RecruiterJobs() {
   const [jobs, setJobs] = useState([]);
@@ -60,6 +58,21 @@ export default function RecruiterJobs() {
     setEditingJob(null);
   };
 
+  const visibilityBadge = (job) => {
+    if (job.visibility === "public") {
+      return (
+        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700">
+          <Globe className="w-3 h-3" /> Public
+        </span>
+      );
+    }
+    return (
+      <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-blue-100 text-blue-700">
+        <Building2 className="w-3 h-3" /> Campus Drive
+      </span>
+    );
+  };
+
   return (
     <div className="flex min-h-screen bg-gray-50">
       <DashboardSidebar role="recruiter" menuItems={menuItems} />
@@ -92,6 +105,7 @@ export default function RecruiterJobs() {
                   Job Title
                 </th>
                 <th className="px-6 py-4 font-semibold text-gray-700">Type</th>
+                <th className="px-6 py-4 font-semibold text-gray-700">Visibility</th>
                 <th className="px-6 py-4 font-semibold text-gray-700">
                   Status
                 </th>
@@ -120,6 +134,7 @@ export default function RecruiterJobs() {
                   <td className="px-6 py-4 text-sm text-gray-600">
                     {job.jobType}
                   </td>
+                  <td className="px-6 py-4">{visibilityBadge(job)}</td>
                   <td className="px-6 py-4">
                     <span
                       className={`px-2 py-1 rounded-full text-xs font-medium ${
@@ -186,13 +201,12 @@ export default function RecruiterJobs() {
 
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 overflow-y-auto pt-10 pb-10">
-          <CreateDriveModal
+          <PostJobModal
             onClose={handleCloseCreate}
             onSuccess={() => {
               handleCloseCreate();
               fetchJobs();
             }}
-            isRecruiter={true}
             editData={editingJob}
           />
         </div>

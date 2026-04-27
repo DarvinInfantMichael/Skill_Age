@@ -1,4 +1,5 @@
 import { useContext } from "react";
+import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../../context/AuthContext";
 import DashboardSidebar from "../../../components/dashboard/DashboardSidebar";
 import { LogOut } from "lucide-react";
@@ -44,10 +45,12 @@ function ToggleRow({ label, description, defaultChecked }) {
 }
 
 export default function StudentSettings() {
-  const { user } = useContext(AuthContext);
+  const { user, logout } = useContext(AuthContext);
+  const navigate = useNavigate();
 
-  const handleLogout = () => {
-    window.location.href = "/login";
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
   };
 
   return (
