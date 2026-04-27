@@ -29,10 +29,10 @@ class Settings:
     MONGODB_URI: str = os.getenv("MONGODB_URI", "mongodb://localhost:27017/skillsage")
     MONGODB_DB_NAME: str = os.getenv("MONGODB_DB_NAME", "")
 
-    # CORS
+    # CORS – AI service only accepts requests from the Node.js backend, not the frontend directly
     CORS_ORIGINS: list[str] = [
         o.strip()
-        for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+        for o in os.getenv("CORS_ORIGINS", "http://localhost:3005").split(",")
         if o.strip()
     ]
 

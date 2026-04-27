@@ -43,7 +43,7 @@ const seedCoursesAssignments = async ({
     );
 
   const csStudents = students.filter(
-    (s) => s.department === "Computer Science",
+    (s) => s.department === "Computer Science" || s.department === "Information Technology",
   );
   const eceStudents = students.filter(
     (s) => s.department === "Electronics & Communication",

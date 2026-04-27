@@ -3,7 +3,7 @@ import API_BASE_URL from "../config/api";
 
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 30000, // 30s — AI endpoints (resume analysis, chat) can take 15-30s
   headers: {
     "Content-Type": "application/json",
   },

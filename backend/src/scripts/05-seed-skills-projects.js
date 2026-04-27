@@ -172,6 +172,75 @@ const seedSkillsProjects = async (studentsArg) => {
   for (let i = 0; i < students.length; i++) {
     const stu = students[i];
     const profile = await StudentProfile.findOne({ student: stu._id });
+
+    // Skip the demo student (Joe Anidas, student1@abcu.edu) — already seeded with real data
+    // BUT still seed the standalone Skill/Project collection entries for him
+    if (stu.email === "student1@abcu.edu") {
+      // Seed standalone Skill collection entries for Joe
+      const joeSkills = [
+        { name: "JavaScript", category: "language", proficiency: 95, verified: true },
+        { name: "Java", category: "language", proficiency: 82, verified: true },
+        { name: "TypeScript", category: "language", proficiency: 80, verified: true },
+        { name: "SQL", category: "language", proficiency: 78, verified: true },
+        { name: "React.js", category: "framework", proficiency: 92, verified: true },
+        { name: "Next.js", category: "framework", proficiency: 85, verified: true },
+        { name: "Express.js", category: "framework", proficiency: 90, verified: true },
+        { name: "Node.js", category: "framework", proficiency: 90, verified: true },
+        { name: "Data Structures & Algorithms", category: "technical", proficiency: 80, verified: true },
+        { name: "Object-Oriented Programming", category: "technical", proficiency: 88, verified: true },
+        { name: "Database Management", category: "technical", proficiency: 85, verified: true },
+        { name: "Git & GitHub", category: "tools", proficiency: 95, verified: true },
+        { name: "VS Code", category: "tools", proficiency: 98, verified: false },
+        { name: "Postman", category: "tools", proficiency: 88, verified: false },
+        { name: "AWS", category: "tools", proficiency: 65, verified: false },
+        { name: "Problem Solving", category: "soft", proficiency: 88, verified: false },
+        { name: "Team Collaboration", category: "soft", proficiency: 90, verified: false },
+      ];
+      for (const sk of joeSkills) {
+        await Skill.create({ student: stu._id, name: sk.name, category: sk.category, proficiency: sk.proficiency, verified: sk.verified });
+      }
+
+      // Seed standalone Project collection entries for Joe
+      const joeProjects = [
+        {
+          title: "AcademIQ – Student Information System",
+          description: "Full-stack MERN website with role-based access for admin, faculty, and students to manage reports, courses, and student/faculty information. Integrated authentication, REST APIs, and MongoDB for real-time data management.",
+          technologies: ["MongoDB", "Express.js", "React.js", "Node.js", "JWT", "Vite"],
+          githubUrl: "https://github.com/joeanidas/academiq",
+          liveUrl: "https://academiq-demo.vercel.app",
+          status: "completed",
+          startDate: new Date("2025-01-01"),
+          endDate: new Date("2025-03-01"),
+        },
+        {
+          title: "Clarity-Docs – AI-Powered Document Simplifier",
+          description: "Web app to simplify complex legal documents using Google Gemini API, Genkit flows, and Document AI for summaries, risk scores, timelines, and scenario analysis.",
+          technologies: ["Next.js", "TypeScript", "Tailwind CSS", "Google Gemini API", "Genkit", "Document AI"],
+          githubUrl: "https://github.com/joeanidas/clarity-docs",
+          liveUrl: "https://clarity-docs.vercel.app",
+          status: "completed",
+          startDate: new Date("2025-07-01"),
+          endDate: new Date("2025-09-01"),
+        },
+        {
+          title: "Anti-Fake – Certificate Verification DApp",
+          description: "Blockchain-based credential verification platform using LUKSO Universal Profiles, Solidity, and Hardhat to issue NFT-based academic certificates. Leverages IPFS for decentralized storage.",
+          technologies: ["Next.js", "TypeScript", "Tailwind CSS", "Solidity", "Hardhat", "IPFS", "LUKSO"],
+          githubUrl: "https://github.com/joeanidas/anti-fake",
+          liveUrl: "https://anti-fake.vercel.app",
+          status: "completed",
+          startDate: new Date("2025-03-01"),
+          endDate: new Date("2025-05-01"),
+        },
+      ];
+      for (const proj of joeProjects) {
+        await Project.create({ student: stu._id, ...proj });
+      }
+
+      process.stdout.write(`   ✔  Joe Anidas – standalone Skill & Project entries seeded\n`);
+      continue;
+    }
+
     const embeddedSkills = [];
     const embeddedProjects = [];
 

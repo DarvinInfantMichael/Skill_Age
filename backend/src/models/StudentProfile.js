@@ -1,5 +1,22 @@
 const mongoose = require("mongoose");
 
+// ── githubRepos – persisted synced repos ─────────────────────────────────────
+const githubRepoSchema = new mongoose.Schema({
+  repoId:      { type: Number },
+  name:        { type: String },
+  fullName:    { type: String },
+  description: { type: String, default: "" },
+  htmlUrl:     { type: String },
+  stars:       { type: Number, default: 0 },
+  forks:       { type: Number, default: 0 },
+  language:    { type: String, default: "" },
+  topics:      [String],
+  updatedAt:   { type: Date },
+  isFork:      { type: Boolean, default: false },
+  isArchived:  { type: Boolean, default: false },
+  homepage:    { type: String, default: "" },
+}, { _id: false });
+
 // Semester-wise academic records
 const semesterSchema = new mongoose.Schema({
   semester: { type: Number, required: true, min: 1, max: 8 },
@@ -208,6 +225,23 @@ const studentProfileSchema = new mongoose.Schema(
     // Integration usernames
     githubUsername: { type: String, trim: true },
     leetcodeUsername: { type: String, trim: true },
+
+    // Persisted GitHub repos (synced via integration)
+    githubRepos: [githubRepoSchema],
+    githubSyncedAt: { type: Date, default: null },
+    githubProfile: {
+      login:       { type: String },
+      name:        { type: String },
+      avatar:      { type: String },
+      bio:         { type: String },
+      publicRepos: { type: Number },
+      followers:   { type: Number },
+      following:   { type: Number },
+      profileUrl:  { type: String },
+    },
+
+    // LeetCode sync timestamp
+    leetcodeSyncedAt: { type: Date, default: null },
 
     // Online / coding-practice profile links  { leetcode: "https://...", github: "..." }
     onlineProfiles: {

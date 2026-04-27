@@ -352,10 +352,25 @@ export { recruiterService };
  * Integration Service (GitHub & LeetCode proxy)
  */
 export const integrationService = {
+  // Live proxy (cached, no persistence)
   getGitHubRepos: (username) =>
     axiosInstance.get(API_ENDPOINTS.INTEGRATIONS.GITHUB_REPOS(username)),
   getLeetCodeStats: (username) =>
     axiosInstance.get(API_ENDPOINTS.INTEGRATIONS.LEETCODE_STATS(username)),
+
+  // GitHub persisted sync endpoints
+  getGitHubSync: () =>
+    axiosInstance.get(API_ENDPOINTS.INTEGRATIONS.GITHUB_SYNC),
+  syncGitHub: (username) =>
+    axiosInstance.post(API_ENDPOINTS.INTEGRATIONS.GITHUB_SYNC, { username }),
+  removeGitHubSync: () =>
+    axiosInstance.delete(API_ENDPOINTS.INTEGRATIONS.GITHUB_SYNC),
+
+  // LeetCode persisted sync endpoints
+  getLeetCodeSync: () =>
+    axiosInstance.get(API_ENDPOINTS.INTEGRATIONS.LEETCODE_SYNC),
+  syncLeetCode: (username) =>
+    axiosInstance.post(API_ENDPOINTS.INTEGRATIONS.LEETCODE_SYNC, { username }),
 };
 
 export default {

@@ -3,6 +3,7 @@ RAG pipeline: placement guidance, recommendations, readiness scoring, skill gap 
 """
 import asyncio
 import json
+import re
 import time
 import traceback
 from typing import Any, AsyncIterator, Dict, List, Optional
@@ -441,27 +442,313 @@ async def generate_recommendations(
 
 async def analyze_resume_text(resume_text: str, student_data: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     from app.services.skills.extractor import extract_skills
-    resume_skills = await extract_skills(resume_text)
-    gaps = analyze_skill_gaps(student_data or {})
-    prs = compute_placement_readiness(student_data or {})
+    text = (resume_text or "").strip()
+    text_l = text.lower()
+    resume_skills = await extract_skills(text)
+    student = student_data or {}
+    profile = _safe(student, "profile", {})
+    gaps = analyze_skill_gaps(student)
+    prs = compute_placement_readiness(student)
+
+    profile_skills = [s for s in _safe(profile, "skills", []) if isinstance(s, str) and s.strip()]
+    profile_skill_l = {s.lower() for s in profile_skills}
+    resume_skill_l = {s.lower() for s in resume_skills}
+    required_skills = [s for s in gaps.get("required_skills", []) if isinstance(s, str) and s.strip()]
+    required_skill_l = {s.lower() for s in required_skills}
+
+    has_email = bool(re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", text))
+    has_phone = bool(re.search(r"(?:\+?\d{1,3}[\s-]?)?(?:\d[\s-]?){10,12}", text))
+    has_linkedin = "linkedin.com" in text_l
+    has_github = "github.com" in text_l
+
+    heading_hits = sum(
+        1
+        for h in ["summary", "objective", "education", "skills", "project", "experience"]
+        if h in text_l
+    )
+    quantified_hits = len(re.findall(r"\b\d+(?:\.\d+)?%?\b", text))
+    action_hits = len(
+        re.findall(
+            r"\b(built|developed|designed|implemented|improved|optimized|led|created|delivered|deployed|automated|reduced|increased)\b",
+            text_l,
+        )
+    )
+    has_projects_or_exp = any(k in text_l for k in ["project", "intern", "experience", "work"])
+
+    contact_score = 30
+    if has_email:
+        contact_score += 30
+    if has_phone:
+        contact_score += 25
+    if has_linkedin or has_github:
+        contact_score += 15
+    contact_score = min(100, contact_score)
+
+    summary_score = 40 if ("summary" in text_l or "objective" in text_l) else 20
+    if len(text) >= 600:
+        summary_score += 20
+    if action_hits >= 3:
+        summary_score += 15
+    if quantified_hits >= 3:
+        summary_score += 15
+    summary_score = min(100, summary_score)
+
+    # Score how well resume skills align with student profile and active-drive requirements.
+    profile_match_ratio = (
+        len(resume_skill_l.intersection(profile_skill_l)) / max(1, len(profile_skill_l))
+        if profile_skill_l
+        else 0.6
+    )
+    required_match_ratio = (
+        len(resume_skill_l.intersection(required_skill_l)) / max(1, len(required_skill_l))
+        if required_skill_l
+        else 0.6
+    )
+    skills_alignment_score = round((profile_match_ratio * 0.5 + required_match_ratio * 0.5) * 100)
+
+    projects_score = 30
+    if has_projects_or_exp:
+        projects_score += 30
+    if action_hits >= 4:
+        projects_score += 20
+    if quantified_hits >= 4:
+        projects_score += 20
+    projects_score = min(100, projects_score)
+
+    impact_score = min(100, 25 + min(quantified_hits, 12) * 6)
+    ats_score = min(100, 30 + heading_hits * 8 + (10 if len(text) >= 500 else 0) + (8 if len(text) <= 4500 else 0))
+
+    sections = [
+        {
+            "name": "Contact Details",
+            "score": contact_score,
+            "status": "good" if contact_score >= 80 else ("needs-work" if contact_score >= 55 else "missing"),
+            "feedback": "Contact details look complete. Keep email, phone, and one professional link visible at the top."
+            if contact_score >= 80
+            else "Add a clear phone number, professional email, and LinkedIn or GitHub link in the header.",
+        },
+        {
+            "name": "Summary / Objective",
+            "score": summary_score,
+            "status": "good" if summary_score >= 80 else "needs-work",
+            "feedback": "Good summary. Keep it role-focused and outcome-driven in 2-3 lines."
+            if summary_score >= 80
+            else "Write a short summary for your target role and include 1-2 measurable achievements.",
+        },
+        {
+            "name": "Skills Alignment",
+            "score": skills_alignment_score,
+            "status": "good" if skills_alignment_score >= 80 else "needs-work",
+            "feedback": "Your listed skills are aligned well with your profile and current placement demands."
+            if skills_alignment_score >= 80
+            else "Add missing relevant skills and place the most job-relevant tools in the top skills section.",
+        },
+        {
+            "name": "Projects & Experience",
+            "score": projects_score,
+            "status": "good" if projects_score >= 80 else "needs-work",
+            "feedback": "Project/experience content is present and mostly strong."
+            if projects_score >= 80
+            else "Add 2-4 bullet points per project/experience covering tech stack, your contribution, and outcomes.",
+        },
+        {
+            "name": "Impact Metrics",
+            "score": impact_score,
+            "status": "good" if impact_score >= 80 else "needs-work",
+            "feedback": "Great use of measurable outcomes (numbers, percentages, or scale)."
+            if impact_score >= 80
+            else "Use measurable outcomes like percentages, time saved, users impacted, or throughput improvements.",
+        },
+        {
+            "name": "ATS Formatting",
+            "score": ats_score,
+            "status": "good" if ats_score >= 80 else "needs-work",
+            "feedback": "Formatting is ATS-friendly with readable section structure."
+            if ats_score >= 80
+            else "Use standard section headers and simple formatting; avoid tables/text boxes for better ATS parsing.",
+        },
+    ]
+
+    weighted = (
+        contact_score * 0.15
+        + summary_score * 0.15
+        + skills_alignment_score * 0.2
+        + projects_score * 0.2
+        + impact_score * 0.15
+        + ats_score * 0.15
+    )
+    overall_score = max(0, min(100, round(weighted)))
+
+    if overall_score >= 85:
+        score_label = "Excellent"
+    elif overall_score >= 70:
+        score_label = "Good"
+    elif overall_score >= 55:
+        score_label = "Needs Improvement"
+    else:
+        score_label = "Major Improvements Needed"
+
+    missing_skills = [s for s in required_skills if s.lower() not in resume_skill_l][:8]
+    strengths = []
+    if has_email and has_phone:
+        strengths.append("Strong contact section with key details present")
+    if action_hits >= 4:
+        strengths.append("Uses action-oriented language in experience bullets")
+    if quantified_hits >= 4:
+        strengths.append("Includes measurable outcomes in multiple bullets")
+    if skills_alignment_score >= 75:
+        strengths.append("Skills section aligns well with profile and placement requirements")
+    strengths = strengths[:8]
+
+    name = _safe(profile, "name", "Student")
+    goals = _safe(profile, "careerGoals", "your target role")
+    year = _safe(profile, "currentYear", "")
+
+    suggestions: List[Dict[str, Any]] = []
+    weakest = sorted(sections, key=lambda s: s["score"])[:3]
+    for idx, section in enumerate(weakest):
+        suggestions.append({
+            "type": "critical" if idx == 0 and section["score"] < 55 else ("warning" if section["score"] < 75 else "info"),
+            "title": f"Improve {section['name']}",
+            "description": section["feedback"],
+            "impact": "High" if idx == 0 else "Medium",
+        })
+
+    if missing_skills:
+        suggestions.insert(0, {
+            "type": "critical",
+            "title": "Add Missing Placement Skills",
+            "description": f"Based on active drives and your profile, add these skills where relevant: {', '.join(missing_skills[:6])}.",
+            "impact": "High",
+        })
+
+    if not (has_linkedin or has_github):
+        suggestions.append({
+            "type": "warning",
+            "title": "Add Professional Links",
+            "description": "Include LinkedIn and GitHub links so recruiters can quickly verify your work.",
+            "impact": "Medium",
+        })
+
+    suggestions = suggestions[:8]
+
+    readiness_score = prs.get("score", 0)
+    summary = (
+        f"{name}, your resume score is {overall_score}/100 ({score_label}). "
+        f"You are in year {year or 'N/A'} aiming for {goals or 'placement roles'}. "
+        f"Placement readiness is {readiness_score}/100. "
+        f"Top focus now: {', '.join(s['name'] for s in weakest[:2])}."
+    )
+
     return {
-        "extracted_skills": resume_skills,
-        "skill_gaps": gaps.get("gaps", []),
-        "readiness": prs,
-        "suggestions": [
-            "Add quantifiable achievements to each experience.",
-            "Include links to GitHub projects.",
-            "Tailor your resume to each job description.",
-        ],
+        "overallScore": overall_score,
+        "scoreLabel": score_label,
+        "sections": sections,
+        "atsScore": ats_score,
+        "suggestions": suggestions,
+        "strengths": strengths,
+        "keywords": {
+            "found": sorted(list(resume_skill_l.intersection(required_skill_l)))[:15],
+            "missing": missing_skills,
+        },
+        "summary": summary,
     }
 
 
 async def analyze_resume_with_jd(resume_text: str, job_description: str,
                                   student_data: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     from app.services.skills.extractor import extract_skills
-    from app.services.skills.matcher import match_jobs
-    resume_skills = await extract_skills(resume_text)
-    match_score = await match_jobs(resume_skills, job_description)
     base = await analyze_resume_text(resume_text, student_data)
-    base["jd_match_score"] = match_score
-    return base
+    resume_skills = await extract_skills(resume_text)
+    jd_skills = await extract_skills(job_description)
+
+    resume_skill_l = {s.lower() for s in resume_skills}
+    jd_skill_l = {s.lower() for s in jd_skills}
+    matched = sorted(list(resume_skill_l.intersection(jd_skill_l)))
+    missing = sorted(list(jd_skill_l - resume_skill_l))
+    match_percentage = round((len(matched) / max(1, len(jd_skill_l))) * 100)
+
+    profile = _safe(student_data or {}, "profile", {})
+    academic_records = _safe(student_data or {}, "academicRecords", [])
+    latest_cgpa = _safe(academic_records[0], "cgpa", 0) if academic_records else 0
+
+    overall_match = round(base.get("overallScore", 0) * 0.55 + match_percentage * 0.45)
+    match_label = "Strong Match" if overall_match >= 80 else ("Moderate Match" if overall_match >= 60 else "Low Match")
+
+    improvements = [
+        {
+            "section": "Skills",
+            "current": f"Missing {len(missing)} JD skill(s)",
+            "suggested": f"Add relevant evidence for: {', '.join(missing[:6])}" if missing else "Skills are well aligned with JD",
+            "impact": "High" if missing else "Low",
+        },
+        {
+            "section": "Projects",
+            "current": "Projects may be generic",
+            "suggested": "Rewrite top 2 project bullets using keywords from the job description.",
+            "impact": "Medium",
+        },
+        {
+            "section": "Summary",
+            "current": "Summary may not be role-targeted",
+            "suggested": "Mention the exact role title and 2 matching strengths in the first 3 lines.",
+            "impact": "Medium",
+        },
+    ]
+
+    suggestions = [
+        {
+            "type": "critical" if missing else "info",
+            "title": "Keyword Matching",
+            "description": f"Matched {len(matched)} of {len(jd_skill_l)} key JD skills."
+            + (f" Prioritize adding: {', '.join(missing[:6])}." if missing else " Good alignment with required skills."),
+            "impact": "High" if missing else "Low",
+            "priority": 9 if missing else 4,
+        },
+        {
+            "type": "warning",
+            "title": "Tailor Project Bullets",
+            "description": "For each major project, show one outcome and one JD-relevant skill in the same bullet.",
+            "impact": "Medium",
+            "priority": 7,
+        },
+        {
+            "type": "warning",
+            "title": "Targeted Resume Summary",
+            "description": f"Align summary with your goal and current profile ({_safe(profile, 'careerGoals', 'target role')}).",
+            "impact": "Medium",
+            "priority": 6,
+        },
+    ]
+
+    return {
+        "overallMatch": overall_match,
+        "atsScore": base.get("atsScore", 0),
+        "matchLabel": match_label,
+        "keywordMatch": {
+            "found": matched,
+            "missing": missing,
+            "matchPercentage": match_percentage,
+        },
+        "skillsMatch": {
+            "matched": matched,
+            "missing": missing,
+            "recommended": missing[:8],
+            "matchPercentage": match_percentage,
+        },
+        "experienceMatch": {
+            "score": round(base.get("overallScore", 0) * 0.9),
+            "feedback": "Experience alignment improves when bullets include role-relevant outcomes and tools.",
+        },
+        "educationMatch": {
+            "score": min(100, max(0, round((latest_cgpa or 0) * 10))),
+            "feedback": "Education looks acceptable. Highlight relevant coursework or certifications for this role.",
+        },
+        "suggestions": suggestions,
+        "strengths": base.get("strengths", [])[:8],
+        "improvements": improvements,
+        "summary": (
+            f"JD match is {overall_match}/100 ({match_label}). "
+            f"You matched {len(matched)} required skills and should focus on {', '.join(missing[:4]) if missing else 'project-level role alignment'} next."
+        ),
+    }

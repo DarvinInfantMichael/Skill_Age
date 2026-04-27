@@ -25,7 +25,12 @@ exports.protect = async (req, res, next) => {
     }
 
     next();
-  } catch {
+  } catch (error) {
+    if (error.name === "TokenExpiredError") {
+      return res
+        .status(401)
+        .json({ message: "Session expired, please log in again", code: "TOKEN_EXPIRED" });
+    }
     res.status(401).json({ message: "Not authorized, token failed" });
   }
 };

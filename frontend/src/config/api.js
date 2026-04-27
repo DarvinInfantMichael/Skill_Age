@@ -184,8 +184,10 @@ export const API_ENDPOINTS = {
 
   // External Integrations (proxied through backend)
   INTEGRATIONS: {
+    GITHUB_SYNC: `/integrations/github/sync`,
     GITHUB_REPOS: (username) =>
       `/integrations/github/${encodeURIComponent(username)}/repos`,
+    LEETCODE_SYNC: `/integrations/leetcode/sync`,
     LEETCODE_STATS: (username) =>
       `/integrations/leetcode/${encodeURIComponent(username)}`,
   },

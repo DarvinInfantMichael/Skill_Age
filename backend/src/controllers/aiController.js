@@ -169,6 +169,10 @@ exports.analyzeResume = async (req, res) => {
           },
         });
       }
+
+      return res.status(502).json({
+        message: "Python AI service returned an invalid resume analysis response.",
+      });
     } catch (pythonError) {
       console.error(
         "Python AI Service unavailable for analyze-resume:",
@@ -251,6 +255,10 @@ exports.analyzeResumeWithJD = async (req, res) => {
           },
         });
       }
+
+      return res.status(502).json({
+        message: "Python AI service returned an invalid JD analysis response.",
+      });
     } catch (pythonError) {
       console.error(
         "Python AI Service unavailable for JD analysis:",
@@ -453,10 +461,6 @@ exports.chat = async (req, res) => {
       content: msg.content,
     }));
 
-    if (!message || message.trim().length === 0) {
-      return res.status(400).json({ message: "Message is required" });
-    }
-
     console.log(
       `Forwarding query to Python AI service at ${AI_SERVICE_URL}...`,
     );
@@ -551,11 +555,12 @@ exports.uploadResume = async (req, res) => {
 
     if (isPdf) {
       // Parse PDF using pdf-parse v2 class API
+      // getText() returns { text: string, total: number, pages: [...] }
       const parser = new PDFParse({ data: req.file.buffer, verbosity: 0 });
       const pdfData = await parser.getText();
       await parser.destroy();
       text = pdfData.text || "";
-      pageCount = pdfData.numpages || pdfData.total || 1;
+      pageCount = pdfData.total || 1;
     } else {
       // Parse DOCX files
       const docxData = await mammoth.extractRawText({
@@ -654,6 +659,10 @@ exports.getRecommendations = async (req, res) => {
           },
         });
       }
+
+      return res.status(502).json({
+        message: "Python AI service returned an invalid recommendations response.",
+      });
     } catch (pythonError) {
       console.error(
         "Python AI Service unavailable for recommendations:",

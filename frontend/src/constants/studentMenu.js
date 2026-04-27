@@ -3,8 +3,6 @@ import {
   BookOpen,
   Award,
   Briefcase,
-  MessageSquare,
-  Settings,
   FileText,
   Map,
   User,
@@ -29,11 +27,5 @@ export const studentMenuItems = [
     path: "/dashboard/student/placements",
   },
   { icon: Map, label: "Roadmaps", path: "/dashboard/student/roadmaps" },
-  {
-    icon: MessageSquare,
-    label: "AI Assistant",
-    path: "/dashboard/student/assistant",
-  },
   { icon: User, label: "Profile", path: "/dashboard/student/profile" },
-  { icon: Settings, label: "Settings", path: "/dashboard/student/settings" },
 ];

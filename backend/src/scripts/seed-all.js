@@ -66,6 +66,75 @@ const clearAll = async () => {
   console.log("✅  Collections cleared.\n");
 };
 
+// ── Joe Anidas SGPA plan (demo student, student1@abcu.edu) ───────────────────
+// SGPAs: 8.0, 8.2, 8.4, 8.5, 8.6, 8.8, 9.0  → cumulative avg = 8.50
+const JOE_SGPAS = [8.0, 8.2, 8.4, 8.5, 8.6, 8.8, 9.0];
+const joeCumulativeCGPA = (semIndex) =>
+  parseFloat(
+    JOE_SGPAS.slice(0, semIndex + 1).reduce((a, b) => a + b, 0) /
+      (semIndex + 1),
+  ).toFixed(2) * 1;
+
+const JOE_PROJECTS_SEED = [
+  {
+    title: "AcademIQ – Student Information System",
+    description:
+      "Full-stack MERN website with role-based access for admin, faculty, and students to manage reports, courses, and student/faculty information. Integrated authentication, REST APIs, and MongoDB for real-time data management.",
+    techStack: ["MongoDB", "Express.js", "React.js", "Node.js", "JWT", "Vite"],
+    role: "Full Stack Developer",
+    duration: "2 months",
+    githubLink: "https://github.com/joeanidas/academiq",
+    liveLink: "https://academiq-demo.vercel.app",
+    achievements: "Implemented role-based access control for three user types and real-time data management with REST APIs.",
+    startDate: new Date("2025-01-01"),
+    endDate: new Date("2025-03-01"),
+  },
+  {
+    title: "Clarity-Docs – AI-Powered Document Simplifier",
+    description:
+      "Web app to simplify complex legal documents using Google Gemini API, Genkit flows, and Document AI for summaries, risk scores, timelines, and scenario analysis.",
+    techStack: ["Next.js", "TypeScript", "Tailwind CSS", "Google Gemini API", "Genkit", "Document AI"],
+    role: "Full Stack Developer",
+    duration: "2 months",
+    githubLink: "https://github.com/joeanidas/clarity-docs",
+    liveLink: "https://clarity-docs.vercel.app",
+    achievements: "Empowered users with AI-driven legal document analysis including risk scoring and multilingual support.",
+    startDate: new Date("2025-07-01"),
+    endDate: new Date("2025-09-01"),
+  },
+  {
+    title: "Anti-Fake – Certificate Verification DApp",
+    description:
+      "Blockchain-based credential verification platform using LUKSO Universal Profiles, Solidity, and Hardhat to issue NFT-based academic certificates. Leverages IPFS for decentralized storage.",
+    techStack: ["Next.js", "TypeScript", "Tailwind CSS", "Solidity", "Hardhat", "IPFS", "LUKSO"],
+    role: "Blockchain Developer",
+    duration: "2 months",
+    githubLink: "https://github.com/joeanidas/anti-fake",
+    liveLink: "https://anti-fake.vercel.app",
+    achievements: "Designed NFT-based academic certificate issuance with on-chain verification to eliminate credential fraud.",
+    startDate: new Date("2025-03-01"),
+    endDate: new Date("2025-05-01"),
+  },
+];
+
+const JOE_CERTS_SEED = [
+  { name: "Data Structure and Algorithms using Java", issuingOrganization: "NPTEL", issuedDate: new Date("2025-11-01"), credentialId: "NPTEL-DSA-JAVA-2025", credentialUrl: "https://nptel.ac.in/certificates/", skills: ["Java", "Data Structures", "Algorithms"] },
+  { name: "Full Stack Web Development", issuingOrganization: "Amazon / Coursera", issuedDate: new Date("2025-04-01"), credentialId: "COURSERA-AMZN-FSWD-2025", credentialUrl: "https://coursera.org/verify/", skills: ["React", "Node.js", "REST APIs", "AWS"] },
+  { name: "Advanced MERN Development", issuingOrganization: "Infosys Springboard", issuedDate: new Date("2024-11-01"), credentialId: "INFOSYS-MERN-ADV-2024", credentialUrl: "https://infosysspringboard.com/certificates/", skills: ["MongoDB", "Express.js", "React.js", "Node.js"] },
+  { name: "Master Course in Full Stack Development", issuingOrganization: "Great Learning", issuedDate: new Date("2024-09-01"), credentialId: "GL-FSDEV-2024", credentialUrl: "https://greatlearning.in/certificates/", skills: ["HTML", "CSS", "JavaScript", "React", "Node.js"] },
+];
+
+// IT subjects per semester for Joe
+const JOE_IT_SUBJECTS = [
+  ["Problem Solving & Python", "Web Technologies", "Database Management Systems", "Data Structures"],
+  ["Object Oriented Programming", "Computer Networks", "Operating Systems", "Software Engineering"],
+  ["Full Stack Web Development", "Cloud Computing", "Algorithms", "Mobile Application Development"],
+  ["Advanced Databases", "Microservices Architecture", "Artificial Intelligence", "DevOps Fundamentals"],
+  ["React & Node.js Development", "System Design", "Blockchain Technology", "Machine Learning"],
+  ["Project Management", "API Design & REST", "Security Engineering", "Distributed Systems"],
+  ["Capstone Project", "Entrepreneurship & Innovation", "Professional Ethics", "Elective – AI/ML"],
+];
+
 // ── Name pools for programmatic student generation ────────────────────────────
 const FIRST_NAMES = [
   "Arjun",
@@ -236,14 +305,23 @@ const createStudent = async (
   cgpa,
   emailPrefix,
 ) => {
-  const firstName = FIRST_NAMES[idx % FIRST_NAMES.length];
-  const lastName = LAST_NAMES[idx % LAST_NAMES.length];
-  const email = `${emailPrefix}${idx + 1}@${domain}`;
-  const prefix = deptName.includes("Computer")
-    ? "CS"
-    : deptName.includes("Mech")
-      ? "ME"
-      : "EC";
+  // ── Demo student override: Joe Anidas (student1@abcu.edu) ─────────────────
+  const isJoe = idx === 0 && domain === "abcu.edu";
+
+  const firstName = isJoe ? "Joe" : FIRST_NAMES[idx % FIRST_NAMES.length];
+  const lastName  = isJoe ? "Anidas" : LAST_NAMES[idx % LAST_NAMES.length];
+  const email     = `${emailPrefix}${idx + 1}@${domain}`;
+  const dept      = isJoe ? "Information Technology" : deptName;
+  const finalCgpa = isJoe ? 8.5 : cgpa;
+  const prefix    = isJoe ? "IT" : deptName.includes("Computer") ? "CS" : deptName.includes("Mech") ? "ME" : "EC";
+
+  const gradeFor = (marks) => {
+    if (marks >= 91) return "O";
+    if (marks >= 81) return "A+";
+    if (marks >= 71) return "A";
+    if (marks >= 61) return "B+";
+    return "B";
+  };
 
   const student = await User.create({
     firstName,
@@ -252,11 +330,11 @@ const createStudent = async (
     password: "student123",
     role: "student",
     institution: inst._id,
-    department: deptName,
-    studentId: `${emailPrefix.toUpperCase()}2024${String(idx + 1).padStart(3, "0")}`,
+    department: dept,
+    studentId: isJoe ? "STU2024001" : `${emailPrefix.toUpperCase()}2024${String(idx + 1).padStart(3, "0")}`,
     course: "B.Tech",
     semester: 7,
-    phone: `9${String(800000000 + inst._id.toString().charCodeAt(0) * 1000 + idx).slice(-9)}`,
+    phone: isJoe ? "9344626239" : `9${String(800000000 + inst._id.toString().charCodeAt(0) * 1000 + idx).slice(-9)}`,
     joiningDate: new Date("2022-08-01"),
     status: "active",
   });
@@ -264,66 +342,129 @@ const createStudent = async (
   await StudentProfile.create({
     student: student._id,
     isPublic: true,
-    bio: `${firstName} is a ${deptName} student focused on building industry-ready skills.`,
-    linkedinUrl: `https://linkedin.com/in/${firstName.toLowerCase()}-${lastName.toLowerCase()}-${idx + 1}`,
-    githubUrl: `https://github.com/${firstName.toLowerCase()}${idx + 1}`,
-    portfolioUrl: `https://${firstName.toLowerCase()}${idx + 1}.dev`,
-    phoneNumber: student.phone,
-    overallCGPA: cgpa,
-    totalBacklogs: idx === 18 ? 1 : 0,
-    semesters: [1, 2, 3, 4, 5, 6].map((sem) => ({
-      semester: sem,
-      sgpa: parseFloat((cgpa - 0.3 + sem * 0.05).toFixed(2)),
-      attendance: rand(82, 97),
-      backlogs: 0,
-      subjects: [
-        {
-          name: `Core ${prefix} ${sem}A`,
-          code: `${prefix}${sem}01`,
-          credits: 4,
-          grade: cgpa >= 9 ? "O" : "A+",
-          marks: rand(74, 96),
-        },
-        {
-          name: `Core ${prefix} ${sem}B`,
-          code: `${prefix}${sem}02`,
-          credits: 3,
-          grade: cgpa >= 8 ? "A+" : "A",
-          marks: rand(70, 94),
-        },
-      ],
-    })),
-    skills: [
-      { name: "JavaScript", category: "Programming", proficiency: 4 },
-      { name: "Python", category: "Programming", proficiency: 4 },
-      { name: "React", category: "Framework", proficiency: 3 },
-      { name: "SQL", category: "Database", proficiency: 4 },
-    ],
-    projects: [
-      {
-        title: PROJECT_SAMPLES[idx % PROJECT_SAMPLES.length].title,
-        description: "Academic project with real-world use-cases.",
-        techStack: PROJECT_SAMPLES[idx % PROJECT_SAMPLES.length].tech,
-        role: "Full Stack Developer",
-        duration: `${rand(2, 5)} months`,
-        githubLink: `https://github.com/${firstName.toLowerCase()}${idx + 1}/project`,
-        startDate: new Date("2024-01-01"),
-        endDate: new Date("2024-04-30"),
-      },
-    ],
-    internships:
-      idx < 40
+    bio: isJoe
+      ? "Aspiring Full-Stack Developer with expertise in building web-based systems and decentralized platforms. Proficient in React.js, Express.js, and blockchain integration, with hands-on experience developing a Shopify store, an AI-powered document simplifier, a student information system, and blockchain applications."
+      : `${firstName} is a ${dept} student focused on building industry-ready skills.`,
+    linkedinUrl: isJoe ? "https://linkedin.com/in/joe-anidas" : `https://linkedin.com/in/${firstName.toLowerCase()}-${lastName.toLowerCase()}-${idx + 1}`,
+    githubUrl: isJoe ? "https://github.com/joeanidas" : `https://github.com/${firstName.toLowerCase()}${idx + 1}`,
+    portfolioUrl: isJoe ? "https://joe-anidas.portfolio.dev" : `https://${firstName.toLowerCase()}${idx + 1}.dev`,
+    phoneNumber: isJoe ? "9344626239" : student.phone,
+    alternateEmail: isJoe ? "joeanidas.26it@licet.ac.in" : undefined,
+    githubUsername: isJoe ? "joeanidas" : undefined,
+    leetcodeUsername: isJoe ? "joeanidas" : undefined,
+    onlineProfiles: isJoe
+      ? { leetcode: "https://leetcode.com/joeanidas", github: "https://github.com/joeanidas", linkedin: "https://linkedin.com/in/joe-anidas", portfolio: "https://joe-anidas.portfolio.dev" }
+      : {},
+    codingStats: isJoe
+      ? { easy: 45, medium: 28, hard: 7, totalSolved: 80, streak: 12, ranking: 185000, links: { leetcode: "https://leetcode.com/joeanidas" } }
+      : { easy: 0, medium: 0, hard: 0, totalSolved: 0 },
+    overallCGPA: isJoe ? joeCumulativeCGPA(6) : finalCgpa,
+    totalBacklogs: !isJoe && idx === 18 ? 1 : 0,
+    semesters: isJoe
+      ? JOE_SGPAS.slice(0, 6).map((sgpa, semIdx) => ({
+          semester: semIdx + 1,
+          sgpa,
+          attendance: rand(88, 97),
+          backlogs: 0,
+          subjects: JOE_IT_SUBJECTS[semIdx].map((name, si) => {
+            const marks = rand(sgpa >= 8.8 ? 85 : sgpa >= 8.5 ? 80 : 75, 96);
+            return { name, code: `IT${semIdx + 1}${String(si + 1).padStart(2, "0")}`, credits: si === 0 ? 4 : 3, grade: gradeFor(marks), marks };
+          }),
+        }))
+      : [1, 2, 3, 4, 5, 6].map((sem) => ({
+          semester: sem,
+          sgpa: parseFloat((finalCgpa - 0.3 + sem * 0.05).toFixed(2)),
+          attendance: rand(82, 97),
+          backlogs: 0,
+          subjects: [
+            { name: `Core ${prefix} ${sem}A`, code: `${prefix}${sem}01`, credits: 4, grade: finalCgpa >= 9 ? "O" : "A+", marks: rand(74, 96) },
+            { name: `Core ${prefix} ${sem}B`, code: `${prefix}${sem}02`, credits: 3, grade: finalCgpa >= 8 ? "A+" : "A", marks: rand(70, 94) },
+          ],
+        })),
+    skills: isJoe
+      ? [
+          { name: "JavaScript", category: "Programming", proficiency: 5 },
+          { name: "Java", category: "Programming", proficiency: 4 },
+          { name: "TypeScript", category: "Programming", proficiency: 4 },
+          { name: "React.js", category: "Framework", proficiency: 5 },
+          { name: "Next.js", category: "Framework", proficiency: 4 },
+          { name: "Express.js", category: "Framework", proficiency: 5 },
+          { name: "Node.js", category: "Framework", proficiency: 5 },
+          { name: "Tailwind CSS", category: "Framework", proficiency: 4 },
+          { name: "MongoDB", category: "Database", proficiency: 5 },
+          { name: "MySQL", category: "Database", proficiency: 4 },
+          { name: "Git", category: "Tool", proficiency: 5 },
+          { name: "GitHub", category: "Tool", proficiency: 5 },
+          { name: "Postman", category: "Tool", proficiency: 4 },
+          { name: "VS Code", category: "Tool", proficiency: 5 },
+          { name: "Vercel", category: "Tool", proficiency: 4 },
+          { name: "Render", category: "Tool", proficiency: 4 },
+          { name: "AWS EC2", category: "Tool", proficiency: 3 },
+          { name: "AWS S3", category: "Tool", proficiency: 3 },
+          { name: "AWS Lambda", category: "Tool", proficiency: 3 },
+          { name: "REST APIs", category: "Other", proficiency: 5 },
+          { name: "JWT Authentication", category: "Other", proficiency: 4 },
+          { name: "Solidity", category: "Other", proficiency: 3 },
+          { name: "IPFS", category: "Other", proficiency: 3 },
+        ]
+      : [
+          { name: "JavaScript", category: "Programming", proficiency: 4 },
+          { name: "Python", category: "Programming", proficiency: 4 },
+          { name: "React", category: "Framework", proficiency: 3 },
+          { name: "SQL", category: "Database", proficiency: 4 },
+        ],
+    projects: isJoe
+      ? JOE_PROJECTS_SEED
+      : [
+          {
+            title: PROJECT_SAMPLES[idx % PROJECT_SAMPLES.length].title,
+            description: "Academic project with real-world use-cases.",
+            techStack: PROJECT_SAMPLES[idx % PROJECT_SAMPLES.length].tech,
+            role: "Full Stack Developer",
+            duration: `${rand(2, 5)} months`,
+            githubLink: `https://github.com/${firstName.toLowerCase()}${idx + 1}/project`,
+            startDate: new Date("2024-01-01"),
+            endDate: new Date("2024-04-30"),
+          },
+        ],
+    internships: isJoe
+      ? [
+          {
+            company: "Banana Threads",
+            role: "Front End Developer Intern",
+            description: "Redesigned the company's Shopify storefront using HTML, CSS, JavaScript, and Liquid, significantly improving the UI/UX with responsive layouts and interactive animations.",
+            techStack: ["HTML", "CSS", "JavaScript", "Liquid", "Shopify"],
+            duration: "2 months",
+            location: "Chennai",
+            mode: "On-site",
+            stipend: 8000,
+            startDate: new Date("2025-05-01"),
+            endDate: new Date("2025-06-30"),
+            certificateLink: "https://example.com/certificates/banana-threads.pdf",
+            achievements: "Improved UI/UX with responsive layouts, interactive animations, and Shopify CMS integration.",
+          },
+          {
+            company: "Data Corp",
+            role: "Software Developer Intern",
+            description: "Improved a web-based real estate registration management system using CodeIgniter 3, PHP, MySQL, and jQuery. Implemented key modules for plot registration, customer information, payment tracking, and document uploads.",
+            techStack: ["PHP", "CodeIgniter 3", "MySQL", "jQuery", "HTML", "CSS"],
+            duration: "4 months",
+            location: "Chennai",
+            mode: "On-site",
+            stipend: 12000,
+            startDate: new Date("2025-01-01"),
+            endDate: new Date("2025-04-30"),
+            certificateLink: "https://example.com/certificates/data-corp.pdf",
+            achievements: "Improved process efficiency and data security through key module implementations.",
+          },
+        ]
+      : idx < 40
         ? [
             {
               company: pick(["Google", "Microsoft", "Infosys", "Zoho", "HCL"]),
               role: pick(["SDE Intern", "Backend Intern", "Full Stack Intern"]),
-              description:
-                "Contributed to production systems during internship.",
-              techStack: pick([
-                ["React", "Node.js"],
-                ["Python", "FastAPI"],
-                ["Java", "Spring Boot"],
-              ]),
+              description: "Contributed to production systems during internship.",
+              techStack: pick([["React", "Node.js"], ["Python", "FastAPI"], ["Java", "Spring Boot"]]),
               duration: `${pick([1, 2, 3])} months`,
               location: pick(["Remote", "Bangalore", "Hyderabad", "Chennai"]),
               mode: pick(["Remote", "On-site", "Hybrid"]),
@@ -333,83 +474,98 @@ const createStudent = async (
             },
           ]
         : [],
-    certifications: [
-      {
-        name: "AWS Cloud Practitioner",
-        issuingOrganization: "Amazon Web Services",
-        issuedDate: new Date(2024, 0, 15),
-        credentialId: `CERT-${idx + 1}`,
-      },
-    ],
+    hackathons: isJoe
+      ? [
+          {
+            name: "Smart India Hackathon 2024",
+            organizer: "Government of India",
+            description: "Built a decentralized credential verification system using blockchain to prevent academic fraud.",
+            techStack: ["Next.js", "Solidity", "Hardhat", "IPFS", "LUKSO"],
+            teamSize: 4,
+            achievement: "Finalist",
+            projectLink: "https://github.com/joeanidas/anti-fake",
+            certificateLink: "https://example.com/certificates/sih2024.pdf",
+            date: new Date("2024-09-10"),
+          },
+          {
+            name: "LICET Hackathon 2024",
+            organizer: "LICET Tech Club",
+            description: "Developed an AI-powered document simplifier for legal documents using Google Gemini API.",
+            techStack: ["Next.js", "TypeScript", "Google Gemini API", "Tailwind CSS"],
+            teamSize: 3,
+            achievement: "Winner",
+            prize: "INR 15000",
+            projectLink: "https://github.com/joeanidas/clarity-docs",
+            certificateLink: "https://example.com/certificates/licet-hack.pdf",
+            date: new Date("2024-03-15"),
+          },
+        ]
+      : [],
+    activities: isJoe
+      ? [
+          { name: "Developer Community", category: "Technical", role: "Member", description: "Participated in MERN stack and blockchain development workshops.", achievement: "Contributed to open-source projects.", date: new Date("2024-08-01"), duration: "Ongoing" },
+          { name: "Coding Club", category: "Technical", role: "Coordinator", description: "Coordinated competitive programming sessions and project showcases.", achievement: "Organized 3 inter-department hackathons.", date: new Date("2023-09-01"), duration: "1 year" },
+        ]
+      : [],
+    certifications: isJoe
+      ? JOE_CERTS_SEED
+      : [{ name: "AWS Cloud Practitioner", issuingOrganization: "Amazon Web Services", issuedDate: new Date(2024, 0, 15), credentialId: `CERT-${idx + 1}` }],
     placementOpted: true,
     resume: {
       url: `https://example.com/resumes/${student._id}.pdf`,
-      fileName: `${firstName}_${lastName}_Resume.pdf`,
+      fileName: isJoe ? "Joe_Anidas_Resume.pdf" : `${firstName}_${lastName}_Resume.pdf`,
       uploadedAt: new Date("2025-01-10"),
     },
-    careerPreferences: {
-      targetRoles: ["Software Engineer", "Full Stack Developer"],
-      preferredLocations: ["Bangalore", "Hyderabad", "Remote"],
-      expectedSalary: cgpa >= 9 ? "20 LPA+" : "10 LPA+",
-      willingToRelocate: true,
-      noticePeriod: "Immediate",
-    },
+    careerPreferences: isJoe
+      ? {
+          targetRoles: ["Full Stack Developer", "MERN Stack Developer", "Software Engineer", "Frontend Developer"],
+          preferredLocations: ["Chennai", "Bangalore", "Remote"],
+          expectedSalary: "8 LPA+",
+          willingToRelocate: true,
+          noticePeriod: "Immediate",
+        }
+      : {
+          targetRoles: ["Software Engineer", "Full Stack Developer"],
+          preferredLocations: ["Bangalore", "Hyderabad", "Remote"],
+          expectedSalary: finalCgpa >= 9 ? "20 LPA+" : "10 LPA+",
+          willingToRelocate: true,
+          noticePeriod: "Immediate",
+        },
     roadmapProgress: {
-      selectedTrack: ROADMAP_TRACKS[idx % ROADMAP_TRACKS.length],
-      completedTopics: {
-        basics: true,
-        dsa: idx < 45,
-        sql: idx < 50,
-        projects: idx < 40,
-      },
+      selectedTrack: isJoe ? "fullstack" : ROADMAP_TRACKS[idx % ROADMAP_TRACKS.length],
+      completedTopics: isJoe
+        ? { basics: true, dsa: true, sql: true, projects: true, systemDesign: false, aptitude: true }
+        : { basics: true, dsa: idx < 45, sql: idx < 50, projects: idx < 40 },
       lastUpdatedAt: new Date("2025-02-20"),
     },
   });
 
-  const prefix2 = deptName.includes("Computer")
-    ? "CS"
-    : deptName.includes("Mech")
-      ? "ME"
-      : "EC";
+  // ── AcademicRecords ────────────────────────────────────────────────────────
   for (const sem of [1, 2, 3, 4, 5, 6, 7]) {
+    const semIdx = sem - 1;
+    const sgpa = isJoe
+      ? JOE_SGPAS[semIdx]
+      : parseFloat((finalCgpa - 0.4 + sem * 0.06).toFixed(2));
+    const cgpaAtSem = isJoe ? joeCumulativeCGPA(semIdx) : finalCgpa;
+
+    const subjectNames = isJoe
+      ? JOE_IT_SUBJECTS[semIdx]
+      : [`Core ${prefix} ${sem}A`, `Core ${prefix} ${sem}B`, `Elective ${sem}`, "Communication Skills"];
+
     await AcademicRecord.create({
       student: student._id,
       institution: inst._id,
       semester: sem,
       year: sem <= 2 ? "2022-23" : sem <= 4 ? "2023-24" : "2024-25",
-      subjects: [
-        {
-          name: `Core ${prefix2} ${sem}A`,
-          code: `${prefix2}${sem}01`,
-          grade: cgpa >= 9 ? "A+" : "A",
-          credits: 4,
-          score: rand(75, 98),
-        },
-        {
-          name: `Core ${prefix2} ${sem}B`,
-          code: `${prefix2}${sem}02`,
-          grade: cgpa >= 8 ? "A" : "B+",
-          credits: 3,
-          score: rand(68, 92),
-        },
-        {
-          name: `Elective ${sem}`,
-          code: `EL${sem}01`,
-          grade: "A",
-          credits: 3,
-          score: rand(72, 96),
-        },
-        {
-          name: "Communication Skills",
-          code: `HS${sem}01`,
-          grade: "A+",
-          credits: 2,
-          score: rand(80, 99),
-        },
-      ],
-      sgpa: parseFloat((cgpa - 0.4 + sem * 0.06).toFixed(2)),
-      cgpa,
-      attendance: rand(80, 98),
+      subjects: subjectNames.map((name, si) => {
+        const marks = isJoe
+          ? rand(sgpa >= 8.8 ? 85 : sgpa >= 8.5 ? 80 : 75, 96)
+          : rand(si === 0 ? 75 : 68, si === 0 ? 98 : 96);
+        return { name, code: `${prefix}${sem}${String(si + 1).padStart(2, "0")}`, grade: gradeFor(marks), credits: si === 0 ? 4 : 3, score: marks };
+      }),
+      sgpa,
+      cgpa: cgpaAtSem,
+      attendance: isJoe ? rand(88, 97) : rand(80, 98),
       status: sem <= 6 ? "completed" : "current",
     });
   }
