@@ -1,6 +1,6 @@
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
-const { EmailClient } = require("@azure/communication-email");
+const { sendOTPEmail } = require("../utils/emailService");
 const User = require("../models/User");
 const PasswordOTP = require("../models/PasswordOTP");
 
@@ -8,58 +8,6 @@ const PasswordOTP = require("../models/PasswordOTP");
 
 /** Generate a 6-digit OTP as a zero-padded string */
 const generateOTP = () => String(crypto.randomInt(100000, 1000000));
-
-/** Send OTP via Azure Communication Services Email */
-const sendOTPEmail = async (toEmail, otp) => {
-  const connectionString = process.env.AZURE_COMMUNICATION_CONNECTION_STRING;
-  if (!connectionString) {
-    throw new Error(
-      "Azure Communication Services is not configured. " +
-        "Add AZURE_COMMUNICATION_CONNECTION_STRING and AZURE_COMMUNICATION_SENDER_EMAIL to .env",
-    );
-  }
-
-  const senderAddress =
-    process.env.AZURE_COMMUNICATION_SENDER_EMAIL || "DoNotReply@skillsage.ai";
-
-  const client = new EmailClient(connectionString);
-
-  const message = {
-    senderAddress,
-    content: {
-      subject: "SkillSage AI – Your Password Reset OTP",
-      plainText: `Your one-time password (OTP) for resetting your SkillSage AI password is:\n\n${otp}\n\nThis code expires in 10 minutes. If you did not request a password reset, please ignore this email.`,
-      html: `
-        <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;background:#f9f9fb;padding:32px;border-radius:12px">
-          <div style="text-align:center;margin-bottom:24px">
-            <div style="display:inline-block;background:linear-gradient(135deg,#7c3aed,#a21caf);width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px"></div>
-            <h2 style="color:#1a1a2e;margin:0 0 4px;font-size:22px">Password Reset</h2>
-            <p style="color:#6b7280;font-size:14px;margin:0">SkillSage AI</p>
-          </div>
-          <div style="background:#fff;border-radius:10px;padding:24px;border:1px solid #e5e7eb;margin-bottom:20px">
-            <p style="color:#374151;margin:0 0 16px">Your one-time password reset code is:</p>
-            <div style="text-align:center;margin:20px 0">
-              <span style="display:inline-block;letter-spacing:12px;font-size:36px;font-weight:700;color:#7c3aed;background:#f5f3ff;padding:14px 20px;border-radius:10px;border:2px dashed #c4b5fd">${otp}</span>
-            </div>
-            <p style="color:#6b7280;font-size:13px;margin:16px 0 0;text-align:center">⏱ This code expires in <strong>10 minutes</strong></p>
-          </div>
-          <p style="color:#9ca3af;font-size:12px;text-align:center;margin:0">
-            If you did not request this, you can safely ignore this email. Your password will not be changed.
-          </p>
-        </div>
-      `,
-    },
-    recipients: { to: [{ address: toEmail }] },
-  };
-
-  const poller = await client.beginSend(message);
-  const result = await poller.pollUntilDone();
-  if (result.status !== "Succeeded") {
-    throw new Error(
-      `Email send failed: ${result.status} – ${result.error?.message || "unknown"}`,
-    );
-  }
-};
 
 // ─── Controllers ────────────────────────────────────────────────────────────
 

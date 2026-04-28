@@ -4,40 +4,7 @@ const CompanyReview = require("../models/CompanyReview");
 const InterviewExperience = require("../models/InterviewExperience");
 const StudentProfile = require("../models/StudentProfile");
 const CompanyMail = require("../models/CompanyMail");
-const { EmailClient } = require("@azure/communication-email");
-
-const sendCompanyEmail = async ({ toEmail, subject, body, companyName }) => {
-  const connectionString = process.env.AZURE_COMMUNICATION_CONNECTION_STRING;
-  const senderAddress = process.env.AZURE_COMMUNICATION_SENDER_EMAIL;
-
-  if (!connectionString || !senderAddress) {
-    throw new Error(
-      "Email service not configured. Set AZURE_COMMUNICATION_CONNECTION_STRING and AZURE_COMMUNICATION_SENDER_EMAIL.",
-    );
-  }
-
-  const client = new EmailClient(connectionString);
-  const message = {
-    senderAddress,
-    content: {
-      subject,
-      plainText: body,
-      html: `<div style="font-family:Arial,sans-serif;line-height:1.6"><p>${body.replace(/\n/g, "<br/>")}</p><hr style="border:none;border-top:1px solid #e5e7eb;margin:16px 0"/><p style="font-size:12px;color:#6b7280">Sent via SkillSage Placement Cell${companyName ? ` · ${companyName}` : ""}</p></div>`,
-    },
-    recipients: { to: [{ address: toEmail }] },
-  };
-
-  const poller = await client.beginSend(message);
-  const result = await poller.pollUntilDone();
-
-  if (result.status !== "Succeeded") {
-    throw new Error(
-      result.error?.message || `Email send failed with status ${result.status}`,
-    );
-  }
-
-  return result.id || null;
-};
+const { sendCompanyMail } = require("../utils/emailService");
 
 /**
  * @desc    Get all active placement drives for student
@@ -764,11 +731,12 @@ exports.sendCompanyMail = async (req, res) => {
     let errorMessage = null;
 
     try {
-      providerMessageId = await sendCompanyEmail({
+      providerMessageId = await sendCompanyMail({
         toEmail,
         subject,
         body,
         companyName,
+        senderName: `${req.user.firstName} ${req.user.lastName}`,
       });
     } catch (emailError) {
       status = "failed";
