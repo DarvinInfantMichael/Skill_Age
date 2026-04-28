@@ -4,99 +4,65 @@ AI-powered skill intelligence and placement readiness platform for students, ins
 
 SkillSage AI is designed to solve a high-friction problem in campus hiring: grades are visible, but real technical ability and hiring readiness are not. The platform converts fragmented student effort (projects, coding, academics, resume, application behavior) into explainable employability intelligence, role-specific actions, and placement outcomes.
 
-## Problem
+## 📁 System Architecture
+
+SkillSage AI is structured as a monorepo with three main services. For detailed instructions on each service, please see their respective READMEs:
+
+1. **[Frontend (React + Vite)](./frontend/README.md)**
+   - Role-based single-page app with 50+ routes for Students, Admins, Faculty, and Recruiters.
+   - Built with React, Vite, and Tailwind CSS.
+
+2. **[Backend Gateway (Node.js + Express)](./backend/README.md)**
+   - Auth, role control, domain CRUD, and AI proxy orchestration.
+   - Built with Node.js, Express, and MongoDB.
+
+3. **[AI Service (Python + FastAPI)](./ai/README.md)**
+   - RAG pipeline, resume intelligence, and skill extraction.
+   - Built with Python, FastAPI, and Vector Search.
+
+## 🚀 Quick Start (Complete System)
+
+To run the entire platform locally, you will need to start all three services.
+
+### 1. Start the Database
+
+Ensure MongoDB and Redis (optional) are running locally or you have connection strings ready.
+
+### 2. Start the Backend API
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+### 3. Start the AI Service
+
+```bash
+cd ai
+uv venv
+source .venv/bin/activate
+uv pip install -r requirements.txt
+python main.py
+```
+
+### 4. Start the Frontend Application
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+## 🧠 Solved Problems
 
 Current placement systems are weak in three ways:
 
-1. Evidence gap
+1. **Evidence gap**: Most systems track marks, not verified skills and project depth.
+2. **Matching gap**: Resume keyword matching misses true skill transferability.
+3. **Guidance gap**: Students get generic advice instead of contextual recommendations.
 
-- Most college systems track marks, not verified skills and project depth.
-
-2. Matching gap
-
-- Resume keyword matching misses true skill transferability and practical readiness.
-
-3. Guidance gap
-
-- Students get generic advice, not contextual recommendations grounded in their own data.
-
-## Solution
-
-SkillSage AI unifies academic, profile, placement, and recruiter workflows into one multi-role platform with an AI intelligence layer:
-
-- Institution-facing operations (users, departments, courses, drives, analytics)
-- Student-facing career progression (profile, skills, roadmaps, placements, resume)
-- Recruiter-facing hiring pipeline (jobs, applicants, talent exploration)
-- FastAPI-based RAG engine for personalized career guidance and resume intelligence
-
-## What Makes This Unique
-
-### 1. Explainable Placement Readiness Intelligence
-
-- Composite readiness flow with factor-level breakdown, not black-box scoring.
-
-### 2. Role-Scoped Personalized RAG
-
-- AI guidance is generated with authenticated role and institution context, plus retrieval context.
-
-### 3. Resume Intelligence With Evidence Alignment
-
-- PDF/DOCX extraction + structured analysis + ATS-focused feedback + profile-aware enrichment.
-
-### 4. Application Lifecycle Intelligence
-
-- Drive eligibility checks, status transitions, reviews, and interview experiences in one pipeline.
-
-### 5. Multi-Actor Operating Model
-
-- One platform serving 6 roles: student, faculty, placement officer, recruiter, institution admin, super admin.
-
-## Creativity and Novelty Upgrades (Next-Level Direction)
-
-The current platform is strong and functional. The next leap is to make SkillSage AI category-defining through these innovation layers:
-
-1. Skill Graph Engine
-
-- Move from flat skill tags to graph-based capability inference (for example, React + JS implies faster adaptation to Next.js patterns).
-
-2. Verifiable Evidence Ledger
-
-- Generate claim-to-evidence mapping for every major resume claim using profile/projects/activity traces.
-
-3. Temporal Readiness Intelligence
-
-- Track momentum, not just static score: consistency trend, recent growth velocity, interview conversion trajectory.
-
-4. Counterfactual Career Simulation
-
-- Answer what-if scenarios such as: "If I improve DSA + SQL in 6 weeks, how does my fit change for Product companies?"
-
-5. Institution Talent Heatmap
-
-- Department/semester skill heatmaps, risk clusters, and intervention recommendations.
-
-6. Recruiter Match Explainability Cards
-
-- For each applicant-role fit, provide concise reason codes (matched evidence, missing competencies, confidence band).
-
-## Current System Architecture
-
-SkillSage AI is implemented as a 3-tier system:
-
-1. Frontend
-
-- React + Vite + Tailwind
-- Role-based single-page app with 50+ routes
-
-2. Backend Gateway
-
-- Node.js + Express + MongoDB
-- Auth, role control, domain CRUD, AI proxy orchestration
-
-3. AI Service
-
-- Python + FastAPI + RAG pipeline
-- Hybrid retrieval and model fallback architecture
+SkillSage solves this by providing **Explainable Placement Readiness Intelligence**, **Role-Scoped Personalized RAG**, and **Resume Intelligence With Evidence Alignment**.
 
 High-level flow:
 
